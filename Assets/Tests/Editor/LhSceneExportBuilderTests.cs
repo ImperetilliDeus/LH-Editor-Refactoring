@@ -31,6 +31,30 @@ public class LhSceneExportBuilderTests
     }
 
     [Test]
+    public void LegacyWindowExport_WritesHalfTurnAngleOnlyForFlippedOpenings()
+    {
+        Component opening = CreateWindowOpening("창문");
+
+        object normalWindow = InvokeBuildWindow(opening, true);
+        opening.GetType().GetMethod("SetFacingFlipped").Invoke(opening, new object[] { true });
+        object flippedWindow = InvokeBuildWindow(opening, true);
+
+        Assert.That(GetVector3Dto(GetFieldValue<object>(normalWindow, "angle")), Is.EqualTo(Vector3.zero));
+        Assert.That(GetVector3Dto(GetFieldValue<object>(flippedWindow, "angle")), Is.EqualTo(new Vector3(0f, 180f, 0f)));
+    }
+
+    [Test]
+    public void LegacyWallRootRotation_ForWallDrawnTowardMinusX_TurnsAboutYWithoutRoll()
+    {
+        // The export roots walls with FromToRotation(right, direction). For a wall drawn right-to-left the vectors
+        // are opposite; the viewer relies on this resolving to a yaw so walls and openings stay upright.
+        Quaternion rotation = Quaternion.FromToRotation(Vector3.right, Vector3.left);
+
+        Assert.That(Vector3.Dot(rotation * Vector3.up, Vector3.up), Is.GreaterThan(0.9999f));
+        Assert.That(Vector3.Dot(rotation * Vector3.right, Vector3.left), Is.GreaterThan(0.9999f));
+    }
+
+    [Test]
     public void BuildLegacy_UsesManualWallSelectionWhenCalculatingCeilingHeight()
     {
         var createdObjects = new List<GameObject>();

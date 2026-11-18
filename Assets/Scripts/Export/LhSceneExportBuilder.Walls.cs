@@ -532,6 +532,13 @@ namespace LH.Export
                 out scale);
         }
 
+        // The viewer applies this as the opening's local rotation under its segment; a half turn about Y puts the
+        // model's front (e.g. the B001 railing) on the other side of the wall.
+        private static Vector3 ResolveLegacyOpeningAngle(WallOpening opening)
+        {
+            return opening.IsFacingFlipped ? new Vector3(0f, 180f, 0f) : Vector3.zero;
+        }
+
         private static LhDoorDto BuildDoor(
             WallOpening opening,
             Vector3 exportRootPosition,
@@ -541,7 +548,7 @@ namespace LH.Export
         {
             if (legacyExact)
             {
-                LhDtoFactory.FillTransform(Vector3.zero, Vector3.zero, Vector3.one, out LhVector3Dto position, out LhVector3Dto angle, out LhVector3Dto scale);
+                LhDtoFactory.FillTransform(Vector3.zero, ResolveLegacyOpeningAngle(opening), Vector3.one, out LhVector3Dto position, out LhVector3Dto angle, out LhVector3Dto scale);
                 return new LhDoorDto
                 {
                     isExist = true,
@@ -600,7 +607,7 @@ namespace LH.Export
             string windowCode = ResolveWindowExportCode(opening.WindowTypeKey);
             if (legacyExact)
             {
-                LhDtoFactory.FillTransform(Vector3.zero, Vector3.zero, Vector3.one, out LhVector3Dto position, out LhVector3Dto angle, out LhVector3Dto scale);
+                LhDtoFactory.FillTransform(Vector3.zero, ResolveLegacyOpeningAngle(opening), Vector3.one, out LhVector3Dto position, out LhVector3Dto angle, out LhVector3Dto scale);
                 return new LhWindowDto
                 {
                     isExist = true,
