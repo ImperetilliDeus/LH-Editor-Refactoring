@@ -285,7 +285,7 @@ public class WindowOpeningUIController : MonoBehaviour
 
     private void HandleFlipFacingClicked()
     {
-        placementManager?.FlipSelectedOpeningFacing();
+        placementManager?.FlipSelectedOpeningFacing(WallOpeningPlacementManager.OpeningPlacementType.Window);
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

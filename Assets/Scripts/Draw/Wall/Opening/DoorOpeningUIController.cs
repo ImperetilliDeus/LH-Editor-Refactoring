@@ -371,7 +371,7 @@ public class DoorOpeningUIController : MonoBehaviour
 
     private void HandleFlipFacingClicked()
     {
-        placementManager?.FlipSelectedOpeningFacing();
+        placementManager?.FlipSelectedOpeningFacing(WallOpeningPlacementManager.OpeningPlacementType.Door);
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

@@ -11,10 +11,11 @@ public partial class WallOpeningPlacementManager
     private readonly List<WallOpening> facingOpenings = new List<WallOpening>();
     private bool facingDirty;
 
-    public void FlipSelectedOpeningFacing()
+    // Each detail panel passes its own opening type, so a button shared by the door and window panels flips once.
+    public void FlipSelectedOpeningFacing(OpeningPlacementType requiredType)
     {
         WallOpening opening = SelectedOpening;
-        if (opening == null || opening.Container == null)
+        if (opening == null || opening.Container == null || opening.Type != requiredType)
         {
             return;
         }
