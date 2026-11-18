@@ -10,6 +10,7 @@ public class WallOpening : MonoBehaviour
     [SerializeField] private string windowTypeKey;
     [SerializeField] private bool doorOpensRight;
     [SerializeField] private bool doorVerticalFlip;
+    [SerializeField] private OpeningFacingMode facingMode;
     [SerializeField] private float centerDistance;
     [SerializeField] private float width;
     [SerializeField] private float height;
@@ -26,12 +27,15 @@ public class WallOpening : MonoBehaviour
     private Transform modelRotationRoot;
     private GameObject activeModelInstance;
     private GameObject activeModelPrefab;
+    private bool facingFlipped;
 
     public WallOpeningPlacementManager.OpeningPlacementType Type => type;
     public string DoorTypeKey => doorTypeKey;
     public string WindowTypeKey => windowTypeKey;
     public bool DoorOpensRight => doorOpensRight;
     public bool DoorVerticalFlip => doorVerticalFlip;
+    public OpeningFacingMode FacingMode => facingMode;
+    public bool IsFacingFlipped => facingFlipped;
     public float CenterDistance => centerDistance;
     public float Width => width;
     public float Height => height;
@@ -118,6 +122,17 @@ public class WallOpening : MonoBehaviour
     public void SetDoorVerticalFlip(bool value)
     {
         doorVerticalFlip = type == WallOpeningPlacementManager.OpeningPlacementType.Door && value;
+    }
+
+    public void SetFacingMode(OpeningFacingMode value)
+    {
+        facingMode = value;
+    }
+
+    // Resolved facing applied to the transform; recomputed from facingMode and the surrounding rooms.
+    public void SetFacingFlipped(bool value)
+    {
+        facingFlipped = value;
     }
 
     public void EnsureMarker(Canvas canvas, Camera worldCamera)

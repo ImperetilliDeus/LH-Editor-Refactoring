@@ -109,6 +109,50 @@ public class LhWorkStateOpeningRestoreTests
         Assert.That(GetPropertyValue<float>(openings[3], "CenterDistance"), Is.EqualTo(10f).Within(0.0001f));
     }
 
+    [Test]
+    public void Load_RestoresFacingModeAndReadsMissingFieldAsAuto()
+    {
+        object state = CreateState();
+        object wall = AddWall(state, "facing-wall", "FacingWall", Vector3.zero, new Vector3(6f, 0f, 0f));
+        AddOpening(wall, "Window", string.Empty, "B001", false, false, 1.5f, 1f, 1f, 0.1f, 1f);
+        AddOpening(wall, "Window", string.Empty, "B001", false, false, 4.5f, 1f, 1f, 0.1f, 1f);
+        SetFieldValue(GetFieldValue<IList>(wall, "openings")[1], "facingMode", 2);
+
+        object result = Load(state, wallRoot.transform);
+
+        Assert.That(GetPropertyValue<bool>(result, "Success"), Is.True);
+        Component[] openings = wallRoot.GetComponentsInChildren(GetAssemblyType("WallOpening"), true);
+        Assert.That(openings, Has.Length.EqualTo(2));
+        Assert.That(GetPropertyValue<object>(openings[0], "FacingMode").ToString(), Is.EqualTo("Auto"));
+        Assert.That(GetPropertyValue<object>(openings[1], "FacingMode").ToString(), Is.EqualTo("Flipped"));
+
+        object oldOpening = JsonUtility.FromJson("{\"type\":\"Window\",\"centerDistance\":1}", GetAssemblyType("LhWorkOpeningDto"));
+        Assert.That(GetFieldValue<int>(oldOpening, "facingMode"), Is.EqualTo(0));
+    }
+
+    [Test]
+    public void Load_ReversesExplicitFacingWhenMergingOppositeWall()
+    {
+        object state = CreateState();
+        object fullWall = AddWall(state, "full-wall", "wall40", Vector3.zero, new Vector3(12f, 0f, 0f));
+        AddOpening(fullWall, "Window", string.Empty, "B001", false, false, 1.5f, 1f, 1f, 0.1f, 1f);
+        SetFieldValue(GetFieldValue<IList>(fullWall, "openings")[0], "facingMode", 1);
+
+        // Drawn the other way and sharing the end point, so its opening is merged into the full wall.
+        object reversedWall = AddWall(state, "reversed-wall", "wall41", new Vector3(12f, 0f, 0f), new Vector3(8f, 0f, 0f));
+        AddOpening(reversedWall, "Window", string.Empty, "B001", false, false, 2f, 1f, 1f, 0.1f, 1f);
+        SetFieldValue(GetFieldValue<IList>(reversedWall, "openings")[0], "facingMode", 1);
+
+        object result = Load(state, wallRoot.transform);
+
+        Assert.That(GetPropertyValue<bool>(result, "Success"), Is.True);
+        Component[] openings = wallRoot.GetComponentsInChildren(GetAssemblyType("WallOpening"), true);
+        Assert.That(openings, Has.Length.EqualTo(2));
+        Assert.That(GetPropertyValue<float>(openings[1], "CenterDistance"), Is.EqualTo(10f).Within(0.0001f));
+        Assert.That(GetPropertyValue<object>(openings[0], "FacingMode").ToString(), Is.EqualTo("Normal"));
+        Assert.That(GetPropertyValue<object>(openings[1], "FacingMode").ToString(), Is.EqualTo("Flipped"));
+    }
+
     private static object Load(object state, Transform wallRoot)
     {
         Type loaderType = GetAssemblyType("LhWorkStateLoader");

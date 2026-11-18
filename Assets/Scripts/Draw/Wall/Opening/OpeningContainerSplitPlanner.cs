@@ -86,6 +86,7 @@ internal static class OpeningContainerSplitPlanner
                 windowTypeKey = opening.WindowTypeKey,
                 doorOpensRight = opening.DoorOpensRight,
                 doorVerticalFlip = opening.DoorVerticalFlip,
+                facingMode = opening.FacingMode,
                 centerDistance = opening.CenterDistance,
                 width = opening.Width,
                 height = opening.Height,

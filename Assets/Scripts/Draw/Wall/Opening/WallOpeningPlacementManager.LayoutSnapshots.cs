@@ -265,6 +265,7 @@ public partial class WallOpeningPlacementManager
                 windowTypeKey = opening.WindowTypeKey,
                 doorOpensRight = opening.DoorOpensRight,
                 doorVerticalFlip = opening.DoorVerticalFlip,
+                facingMode = opening.FacingMode,
                 centerDistance = opening.CenterDistance,
                 width = opening.Width,
                 height = opening.Height,
@@ -370,6 +371,7 @@ public partial class WallOpeningPlacementManager
             openingSnapshot.height,
             openingSnapshot.depth,
             openingSnapshot.bottomY);
+        opening.SetFacingMode(openingSnapshot.facingMode);
         return opening;
     }
 

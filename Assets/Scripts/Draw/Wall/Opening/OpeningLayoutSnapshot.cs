@@ -44,6 +44,7 @@ public struct OpeningStateSnapshot
     public string windowTypeKey;
     public bool doorOpensRight;
     public bool doorVerticalFlip;
+    public OpeningFacingMode facingMode;
     public float centerDistance;
     public float width;
     public float height;

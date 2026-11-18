@@ -119,6 +119,9 @@ public class LhWorkStateBuilderTests
             2.1f,
             0.05f,
             0.1f);
+        Component openingComponent = containerObject.GetComponentInChildren(GetAssemblyType("WallOpening"), true);
+        Type facingModeType = GetAssemblyType("OpeningFacingMode");
+        openingComponent.GetType().GetMethod("SetFacingMode").Invoke(openingComponent, new[] { Enum.Parse(facingModeType, "Flipped") });
 
         object state = BuildState(null);
 
@@ -141,6 +144,7 @@ public class LhWorkStateBuilderTests
         Assert.That(GetFieldValue<string>(opening, "type"), Is.EqualTo("Door"));
         Assert.That(GetFieldValue<string>(opening, "doorTypeKey"), Is.EqualTo("hinged-door"));
         Assert.That(GetFieldValue<bool>(opening, "doorOpensRight"), Is.True);
+        Assert.That(GetFieldValue<int>(opening, "facingMode"), Is.EqualTo(2));
         Assert.That(GetFieldValue<float>(opening, "centerDistance"), Is.EqualTo(2f));
         Assert.That(GetFieldValue<float>(opening, "width"), Is.EqualTo(0.9f));
         Assert.That(GetFieldValue<float>(opening, "height"), Is.EqualTo(2.1f));

@@ -475,6 +475,7 @@ public static class LhWorkStateLoader
             openingDto.height,
             openingDto.depth,
             openingDto.bottomY);
+        opening.SetFacingMode(OpeningFacing.FromStoredValue(openingDto.facingMode));
     }
 
     private static string ResolveOpeningTypeKey(
@@ -1060,6 +1061,7 @@ public static class LhWorkStateLoader
         }
 
         sourceDirection /= sourceLength;
+        bool reversed = Vector3.Dot(sourceDirection, targetDirection) < 0f;
         for (int i = 0; i < source.openings.Count; i++)
         {
             LhWorkOpeningDto opening = source.openings[i];
@@ -1077,6 +1079,11 @@ public static class LhWorkStateLoader
 
             LhWorkOpeningDto mergedOpening = CloneOpening(opening);
             mergedOpening.centerDistance = Mathf.Clamp(targetCenterDistance, 0f, targetLength);
+            if (reversed)
+            {
+                mergedOpening.facingMode = (int)OpeningFacing.ForReversedWall(OpeningFacing.FromStoredValue(opening.facingMode));
+            }
+
             if (!ContainsEquivalentOpening(target.openings, mergedOpening))
             {
                 target.openings.Add(mergedOpening);
@@ -1096,6 +1103,7 @@ public static class LhWorkStateLoader
             prefabKey = source.prefabKey ?? string.Empty,
             doorOpensRight = source.doorOpensRight,
             doorVerticalFlip = source.doorVerticalFlip,
+            facingMode = source.facingMode,
             centerDistance = source.centerDistance,
             width = source.width,
             height = source.height,

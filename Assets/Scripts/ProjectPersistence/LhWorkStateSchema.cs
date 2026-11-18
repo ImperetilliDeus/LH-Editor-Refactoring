@@ -58,6 +58,8 @@ public class LhWorkOpeningDto
     public string prefabKey = string.Empty;
     public bool doorOpensRight;
     public bool doorVerticalFlip;
+    // OpeningFacingMode; 0 (Auto) for files saved before this field existed.
+    public int facingMode;
     public float centerDistance;
     public float width;
     public float height;

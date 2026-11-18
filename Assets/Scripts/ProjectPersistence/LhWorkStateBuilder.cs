@@ -148,6 +148,7 @@ public static class LhWorkStateBuilder
                 prefabKey = ResolveOpeningPrefabKey(opening),
                 doorOpensRight = opening.DoorOpensRight,
                 doorVerticalFlip = opening.DoorVerticalFlip,
+                facingMode = (int)opening.FacingMode,
                 centerDistance = opening.CenterDistance,
                 width = opening.Width,
                 height = opening.Height,
