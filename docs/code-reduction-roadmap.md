@@ -172,6 +172,34 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - `RoomHandleManager`의 핸들 이미지·원형 스프라이트 생성 중복을 `VertexHandleViews`로 통합
 - 쓰이지 않는 직렬화 필드 `roomManager` 제거 (씬 저장 필요)
 
+### 4-3. WallOpeningPlacementManager (1차 완료)
+
+파일:
+
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.*.cs` (partial 12개)
+
+2026-11 1차 정리:
+
+- 호출부 없는 `SplitSelectedWall`, `CreateCubeObject`, `OpeningWallLookup`의 최근접 벽 검색, 쓰기만 하던 `WallGeometryData` 필드를 삭제했다.
+- 항상 `false`였던 `isDragging` 인자와, `yield` 없이 끝나던 레지스트리 갱신 코루틴을 일반 메서드로 정리했다.
+- 점-선분 거리, 내부 분할점 투영, 바깥 분할점 최소 길이 보정은 `Common/Geometry/SegmentXZ`로 옮겼다. opening 구간 판정·밀어내기와 span 변경 후 중심 재계산은 `Common/Geometry/LinearSpan`으로 옮겼다. 모두 EditMode 테스트를 붙였다.
+- 마커 등록·갱신, 카메라·화면·캔버스 상태 캐시, opening geometry hash를 `Draw/Wall/View/OpeningMarkerViews`로 분리했다.
+
+남은 후보 (2차):
+
+- 컨테이너 레이아웃 루프 중복: `BuildContainerPreviewSegments`와 `WallOpeningLayoutRebuildController.RebuildContainer`
+- 벽 세그먼트 생성 3벌(`CreateWallSegment`, `WallOpeningGeometryFactory.CreateStandaloneWallSegment`, `CreateRestoredWall`) 통합
+- `OpeningStateSnapshot` 생성 2벌, "보이는 벽" 필터 5벌, 벽 중점 투영 5벌 통합
+- opening 생성 코드를 `LayoutSnapshots.cs`에서 분리
+- `SnapManager`·`RoomHandleManager`의 점-선분 함수를 `SegmentXZ`로 통합
+- 카메라 상태 캐시 중복(`HandleManager`, `TopViewRenderManager`, `OpeningMarkerViews`) 통합
+- 쓰이지 않는 직렬화 필드 `roomManager` 제거 (씬 저장 필요)
+
+동작 결함으로 보고된 것 (이번에 바꾸지 않음):
+
+- `ApplySelectedDoorSwingDirection`·`ApplySelectedDoorVerticalFlip`의 본문이 비어 있어, 문 상세 패널의 열림 방향·상하 반전 버튼이 아무 동작도 하지 않는다.
+- `RefreshRestoredOpeningVisuals`가 dirty flag를 세운 뒤 즉시 갱신하고 flag를 지우지 않아, 다음 프레임에 마커를 한 번 더 갱신한다.
+
 ## 5. 실제 실행 순서
 
 ### Phase 1 (완료)
