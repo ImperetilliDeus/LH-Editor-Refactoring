@@ -12,6 +12,7 @@ public class WindowOpeningUIController : MonoBehaviour
     [SerializeField] private InputField depthInputField;
     [SerializeField] private InputField bottomOffsetInputField;
     [SerializeField] private TMP_Dropdown typeDropdown;
+    [SerializeField] private Button flipFacingButton;
 
     private WallOpeningPlacementManager placementManager;
     private readonly List<string> typeOptionKeys = new List<string>();
@@ -217,6 +218,11 @@ public class WindowOpeningUIController : MonoBehaviour
         {
             typeDropdown.onValueChanged.AddListener(HandleTypeChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.AddListener(HandleFlipFacingClicked);
+        }
     }
 
     private void UnbindEvents()
@@ -245,6 +251,11 @@ public class WindowOpeningUIController : MonoBehaviour
         {
             typeDropdown.onValueChanged.RemoveListener(HandleTypeChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.RemoveListener(HandleFlipFacingClicked);
+        }
     }
 
     private void HandleWidthChanged(string value)
@@ -270,6 +281,11 @@ public class WindowOpeningUIController : MonoBehaviour
     private void HandleTypeChanged(int optionIndex)
     {
         placementManager?.ApplySelectedWindowTypeFromDropdown(optionIndex);
+    }
+
+    private void HandleFlipFacingClicked()
+    {
+        placementManager?.FlipSelectedOpeningFacing();
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

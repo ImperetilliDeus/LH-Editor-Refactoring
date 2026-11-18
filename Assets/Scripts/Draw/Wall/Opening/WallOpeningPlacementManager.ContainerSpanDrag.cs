@@ -115,6 +115,7 @@ public partial class WallOpeningPlacementManager
             Transform segmentRoot = openingSegmentIndex >= 0 && openingSegmentIndex < cachedWalls.Count
                 ? cachedWalls[openingSegmentIndex].transform
                 : null;
+            UpdateOpeningFacing(container, cachedOpenings[i]);
             OpeningVisualTransformBuilder.Apply(container, cachedOpenings[i], segmentRoot);
         }
 

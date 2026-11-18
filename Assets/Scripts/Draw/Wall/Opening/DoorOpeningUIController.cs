@@ -15,6 +15,7 @@ public class DoorOpeningUIController : MonoBehaviour
     [SerializeField] private Button leftSwingButton;
     [SerializeField] private Button rightSwingButton;
     [SerializeField] private Toggle verticalFlipToggle;
+    [SerializeField] private Button flipFacingButton;
 
     private WallOpeningPlacementManager placementManager;
     private readonly List<string> typeOptionKeys = new List<string>();
@@ -273,6 +274,11 @@ public class DoorOpeningUIController : MonoBehaviour
         {
             verticalFlipToggle.onValueChanged.AddListener(HandleVerticalFlipChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.AddListener(HandleFlipFacingClicked);
+        }
     }
 
     private void UnbindEvents()
@@ -316,6 +322,11 @@ public class DoorOpeningUIController : MonoBehaviour
         {
             verticalFlipToggle.onValueChanged.RemoveListener(HandleVerticalFlipChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.RemoveListener(HandleFlipFacingClicked);
+        }
     }
 
     private void HandleWidthChanged(string value)
@@ -356,6 +367,11 @@ public class DoorOpeningUIController : MonoBehaviour
     private void HandleVerticalFlipChanged(bool value)
     {
         placementManager?.ApplySelectedDoorVerticalFlip(value);
+    }
+
+    private void HandleFlipFacingClicked()
+    {
+        placementManager?.FlipSelectedOpeningFacing();
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

@@ -123,6 +123,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
         EnsureCachedResources();
         BindButtons();
         BindVisualEvents();
+        BindFacingEvents();
         InitializeOpeningTypeOptions();
         doorUIController?.Initialize(this);
         windowUIController?.Initialize(this);
@@ -166,6 +167,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     {
         UnbindButtons();
         UnbindVisualEvents();
+        UnbindFacingEvents();
         if (EditorInputManager.HasInstance)
         {
             EditorInputManager.Instance.UnregisterHandler(EditorMode.DetailEdit, this);
@@ -194,6 +196,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
 
     private void Update()
     {
+        RefreshFacingIfDirty();
         bool isDraggingMarker = markerDragState.IsDraggingMarker;
         bool shouldRefreshMarkerVisuals = markerVisualsDirty || markerViews.HasViewStateChanged(mainCamera, previewCanvas);
         if (!isDraggingMarker && markerGeometryCheckPending)

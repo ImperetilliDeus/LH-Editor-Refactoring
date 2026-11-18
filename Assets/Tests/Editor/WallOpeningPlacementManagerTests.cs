@@ -776,6 +776,86 @@ public class WallOpeningPlacementManagerTests
         Assert.That(Vector3.Dot(widthDirection, wallDirection), Is.GreaterThan(0.99f));
     }
 
+    [TestCase(false, "Auto", false)]
+    [TestCase(true, "Auto", true)]
+    [TestCase(false, "Flipped", true)]
+    [TestCase(true, "Normal", false)]
+    public void UpdateOpeningVisual_TurnsOpeningFrontAwayFromRoomUnlessSetManually(bool roomOnRight, string facingMode, bool expectedFlipped)
+    {
+        Type managerType = GetAssemblyType("WallOpeningPlacementManager");
+        Type containerType = GetAssemblyType("WallOpeningContainer");
+        Type openingType = GetAssemblyType("WallOpening");
+        Type roomManagerType = GetAssemblyType("RoomManager");
+        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+
+        Component manager = CreateComponent("OpeningManager", managerType);
+        Component roomManager = CreateComponent("RoomManager", roomManagerType);
+        SetPrivateField(manager, "roomManager", roomManager);
+        ScriptableObject emptyCatalog = ScriptableObject.CreateInstance(GetAssemblyType("OpeningTypeCatalog"));
+        createdObjects.Add(emptyCatalog);
+        SetPrivateField(manager, "openingTypeCatalog", emptyCatalog);
+
+        // The wall is drawn along +X, so its right-hand side is -Z.
+        float roomZ = roomOnRight ? -3f : 3f;
+        List<Vector3> roomPolygon = new List<Vector3>
+        {
+            new Vector3(0f, 0f, 0f),
+            new Vector3(4f, 0f, 0f),
+            new Vector3(4f, 0f, roomZ),
+            new Vector3(0f, 0f, roomZ),
+        };
+        roomManagerType.GetMethod("CreateRoomForWorkStateLoad")?.Invoke(roomManager, new object[] { roomPolygon, null, true });
+
+        Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
+        containerType.GetMethod("Initialize")?.Invoke(
+            container,
+            new object[]
+            {
+                new Vector3(0f, 0f, 0f),
+                new Vector3(4f, 0f, 0f),
+                0.2f,
+                2.4f,
+                1.5f,
+                Activator.CreateInstance(GetAssemblyType("WallVisualState")),
+                1,
+                2,
+                false,
+                false,
+                false,
+                false,
+            });
+
+        object windowEnumValue = Enum.Parse(openingPlacementType, "Window");
+        Component opening = AddComponent(CreateChildGameObject(container.transform, "Window"), openingType);
+        openingType.GetMethod("Initialize")?.Invoke(
+            opening,
+            new object[]
+            {
+                manager,
+                container,
+                windowEnumValue,
+                string.Empty,
+                "FacingTestWindow",
+                false,
+                false,
+                2f,
+                1f,
+                1.2f,
+                0.2f,
+                0.9f,
+            });
+        openingType.GetMethod("SetFacingMode")?.Invoke(opening, new[] { Enum.Parse(GetAssemblyType("OpeningFacingMode"), facingMode) });
+
+        InvokePrivate(manager, "UpdateOpeningVisual", container, opening, 0, null);
+
+        Assert.That(GetPropertyValue<bool>(opening, "IsFacingFlipped"), Is.EqualTo(expectedFlipped));
+        // The front is the opening's local +X: -Z (right of +X) normally, +Z when flipped.
+        Vector3 front = ((Component)opening).transform.right;
+        Assert.That(front.z, Is.EqualTo(expectedFlipped ? 1f : -1f).Within(0.0001f));
+        Vector3 widthDirection = ((Component)opening).transform.forward;
+        Assert.That(Mathf.Abs(widthDirection.x), Is.EqualTo(1f).Within(0.0001f));
+    }
+
     [Test]
     public void UpdateOpeningVisual_ResetsImportedPivotYaw()
     {

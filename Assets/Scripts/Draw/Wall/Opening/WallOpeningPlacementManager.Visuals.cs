@@ -41,6 +41,7 @@ public partial class WallOpeningPlacementManager
 
     private void UpdateOpeningVisual(WallOpeningContainer container, WallOpening opening, int index, Transform segmentRoot)
     {
+        UpdateOpeningFacing(container, opening);
         Transform parent = OpeningVisualTransformBuilder.Apply(container, opening, segmentRoot);
         opening.name = opening.Type == OpeningPlacementType.Door ? $"Door_{index}" : $"Window_{index}";
 
@@ -72,6 +73,7 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
+        UpdateOpeningFacing(container, opening);
         OpeningVisualTransformBuilder.Apply(container, opening, null);
         MarkMarkerVisualsDirty();
     }
