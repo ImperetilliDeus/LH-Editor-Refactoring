@@ -629,9 +629,7 @@ public partial class WallOpeningPlacementManager
             OpeningStateSnapshot openingSnapshot = containerStartSnapshot.openings[i];
             Vector3 openingWorldPoint = containerStartSnapshot.wallStart + sourceDirection * openingSnapshot.centerDistance;
             float openingDistance = Vector3.Dot(openingWorldPoint - combinedStart, combinedDirection);
-            float openingStart = openingDistance - openingSnapshot.width * 0.5f;
-            float openingEnd = openingDistance + openingSnapshot.width * 0.5f;
-            if (splitDistance >= openingStart - 0.0001f && splitDistance <= openingEnd + 0.0001f)
+            if (LinearSpan.Covers(splitDistance, openingDistance, openingSnapshot.width, 0.0001f))
             {
                 return false;
             }

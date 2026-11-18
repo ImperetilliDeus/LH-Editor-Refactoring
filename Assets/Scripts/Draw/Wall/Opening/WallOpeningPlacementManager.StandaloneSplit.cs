@@ -47,7 +47,7 @@ public partial class WallOpeningPlacementManager
 
         Vector3 startPoint = selectedWallComponent.Data.startPoint;
         Vector3 endPoint = selectedWallComponent.Data.endPoint;
-        if (!TryProjectPointToStandaloneSplitPoint(startPoint, endPoint, worldPoint, out Vector3 splitPoint))
+        if (!SegmentXZ.TryProjectInteriorPoint(startPoint, endPoint, worldPoint, MinimumWallSegmentLength, out Vector3 splitPoint))
         {
             return;
         }
@@ -167,36 +167,7 @@ public partial class WallOpeningPlacementManager
 
         Vector3 midpoint = (startPoint + endPoint) * 0.5f;
         float splitDistance = Vector3.Dot(midpoint - container.WallStart, container.WallDirection);
-        return splitDistance > MinimumWallSegmentLength &&
-            splitDistance < container.WallLength - MinimumWallSegmentLength;
-    }
-
-    private static bool TryProjectPointToStandaloneSplitPoint(
-        Vector3 startPoint,
-        Vector3 endPoint,
-        Vector3 worldPoint,
-        out Vector3 splitPoint)
-    {
-        splitPoint = Vector3.zero;
-        Vector3 direction = endPoint - startPoint;
-        direction.y = 0f;
-        float length = direction.magnitude;
-        if (length <= MinimumWallSegmentLength * 2f)
-        {
-            return false;
-        }
-
-        direction /= length;
-        float splitDistance = Vector3.Dot(worldPoint - startPoint, direction);
-        if (splitDistance <= MinimumWallSegmentLength ||
-            splitDistance >= length - MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
-        splitPoint = startPoint + direction * splitDistance;
-        splitPoint.y = startPoint.y;
-        return true;
+        return LinearSpan.IsInterior(splitDistance, container.WallLength, MinimumWallSegmentLength);
     }
 
     private void SelectStandaloneSplitFirstWall(GameObject firstWall)

@@ -40,8 +40,7 @@ internal static class OpeningContainerSplitPlanner
             return false;
         }
 
-        return splitDistance > minimumWallSegmentLength &&
-            splitDistance < container.WallLength - minimumWallSegmentLength;
+        return LinearSpan.IsInterior(splitDistance, container.WallLength, minimumWallSegmentLength);
     }
 
     public static bool SplitDistanceOverlapsOpeningSpan(
@@ -57,9 +56,7 @@ internal static class OpeningContainerSplitPlanner
                 continue;
             }
 
-            float openingStart = opening.CenterDistance - opening.Width * 0.5f;
-            float openingEnd = opening.CenterDistance + opening.Width * 0.5f;
-            if (splitDistance >= openingStart - splitEpsilon && splitDistance <= openingEnd + splitEpsilon)
+            if (LinearSpan.Covers(splitDistance, opening.CenterDistance, opening.Width, splitEpsilon))
             {
                 return true;
             }

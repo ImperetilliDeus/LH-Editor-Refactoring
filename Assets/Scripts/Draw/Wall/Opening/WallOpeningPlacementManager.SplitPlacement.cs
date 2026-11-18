@@ -142,7 +142,7 @@ public partial class WallOpeningPlacementManager
                 continue;
             }
 
-            float distanceSqr = DistancePointToSegmentSqrXZ(worldPoint, candidate.Data.startPoint, candidate.Data.endPoint);
+            float distanceSqr = SegmentXZ.DistancePointToSegmentSqr(worldPoint, candidate.Data.startPoint, candidate.Data.endPoint);
             if (distanceSqr >= bestDistanceSqr)
             {
                 continue;
@@ -155,24 +155,4 @@ public partial class WallOpeningPlacementManager
         return wall != null;
     }
 
-    private static float DistancePointToSegmentSqrXZ(Vector3 point, Vector3 startPoint, Vector3 endPoint)
-    {
-        Vector3 direction = endPoint - startPoint;
-        direction.y = 0f;
-        float lengthSqr = direction.sqrMagnitude;
-        if (lengthSqr <= 0.000001f)
-        {
-            Vector3 offset = point - startPoint;
-            offset.y = 0f;
-            return offset.sqrMagnitude;
-        }
-
-        Vector3 pointOffset = point - startPoint;
-        pointOffset.y = 0f;
-        float t = Mathf.Clamp01(Vector3.Dot(pointOffset, direction) / lengthSqr);
-        Vector3 closestPoint = startPoint + direction * t;
-        Vector3 closestOffset = point - closestPoint;
-        closestOffset.y = 0f;
-        return closestOffset.sqrMagnitude;
-    }
 }

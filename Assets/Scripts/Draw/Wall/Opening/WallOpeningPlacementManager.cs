@@ -68,7 +68,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     [Header("Shared Constraints")]
     [SerializeField] private float minimumSideWallMillimeters = 100f;
 
-    private const float MinimumWallSegmentLength = 0.01f;
+    private const float MinimumWallSegmentLength = GeometryTolerance.MinimumWallLength;
 
     private readonly List<WallOpening> cachedOpenings = new List<WallOpening>();
     private readonly List<Wall> cachedWalls = new List<Wall>();

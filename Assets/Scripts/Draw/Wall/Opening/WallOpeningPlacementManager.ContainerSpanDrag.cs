@@ -277,8 +277,8 @@ public partial class WallOpeningPlacementManager
         {
             WallOpening opening = cachedOpenings[i];
             OpeningStateSnapshot openingSnapshot = baselineSnapshot.openings[i];
-            float nextCenterDistance = ResolveOpeningCenterDistanceAfterSpanChange(
-                openingSnapshot,
+            float nextCenterDistance = LinearSpan.ResolveCenterAfterSpanChange(
+                openingSnapshot.centerDistance,
                 oldLength,
                 newLength,
                 movedStart,
@@ -295,33 +295,6 @@ public partial class WallOpeningPlacementManager
     {
         container.SetOuterSplitPointFlags(baselineSnapshot.outerStartSplitPoint, baselineSnapshot.outerEndSplitPoint);
         container.SetHandleSuppression(baselineSnapshot.suppressOuterStartHandle, baselineSnapshot.suppressOuterEndHandle);
-    }
-
-    private static float ResolveOpeningCenterDistanceAfterSpanChange(
-        OpeningStateSnapshot openingSnapshot,
-        float oldLength,
-        float newLength,
-        bool movedStart,
-        bool movedEnd,
-        bool translated)
-    {
-        if (translated || (!movedStart && !movedEnd))
-        {
-            return openingSnapshot.centerDistance;
-        }
-
-        if (movedStart && !movedEnd)
-        {
-            float distanceFromEnd = oldLength - openingSnapshot.centerDistance;
-            return newLength - distanceFromEnd;
-        }
-
-        if (!movedStart && movedEnd)
-        {
-            return openingSnapshot.centerDistance;
-        }
-
-        return oldLength > 0.001f ? (openingSnapshot.centerDistance / oldLength) * newLength : newLength * 0.5f;
     }
 
     private static bool HasContainerSpanEndpointMoved(Vector3 currentPoint, Vector3 baselinePoint)
@@ -487,29 +460,12 @@ public partial class WallOpeningPlacementManager
         float minimumRequiredLength,
         out Vector3 constrainedPoint)
     {
-        constrainedPoint = desiredPoint;
-
-        Vector3 anchorPoint = draggingStart ? wallEnd : wallStart;
-        Vector3 desiredOffset = desiredPoint - anchorPoint;
-        desiredOffset.y = 0f;
-        float desiredLength = desiredOffset.magnitude;
-        if (desiredLength >= minimumRequiredLength - 0.0001f)
-        {
-            return false;
-        }
-
-        Vector3 fallbackDirection = draggingStart
-            ? wallStart - wallEnd
-            : wallEnd - wallStart;
-        fallbackDirection.y = 0f;
-
-        Vector3 direction = desiredLength > 0.0001f
-            ? desiredOffset / desiredLength
-            : (fallbackDirection.sqrMagnitude > 0.0001f ? fallbackDirection.normalized : Vector3.right);
-
-        constrainedPoint = anchorPoint + direction * minimumRequiredLength;
-        constrainedPoint.y = desiredPoint.y;
-        return true;
+        return SegmentXZ.TryPushFromAnchorToMinimumLength(
+            desiredPoint,
+            draggingStart ? wallEnd : wallStart,
+            draggingStart ? wallStart - wallEnd : wallEnd - wallStart,
+            minimumRequiredLength,
+            out constrainedPoint);
     }
 
     private static float MoveOuterSplitDistanceOutsideOpeningSpan(
@@ -530,14 +486,10 @@ public partial class WallOpeningPlacementManager
                 continue;
             }
 
-            float openingStart = opening.CenterDistance - opening.Width * 0.5f - clearance;
-            float openingEnd = opening.CenterDistance + opening.Width * 0.5f + clearance;
-            if (desiredDistance < openingStart || desiredDistance > openingEnd)
+            if (LinearSpan.Covers(desiredDistance, opening.CenterDistance, opening.Width, clearance))
             {
-                continue;
+                return LinearSpan.PushOutside(desiredDistance, opening.CenterDistance, opening.Width, clearance);
             }
-
-            return desiredDistance < opening.CenterDistance ? openingStart : openingEnd;
         }
 
         return desiredDistance;
