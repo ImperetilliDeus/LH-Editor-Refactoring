@@ -164,11 +164,11 @@ public partial class WallOpeningPlacementManager
 
         if (registered)
         {
-            markerUIs.Add(markerUI);
+            markerViews.Register(markerUI);
         }
         else
         {
-            markerUIs.Remove(markerUI);
+            markerViews.Unregister(markerUI);
         }
 
         MarkMarkerVisualsDirty();

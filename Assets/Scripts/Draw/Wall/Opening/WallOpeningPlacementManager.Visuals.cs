@@ -36,7 +36,7 @@ public partial class WallOpeningPlacementManager
     public void RefreshRestoredOpeningVisuals()
     {
         MarkMarkerVisualsDirty();
-        RefreshOpeningMarkerVisuals();
+        markerViews.RefreshAll();
     }
 
     private void UpdateOpeningVisual(WallOpeningContainer container, WallOpening opening, int index, Transform segmentRoot)

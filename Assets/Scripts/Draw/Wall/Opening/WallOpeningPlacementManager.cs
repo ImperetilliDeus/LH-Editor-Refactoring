@@ -76,8 +76,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     private readonly List<Wall> pendingRoomRefreshRemovedWalls = new List<Wall>();
     private readonly List<OpeningTypeOption> doorTypeOptions = new List<OpeningTypeOption>();
     private readonly List<OpeningTypeOption> windowTypeOptions = new List<OpeningTypeOption>();
-    private readonly HashSet<WallOpeningMarkerUI> markerUIs = new HashSet<WallOpeningMarkerUI>();
-    private readonly List<WallOpeningMarkerUI> removedMarkerUIs = new List<WallOpeningMarkerUI>();
+    private readonly OpeningMarkerViews markerViews = new OpeningMarkerViews();
     private readonly WallOpeningPresentationController presentationController = new WallOpeningPresentationController();
     private readonly WallOpeningMarkerDragState markerDragState = new WallOpeningMarkerDragState();
     private readonly WallOpeningMarkerDragController markerDragController = new WallOpeningMarkerDragController();
@@ -87,14 +86,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     private readonly WallOpeningSelectionState selectionState = new WallOpeningSelectionState();
     private Transform deactivatedWallsHolder;
     private bool markerVisualsDirty = true;
-    private Vector3 lastCameraPosition;
-    private Quaternion lastCameraRotation;
-    private float lastCameraOrthoSize;
-    private int lastScreenWidth;
-    private int lastScreenHeight;
-    private float lastCanvasScaleFactor;
-    private Camera lastPreviewCanvasWorldCamera;
-    private int lastMarkerGeometryHash;
     private bool markerGeometryCheckPending = true;
 
     public float MinimumSideWallUnits => MillimetersToUnits(minimumSideWallMillimeters);
@@ -137,7 +128,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
         windowUIController?.Initialize(this);
         SetOpeningDetailMenuVisible(false);
         RefreshOpeningDetailInputs(true);
-        CacheCameraState();
+        markerViews.CacheViewState(mainCamera, previewCanvas);
         EditorInputManager.Instance.RegisterHandler(EditorMode.DetailEdit, this);
     }
 
@@ -204,11 +195,11 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     private void Update()
     {
         bool isDraggingMarker = markerDragState.IsDraggingMarker;
-        bool shouldRefreshMarkerVisuals = markerVisualsDirty || HasCameraStateChanged();
+        bool shouldRefreshMarkerVisuals = markerVisualsDirty || markerViews.HasViewStateChanged(mainCamera, previewCanvas);
         if (!isDraggingMarker && markerGeometryCheckPending)
         {
             // The hash scan walks every opening, so it only runs after a signal that geometry may have changed.
-            if (HasMarkerGeometryChanged())
+            if (markerViews.HasGeometryChanged(wallRoot))
             {
                 shouldRefreshMarkerVisuals = true;
             }
@@ -218,15 +209,15 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
 
         if (shouldRefreshMarkerVisuals)
         {
-            RefreshOpeningMarkerVisuals();
+            markerViews.RefreshAll();
             markerVisualsDirty = false;
             if (!isDraggingMarker)
             {
-                lastMarkerGeometryHash = CalculateMarkerGeometryHash();
+                markerViews.CaptureGeometry(wallRoot);
             }
         }
 
-        CacheCameraState();
+        markerViews.CacheViewState(mainCamera, previewCanvas);
 
         if (modeManager != null && !modeManager.IsMode(EditorMode.DetailEdit))
         {
