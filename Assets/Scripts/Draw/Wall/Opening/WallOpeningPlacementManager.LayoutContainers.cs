@@ -811,7 +811,7 @@ public partial class WallOpeningPlacementManager
             GetCubeMesh(),
             wallLengthDisplay,
             handleManager,
-            Destroy,
+            DestroyOwnedObject,
             segmentName,
             startPoint,
             endPoint,
