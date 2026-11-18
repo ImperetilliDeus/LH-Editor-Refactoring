@@ -333,6 +333,7 @@ This allows future viewer changes such as:
 - export raw wall transforms without magic offsets
 - export segments in deterministic order
 - export door/window transforms relative to their wall root
+- a door/window `angle` of `(0, 180, 0)` means the opening is turned half a turn about Y so its front (e.g. the B001 railing) faces the left of the wall's drawing direction; `(0, 0, 0)` keeps it on the right
 - keep door/window code values explicit
 - define how each wall-selectable surface maps to legacy `locCd`
 

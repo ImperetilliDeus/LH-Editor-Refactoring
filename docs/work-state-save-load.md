@@ -5,7 +5,7 @@
 ## Saved State
 
 - Walls and wall editor flags
-- Door/window opening placement values
+- Door/window opening placement values, including `facingMode` (0 = Auto: front faces away from the room, 1 = Normal: front on the right of the wall's drawing direction, 2 = Flipped). Files saved before this field existed load as Auto; the schema version stays 1. When the loader merges an opening from a wall drawn the other way, Normal and Flipped are swapped.
 - Rooms, room metadata, room surfaces, and wall references
 - Placed furniture resolved by `FurnitureCatalog` item code, export code, or native code
 
