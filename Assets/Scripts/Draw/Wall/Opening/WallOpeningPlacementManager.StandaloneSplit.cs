@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -20,34 +19,6 @@ public partial class WallOpeningPlacementManager
     {
         splitPointPlacementMode = false;
         splitPointPlacementAwaitingPointerRelease = false;
-    }
-
-    public void SplitSelectedWall()
-    {
-        if (!CanEditOpenings())
-        {
-            return;
-        }
-
-        Wall selectedWallComponent = GetSelectedWallComponent();
-        if (selectedWallComponent == null || wallRoot == null)
-        {
-            return;
-        }
-
-        WallOpeningContainer selectedContainer = selectedWallComponent.GetComponentInParent<WallOpeningContainer>();
-        if (selectedContainer != null)
-        {
-            SplitContainerWallSegment(selectedContainer, selectedWallComponent);
-            return;
-        }
-
-        Vector3 startPoint = selectedWallComponent.Data.startPoint;
-        Vector3 endPoint = selectedWallComponent.Data.endPoint;
-        Vector3 midpoint = (startPoint + endPoint) * 0.5f;
-        midpoint.y = startPoint.y;
-
-        SplitStandaloneWallAtPoint(selectedWallComponent, midpoint);
     }
 
     private void SplitWallAtPoint(Wall selectedWallComponent, Vector3 worldPoint)
@@ -138,14 +109,13 @@ public partial class WallOpeningPlacementManager
 
         RequestStandaloneSplitTopologyRefresh(removedWall, createdWalls);
 
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        RefreshHandleRegistry();
 
         SelectStandaloneSplitFirstWall(firstWall);
     }
 
-    private IEnumerator RefreshWallRegistryAfterSplit(bool isDragging)
+    private void RefreshHandleRegistry()
     {
-        if (isDragging) yield return null; // Only defer if dragging, otherwise refresh immediately
         handleManager?.RefreshRegisteredWalls();
     }
 

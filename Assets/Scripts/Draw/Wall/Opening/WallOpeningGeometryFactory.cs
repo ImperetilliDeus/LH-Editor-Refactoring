@@ -20,9 +20,8 @@ internal sealed class WallOpeningGeometryFactory
         bool suppressEndHandle,
         bool startSplitPoint,
         bool endSplitPoint,
-        WallVisualState visualState, // No change here
-        float minimumWallSegmentLength,
-        bool isDragging = false) // Added isDragging
+        WallVisualState visualState,
+        float minimumWallSegmentLength)
     {
         Vector3 direction = endPoint - startPoint;
         direction.y = 0f;
@@ -55,10 +54,7 @@ internal sealed class WallOpeningGeometryFactory
             return null;
         }
 
-        if (!isDragging) // Only register if not dragging
-        {
-            handleManager?.RegisterWall(wallObject);
-        }
+        handleManager?.RegisterWall(wallObject);
         return wallObject;
     }
 

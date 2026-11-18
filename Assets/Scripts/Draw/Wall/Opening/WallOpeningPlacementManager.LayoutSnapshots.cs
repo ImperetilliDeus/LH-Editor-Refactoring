@@ -59,7 +59,7 @@ public partial class WallOpeningPlacementManager
         RebuildContainer(container, false);
         RefreshSelectedWallForContainer(container, opening.CenterDistance);
 
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        RefreshHandleRegistry();
     }
 
     private WallOpening CreateInitializedOpening(

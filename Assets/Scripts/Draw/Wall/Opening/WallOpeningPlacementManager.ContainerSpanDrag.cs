@@ -417,7 +417,7 @@ public partial class WallOpeningPlacementManager
             return false;
         }
 
-        if (!TryResolveOuterSplitDragTarget(container, draggedVertexId, out bool draggingStart, out bool draggingEnd))
+        if (!TryResolveOuterSplitDragTarget(container, draggedVertexId, out bool draggingStart))
         {
             return false;
         }
@@ -428,15 +428,15 @@ public partial class WallOpeningPlacementManager
             return true;
         }
 
-        float effectiveSideWall = MinimumWallSegmentLength;
-        float minimumRequiredLength = MinimumWallSegmentLength;
+        // Outer split points only need to keep the minimum segment length away from the far end and the openings.
+        float clearance = MinimumWallSegmentLength;
 
         if (!TryResolveOuterSplitMinimumLengthPoint(
             desiredPoint,
             container.WallStart,
             container.WallEnd,
             draggingStart,
-            minimumRequiredLength,
+            clearance,
             out constrainedPoint))
         {
             constrainedPoint = desiredPoint;
@@ -447,7 +447,7 @@ public partial class WallOpeningPlacementManager
             constrainedPoint,
             desiredPoint.y,
             cachedOpenings,
-            effectiveSideWall);
+            clearance);
         return true;
     }
 
@@ -455,7 +455,7 @@ public partial class WallOpeningPlacementManager
         WallOpeningContainer container,
         Vector3 constrainedPoint,
         float desiredY,
-        System.Collections.Generic.IReadOnlyList<WallOpening> openings,
+        IReadOnlyList<WallOpening> openings,
         float clearance)
     {
         Vector3 wallDirection = container.WallDirection;
@@ -473,12 +473,10 @@ public partial class WallOpeningPlacementManager
     private static bool TryResolveOuterSplitDragTarget(
         WallOpeningContainer container,
         int draggedVertexId,
-        out bool draggingStart,
-        out bool draggingEnd)
+        out bool draggingStart)
     {
         draggingStart = draggedVertexId == container.OuterStartVertexId;
-        draggingEnd = draggedVertexId == container.OuterEndVertexId;
-        return draggingStart || draggingEnd;
+        return draggingStart || draggedVertexId == container.OuterEndVertexId;
     }
 
     private static bool TryResolveOuterSplitMinimumLengthPoint(
@@ -516,7 +514,7 @@ public partial class WallOpeningPlacementManager
 
     private static float MoveOuterSplitDistanceOutsideOpeningSpan(
         float desiredDistance,
-        System.Collections.Generic.IReadOnlyList<WallOpening> openings,
+        IReadOnlyList<WallOpening> openings,
         float clearance)
     {
         if (openings == null)

@@ -136,7 +136,7 @@ public partial class WallOpeningPlacementManager
     private void RefreshAfterEmptyContainerRestore()
     {
         RoomTopologyEvents.RequestRefreshAll();
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        RefreshHandleRegistry();
 
         MarkMarkerVisualsDirty();
     }
@@ -312,7 +312,7 @@ public partial class WallOpeningPlacementManager
         CreateSplitLayouts(container, sourceSnapshot, splitPoint, leftOpenings, rightOpenings, createdWalls);
 
         RequestSplitContainerTopologyRefresh(removedWalls, createdWalls);
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        RefreshHandleRegistry();
 
         SelectClosestVisibleWallAfterContainerSplit(splitPoint, createdWalls);
     }
@@ -543,7 +543,7 @@ public partial class WallOpeningPlacementManager
 
         RoomTopologyEvents.RequestRefreshAll();
         MarkMarkerVisualsDirty();
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        RefreshHandleRegistry();
         return true;
     }
 
@@ -804,8 +804,7 @@ public partial class WallOpeningPlacementManager
         bool suppressEndHandle,
         bool startSplitPoint,
         bool endSplitPoint,
-        WallVisualState visualState,
-        bool isDragging = false)
+        WallVisualState visualState)
     {
         return geometryFactory.CreateStandaloneWallSegment(
             wallRoot,
@@ -825,9 +824,8 @@ public partial class WallOpeningPlacementManager
             suppressEndHandle,
             startSplitPoint,
             endSplitPoint,
-            visualState, // No change here
-            MinimumWallSegmentLength,
-            isDragging); // Pass isDragging
+            visualState,
+            MinimumWallSegmentLength);
     }
 
     private WallOpeningContainer CreateSplitOpeningContainer(
@@ -864,29 +862,17 @@ public partial class WallOpeningPlacementManager
     {
         Vector3 wallStart = wall.Data.startPoint;
         Vector3 wallEnd = wall.Data.endPoint;
-        Vector3 wallDirection = wallEnd - wallStart;
-        wallDirection.y = 0f;
-        float wallLength = wallDirection.magnitude;
-        if (wallLength > MinimumWallSegmentLength)
-        {
-            wallDirection /= wallLength;
-        }
-
         float wallHeight = wall.transform.localScale.y;
         return new WallGeometryData
         {
             wallStart = wallStart,
             wallEnd = wallEnd,
-            wallDirection = wallDirection,
-            wallLength = wallLength,
             wallHeight = wallHeight,
             wallThickness = wall.transform.localScale.x,
             centerY = wall.transform.position.y,
             outerStartVertexId = wall.StartVertexId,
             outerEndVertexId = wall.EndVertexId,
             visualState = WallVisualState.Capture(wall.gameObject),
-            outerStartSplitPoint = wall.IsStartSplitPoint,
-            outerEndSplitPoint = wall.IsEndSplitPoint,
         };
     }
 

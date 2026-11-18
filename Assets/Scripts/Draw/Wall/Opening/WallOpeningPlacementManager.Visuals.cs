@@ -188,11 +188,6 @@ public partial class WallOpeningPlacementManager
             segmentBottomY);
     }
 
-    private GameObject CreateCubeObject(string objectName, Transform parent, bool withCollider)
-    {
-        return geometryFactory.CreateCubeObject(GetCubeMesh(), objectName, parent, withCollider);
-    }
-
     private void EnsureCachedResources()
     {
         visualResources.EnsureCachedResources();

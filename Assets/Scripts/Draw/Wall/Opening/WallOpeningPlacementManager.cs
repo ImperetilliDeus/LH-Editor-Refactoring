@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,15 +14,11 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     {
         public Vector3 wallStart;
         public Vector3 wallEnd;
-        public Vector3 wallDirection;
-        public float wallLength;
         public float wallHeight;
         public float wallThickness;
         public float centerY;
         public int outerStartVertexId;
         public int outerEndVertexId;
-        public bool outerStartSplitPoint;
-        public bool outerEndSplitPoint;
         public WallVisualState visualState;
     }
 
