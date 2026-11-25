@@ -1,5 +1,7 @@
 # Parametric Furnish Modeling Rules
 
+다른 대화 세션에서 제작을 시작할 때는 [Furnish 모델링 생성 가이드](FurnishModelingGuide.md)를 먼저 읽는다. 해당 가이드는 실행 메뉴, 썸네일, 뷰어 동기화 및 완료 검수를 포함한다.
+
 - Updated: 2026-08-07
 - Target project: `E:\Unity\LH Editor_Refactoring`
 - Runtime catalog: `Assets/Prefabs/Furniture/FurnitureCatalog.asset`
