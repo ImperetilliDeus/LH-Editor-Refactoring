@@ -35,6 +35,20 @@ public class BaseboardGenerationTests
         Assert.That(eligible, Is.EqualTo(expected));
     }
 
+    [TestCase("부부욕실", "욕실")]
+    [TestCase("욕실(UBR)", "욕실")]
+    [TestCase("현관창고", "현관")]
+    [TestCase("거실", null)]
+    [TestCase("", null)]
+    public void FindExcludingKeyword_ReportsTheFirstMatchingKeyword(string roomType, string expected)
+    {
+        object keyword = GetAssemblyType("BaseboardSettings")
+            .GetMethod("FindExcludingKeyword")
+            .Invoke(null, new object[] { roomType, DefaultKeywords });
+
+        Assert.That(keyword, Is.EqualTo(expected));
+    }
+
     [Test]
     public void SettingsAsset_LoadsFromResourcesWithDefaults()
     {

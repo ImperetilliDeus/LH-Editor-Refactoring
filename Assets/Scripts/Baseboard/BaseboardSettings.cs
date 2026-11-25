@@ -66,9 +66,15 @@ public class BaseboardSettings : ScriptableObject
             return false;
         }
 
-        if (excludedKeywords == null)
+        return FindExcludingKeyword(roomTypeKey, excludedKeywords) == null;
+    }
+
+    // Returns the first keyword the room type name contains, or null when none does.
+    public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)
+    {
+        if (string.IsNullOrWhiteSpace(roomTypeKey) || excludedKeywords == null)
         {
-            return true;
+            return null;
         }
 
         for (int i = 0; i < excludedKeywords.Count; i++)
@@ -77,10 +83,10 @@ public class BaseboardSettings : ScriptableObject
             if (!string.IsNullOrWhiteSpace(keyword)
                 && roomTypeKey.IndexOf(keyword.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                return false;
+                return keyword.Trim();
             }
         }
 
-        return true;
+        return null;
     }
 }
