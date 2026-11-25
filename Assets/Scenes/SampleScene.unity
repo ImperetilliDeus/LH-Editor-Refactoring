@@ -5309,7 +5309,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\uC5EC\uB294 \uBC29\uD5A5\n\n"
+  m_Text: "\uBC29\uD5A5 \uBC18\uC804\n\n"
 --- !u!222 &489754616
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -6647,7 +6647,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -362.50006
+      value: -315.7143
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -7080,7 +7080,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &576555222
 RectTransform:
   m_ObjectHideFlags: 0
@@ -7499,6 +7499,7 @@ MonoBehaviour:
   depthInputField: {fileID: 544356414}
   bottomOffsetInputField: {fileID: 1051220411}
   typeDropdown: {fileID: 333439309}
+  flipFacingButton: {fileID: 1122782590}
 --- !u!114 &694528452
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7520,6 +7521,7 @@ MonoBehaviour:
   leftSwingButton: {fileID: 2109693357}
   rightSwingButton: {fileID: 1573072786}
   verticalFlipToggle: {fileID: 728851884}
+  flipFacingButton: {fileID: 1122782590}
 --- !u!114 &694528453
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9422,7 +9424,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -471.66675
+      value: -409.2857
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -15356,7 +15358,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 202.5, y: -653.33344}
+  m_AnchoredPosition: {x: 202.5, y: -668.9285}
   m_SizeDelta: {x: 100, y: 225}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1819113102
@@ -16429,7 +16431,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -144.16667
+      value: -128.57143
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
@@ -16717,7 +16719,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1896376489
 RectTransform:
   m_ObjectHideFlags: 0
@@ -16737,7 +16739,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 215, y: -787.5}
+  m_AnchoredPosition: {x: 202.5, y: -502.85712}
   m_SizeDelta: {x: 380, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1897165405
@@ -16941,7 +16943,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -253.33336
+      value: -222.14285
       objectReference: {fileID: 0}
     - target: {fileID: 8330046330331690147, guid: ad9c8b16b2c75734391600805837e5db, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
