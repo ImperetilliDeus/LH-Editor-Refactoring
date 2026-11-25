@@ -247,11 +247,28 @@ public sealed class FurnishModelViewerSyncWindow : EditorWindow
 
         Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
         File.Copy(sourcePath, targetPath, true);
+        ConvertCopiedMaterialForViewer(targetPath);
 
         string sourceMetaPath = sourcePath + ".meta";
         if (File.Exists(sourceMetaPath))
         {
             File.Copy(sourceMetaPath, targetPath + ".meta", true);
+        }
+    }
+
+    // The viewer uses the Built-in pipeline; URP/Lit materials would render magenta there.
+    private static void ConvertCopiedMaterialForViewer(string targetPath)
+    {
+        if (!targetPath.EndsWith(".mat", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string text = File.ReadAllText(targetPath);
+        string converted = ViewerMaterialShaderConverter.ConvertUrpLitToStandard(text);
+        if (!string.Equals(text, converted, StringComparison.Ordinal))
+        {
+            File.WriteAllText(targetPath, converted, new UTF8Encoding(false));
         }
     }
 
@@ -264,14 +281,25 @@ public sealed class FurnishModelViewerSyncWindow : EditorWindow
             return fallbackLocalId;
         }
 
+        // YAML document order is not guaranteed, so the first GameObject is often a child part.
+        // The root is the GameObject whose Transform has no parent.
         string text = File.ReadAllText(absolutePath);
-        Match rootMatch = Regex.Match(
+        MatchCollection transforms = Regex.Matches(
             text,
-            @"(?m)^--- !u!1 &(?<fileId>-?\d+)(?: stripped)?\r?\nGameObject:");
-        if (rootMatch.Success &&
-            long.TryParse(rootMatch.Groups["fileId"].Value, out long copiedLocalId))
+            @"(?ms)^--- !u!(?:4|224) &-?\d+\r?\n(?:Rect)?Transform:.*?(?=^--- |\z)");
+        foreach (Match transform in transforms)
         {
-            return copiedLocalId;
+            if (!Regex.IsMatch(transform.Value, @"(?m)^\s*m_Father: \{fileID: 0\}"))
+            {
+                continue;
+            }
+
+            Match gameObjectMatch = Regex.Match(transform.Value, @"(?m)^\s*m_GameObject: \{fileID: (?<fileId>-?\d+)\}");
+            if (gameObjectMatch.Success &&
+                long.TryParse(gameObjectMatch.Groups["fileId"].Value, out long copiedLocalId))
+            {
+                return copiedLocalId;
+            }
         }
 
         return fallbackLocalId;

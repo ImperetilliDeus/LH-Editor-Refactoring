@@ -26,6 +26,13 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
     private const string ViewerParametricScriptGuid = "a1f49ab6c19f4c93a75dbd1cc80bd402";
     private const string ViewerPrefabPresetScriptGuid = "94c2e4df819ef8841bd2fdf1544f4f68";
 
+    // Types the ParametricOpeningModel partials use that live outside ParametricOpeningModel*.cs.
+    private static readonly string[] RuntimeSupportScriptNames =
+    {
+        "ParametricOpeningProfileKeys.cs",
+        "RailingBarLayout.cs",
+    };
+
     [SerializeField] private string viewerProjectPath = DefaultViewerProjectPath;
     [SerializeField] private string typeKey = "B001";
     [SerializeField] private bool syncRuntimeScript = true;
@@ -209,11 +216,17 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
             string targetAssetPath = isMainScript
                 ? ViewerParametricScriptPath
                 : $"{viewerDirectory}/{fileName}";
-            CopyRuntimeScriptFile(sourceScripts[i], targetAssetPath, copyMeta: !isMainScript);
+            CopyRuntimeScriptFile(sourceScripts[i], targetAssetPath, allowMetaCopy: !isMainScript);
+        }
+
+        for (int i = 0; i < RuntimeSupportScriptNames.Length; i++)
+        {
+            string fileName = RuntimeSupportScriptNames[i];
+            CopyRuntimeScriptFile(Path.Combine(sourceDirectory, fileName), $"{viewerDirectory}/{fileName}", allowMetaCopy: true);
         }
     }
 
-    private void CopyRuntimeScriptFile(string sourcePath, string targetAssetPath, bool copyMeta)
+    private void CopyRuntimeScriptFile(string sourcePath, string targetAssetPath, bool allowMetaCopy)
     {
         if (!File.Exists(sourcePath))
         {
@@ -224,17 +237,16 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
         Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
         File.Copy(sourcePath, targetPath, true);
 
-        if (!copyMeta)
+        // An existing viewer .meta keeps its GUID: viewer prefabs reference the main script by it,
+        // and some support scripts were created in the viewer with their own GUIDs.
+        string targetMetaPath = targetPath + ".meta";
+        string sourceMetaPath = sourcePath + ".meta";
+        if (!allowMetaCopy || File.Exists(targetMetaPath) || !File.Exists(sourceMetaPath))
         {
-            // Keep the viewer main script .meta GUID stable because existing viewer prefabs reference it.
             return;
         }
 
-        string sourceMetaPath = sourcePath + ".meta";
-        if (File.Exists(sourceMetaPath))
-        {
-            File.Copy(sourceMetaPath, targetPath + ".meta", true);
-        }
+        File.Copy(sourceMetaPath, targetMetaPath);
     }
 
     private void CopyOpeningDependency(string dependencyAssetPath)
@@ -252,6 +264,23 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
         }
 
         CopyAssetAndMeta(dependencyAssetPath, targetAssetPath);
+        ConvertCopiedMaterialForViewer(ToAbsoluteViewerPath(targetAssetPath));
+    }
+
+    // The viewer uses the Built-in pipeline; URP/Lit materials would render magenta there.
+    private static void ConvertCopiedMaterialForViewer(string targetPath)
+    {
+        if (!targetPath.EndsWith(".mat", StringComparison.OrdinalIgnoreCase) || !File.Exists(targetPath))
+        {
+            return;
+        }
+
+        string text = File.ReadAllText(targetPath);
+        string converted = ViewerMaterialShaderConverter.ConvertUrpLitToStandard(text);
+        if (!string.Equals(text, converted, StringComparison.Ordinal))
+        {
+            File.WriteAllText(targetPath, converted, new UTF8Encoding(false));
+        }
     }
 
     private string ResolveViewerAssetPath(string sourceAssetPath)
@@ -332,16 +361,9 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
         }
 
         string text = File.ReadAllText(absolutePath);
-        Match rootMatch = Regex.Match(
-            text,
-            @"(?m)^--- !u!1 &(?<fileId>-?\d+)(?: stripped)?\r?\nGameObject:");
-        if (rootMatch.Success &&
-            long.TryParse(rootMatch.Groups["fileId"].Value, out long copiedLocalId))
-        {
-            return copiedLocalId;
-        }
-
-        return fallbackLocalId;
+        return PrefabYamlRootLocator.TryFindRootGameObjectFileId(text, out long copiedLocalId)
+            ? copiedLocalId
+            : fallbackLocalId;
     }
 
     private void UpdateViewerPrefabPreset(OpeningTypeCatalogItem item, string prefabGuid, long localId)
