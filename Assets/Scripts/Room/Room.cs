@@ -19,6 +19,8 @@ public class Room : MonoBehaviour
     public string RoomNativeCode => Data.RoomNativeCode;
     public string FloorTextureCode => Data.FloorTextureCode;
     public string CeilingTextureCode => Data.CeilingTextureCode;
+    public BaseboardMode BaseboardMode => Data.BaseboardMode;
+    public IReadOnlyList<string> BaseboardExcludedWallIds => Data.BaseboardExcludedWallIds;
     public IReadOnlyList<string> AutomaticWallIds => Data.WallIds;
     public IReadOnlyList<string> ManualWallIds => Data.ManualWallIds;
     public IReadOnlyList<string> EffectiveWallIds => Data.EffectiveWallIds;
@@ -137,6 +139,16 @@ public class Room : MonoBehaviour
         EnsureData().ClearManualWallSelection();
     }
 
+    public void SetBaseboardMode(BaseboardMode mode)
+    {
+        EnsureData().BaseboardMode = mode;
+    }
+
+    public void SetBaseboardExcludedWallIds(IEnumerable<string> ids)
+    {
+        EnsureData().SetBaseboardExcludedWallIds(ids);
+    }
+
     public bool ReplaceWallReferences(ICollection<Wall> removedWalls, IEnumerable<Wall> addedWalls)
     {
         if (WallSet == null)
@@ -160,7 +172,8 @@ public class Room : MonoBehaviour
 
                 bool removedFromWallSet = WallSet.Remove(wall);
                 bool trackedByManualSelection = ContainsAnyWallId(roomData.EffectiveWallIds, wall);
-                if (!removedFromWallSet && !trackedByManualSelection)
+                bool trackedByBaseboardExclusion = ContainsAnyWallId(roomData.BaseboardExcludedWallIds, wall);
+                if (!removedFromWallSet && !trackedByManualSelection && !trackedByBaseboardExclusion)
                 {
                     continue;
                 }
@@ -203,6 +216,7 @@ public class Room : MonoBehaviour
             }
 
             roomData.ReplaceManualWallIds(removedWallIds, addedWallIds);
+            roomData.ReplaceBaseboardExcludedWallIds(removedWallIds, addedWallIds);
         }
 
         return changed;

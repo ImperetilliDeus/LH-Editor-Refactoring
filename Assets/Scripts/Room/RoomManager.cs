@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class RoomManager : MonoBehaviour
@@ -459,6 +460,26 @@ public class RoomManager : MonoBehaviour
             changed = true;
         }
 
+        if (changed)
+        {
+            NotifyRoomsChanged();
+        }
+
+        return changed;
+    }
+
+    public bool UpdateRoomBaseboard(Room room, BaseboardMode mode, IEnumerable<string> excludedWallIds)
+    {
+        if (room == null)
+        {
+            return false;
+        }
+
+        bool changed = room.BaseboardMode != mode;
+        room.SetBaseboardMode(mode);
+        List<string> previousExcludedIds = new List<string>(room.BaseboardExcludedWallIds);
+        room.SetBaseboardExcludedWallIds(excludedWallIds);
+        changed |= !previousExcludedIds.SequenceEqual(room.BaseboardExcludedWallIds);
         if (changed)
         {
             NotifyRoomsChanged();

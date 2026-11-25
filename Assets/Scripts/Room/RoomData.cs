@@ -19,6 +19,8 @@ public class RoomData
     [SerializeField] private List<string> wallIds = new List<string>();
     [SerializeField] private bool manualWallSelectionEnabled;
     [SerializeField] private List<string> manualWallIds = new List<string>();
+    [SerializeField] private BaseboardMode baseboardModeValue;
+    [SerializeField] private List<string> baseboardExcludedWallIds = new List<string>();
 
     [NonSerialized] private int suppressNotifications;
 
@@ -84,6 +86,15 @@ public class RoomData
     public IReadOnlyList<string> ManualWallIds => manualWallIds;
     public IReadOnlyList<string> EffectiveWallIds => manualWallSelectionEnabled ? manualWallIds : wallIds;
 
+    public BaseboardMode BaseboardMode
+    {
+        get => baseboardModeValue;
+        set => SetField(ref baseboardModeValue, value);
+    }
+
+    // Walls whose face toward this room gets no baseboard. Holds logical wall ids or opening segment ids.
+    public IReadOnlyList<string> BaseboardExcludedWallIds => baseboardExcludedWallIds;
+
     public void SetBoundaryVertices(IReadOnlyList<Vector3> polygonVertices)
     {
         PolygonUtility.CopySanitizedVertices(polygonVertices, boundaryVertices);
@@ -144,46 +155,33 @@ public class RoomData
             return;
         }
 
-        HashSet<string> removed = CreateNormalizedIdSet(removedIds);
-        if (removed.Count == 0)
+        if (ReplaceIds(manualWallIds, CreateNormalizedIdSet(removedIds), addedIds, false))
+        {
+            NotifyChanged();
+        }
+    }
+
+    public void SetBaseboardExcludedWallIds(IEnumerable<string> ids)
+    {
+        List<string> nextIds = new List<string>();
+        AppendUniqueIds(nextIds, new HashSet<string>(StringComparer.Ordinal), ids);
+        if (AreSameIds(baseboardExcludedWallIds, nextIds))
         {
             return;
         }
 
-        bool changed = false;
-        List<string> nextIds = new List<string>(manualWallIds.Count);
-        HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
-
-        for (int i = 0; i < manualWallIds.Count; i++)
-        {
-            string id = manualWallIds[i];
-            if (string.IsNullOrWhiteSpace(id) || removed.Contains(id))
-            {
-                changed = true;
-                continue;
-            }
-
-            if (seenIds.Add(id))
-            {
-                nextIds.Add(id);
-            }
-        }
-
-        if (!AppendUniqueIds(nextIds, seenIds, addedIds))
-        {
-            if (!changed)
-            {
-                return;
-            }
-        }
-        else
-        {
-            changed = true;
-        }
-
-        manualWallIds.Clear();
-        manualWallIds.AddRange(nextIds);
+        baseboardExcludedWallIds.Clear();
+        baseboardExcludedWallIds.AddRange(nextIds);
         NotifyChanged();
+    }
+
+    // Carries exclusions over to the walls that replace an excluded wall; walls the list never named are not added.
+    public void ReplaceBaseboardExcludedWallIds(IEnumerable<string> removedIds, IEnumerable<string> addedIds)
+    {
+        if (ReplaceIds(baseboardExcludedWallIds, CreateNormalizedIdSet(removedIds), addedIds, true))
+        {
+            NotifyChanged();
+        }
     }
 
     public void ApplyLayout(
@@ -246,6 +244,78 @@ public class RoomData
         }
 
         return results;
+    }
+
+    // Drops removed and blank ids, then appends addedIds. With requireRemoval, nothing changes unless a removed id was present.
+    private static bool ReplaceIds(
+        List<string> ids,
+        HashSet<string> removed,
+        IEnumerable<string> addedIds,
+        bool requireRemoval)
+    {
+        if (removed.Count == 0)
+        {
+            return false;
+        }
+
+        bool changed = false;
+        bool removedAny = false;
+        List<string> nextIds = new List<string>(ids.Count);
+        HashSet<string> seenIds = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < ids.Count; i++)
+        {
+            string id = ids[i];
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                changed = true;
+                continue;
+            }
+
+            if (removed.Contains(id))
+            {
+                changed = true;
+                removedAny = true;
+                continue;
+            }
+
+            if (seenIds.Add(id))
+            {
+                nextIds.Add(id);
+            }
+        }
+
+        if (requireRemoval && !removedAny)
+        {
+            return false;
+        }
+
+        changed |= AppendUniqueIds(nextIds, seenIds, addedIds);
+        if (!changed)
+        {
+            return false;
+        }
+
+        ids.Clear();
+        ids.AddRange(nextIds);
+        return true;
+    }
+
+    private static bool AreSameIds(List<string> left, List<string> right)
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < left.Count; i++)
+        {
+            if (!string.Equals(left[i], right[i], StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool AppendUniqueIds(List<string> target, HashSet<string> seenIds, IEnumerable<string> ids)
