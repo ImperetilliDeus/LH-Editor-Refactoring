@@ -33,6 +33,8 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 2
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 0
     typeKey: F001
     displayName: "\uC5EC\uB2EB\uC774\uBB38"
@@ -53,6 +55,8 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 1
     typeKey: W001
     displayName: "\uCC3D\uBB38"
@@ -73,6 +77,8 @@ MonoBehaviour:
     modelLayoutKind: 2
     collisionPolicy: 2
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 0
     typeKey: S001
     displayName: "\uBBF8\uB2EB\uC774\uBB38"
@@ -93,6 +99,8 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 1
     typeKey: B001
     displayName: "\uBCA0\uB780\uB2E4(\uB09C\uAC04\uD615)"
@@ -113,6 +121,8 @@ MonoBehaviour:
     modelLayoutKind: 3
     collisionPolicy: 2
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 0
     typeKey: S002
     displayName: "\uC6D0 \uC2AC\uB77C\uC774\uB529 \uB3C4\uC5B4"
@@ -133,6 +143,8 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 0
     typeKey: F002
     displayName: "\uD654\uC774\uD2B8 \uD3F4\uB529 \uB3C4\uC5B4"
@@ -153,6 +165,8 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 1
     typeKey: S003
     displayName: "\uCC3D\uD638"
@@ -173,6 +187,8 @@ MonoBehaviour:
     modelLayoutKind: 2
     collisionPolicy: 1
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 1
     typeKey: A002
     displayName: "\uC544\uD30C\uD2B8 \uD658\uAE30\uCC3D"
@@ -193,6 +209,8 @@ MonoBehaviour:
     modelLayoutKind: 2
     collisionPolicy: 2
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
   - openingType: 1
     typeKey: A003
     displayName: "\uC544\uD30C\uD2B8 \uD658\uAE30\uCC3D \uD0C0\uC7852"
@@ -213,3 +231,93 @@ MonoBehaviour:
     modelLayoutKind: 2
     collisionPolicy: 2
     selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
+  - openingType: 1
+    typeKey: A004
+    displayName: "\uC544\uD30C\uD2B8 \uD658\uAE30\uCC3D(\uC0C1\uD558 \uBD84\uD560\uD615)"
+    modelPrefab: {fileID: 4466469618755297360, guid: 6691110809ad14343aafa4a61c72201f, type: 3}
+    modelLocalPosition: {x: 0, y: 0, z: 0}
+    modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+    modelScaleMultiplier: {x: 1, y: 1, z: 1}
+    referenceSize: {x: 9, y: 16, z: 0.35}
+    fitDepth: 0
+    fitHeight: 0
+    fitWidth: 0
+    useParametricModel: 1
+    parametricProfileKey: APARTMENT_VENT_WINDOW_SPLIT_V1
+    authoredSize: {x: 9, y: 16, z: 0.35}
+    usesBlenderLocalAxes: 0
+    minSize: {x: 8, y: 12, z: 0.25}
+    maxSize: {x: 14, y: 24, z: 0.6}
+    modelLayoutKind: 2
+    collisionPolicy: 2
+    selectable: 1
+    useDefaultBottomOffset: 0
+    defaultBottomOffset: 0
+  - openingType: 1
+    typeKey: S004
+    displayName: "\uC785\uBA74\uBD84\uD560\uCC3D"
+    modelPrefab: {fileID: 7615565483861756513, guid: 18589f72276f92a40a401a90dfa9de36, type: 3}
+    modelLocalPosition: {x: 0, y: 0, z: 0}
+    modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+    modelScaleMultiplier: {x: 1, y: 1, z: 1}
+    referenceSize: {x: 12, y: 21, z: 1}
+    fitDepth: 0
+    fitHeight: 0
+    fitWidth: 0
+    useParametricModel: 1
+    parametricProfileKey: ELEVATION_SPLIT_WINDOW_V1
+    authoredSize: {x: 30, y: 23, z: 1}
+    usesBlenderLocalAxes: 0
+    minSize: {x: 12, y: 18, z: 0.5}
+    maxSize: {x: 40, y: 24, z: 1.5}
+    modelLayoutKind: 2
+    collisionPolicy: 2
+    selectable: 1
+    useDefaultBottomOffset: 1
+    defaultBottomOffset: 0.5
+  - openingType: 0
+    typeKey: F003
+    displayName: "\uD32C\uD2B8\uB9AC \uC591\uAC1C\uBB38"
+    modelPrefab: {fileID: 8920448724266386883, guid: 49e6a56f2030f8246aa26a2c00289da4, type: 3}
+    modelLocalPosition: {x: 0, y: 0, z: 0}
+    modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+    modelScaleMultiplier: {x: 1, y: 1, z: 1}
+    referenceSize: {x: 12, y: 23, z: 0.8}
+    fitDepth: 0
+    fitHeight: 0
+    fitWidth: 0
+    useParametricModel: 1
+    parametricProfileKey: PANTRY_DOUBLE_SWING_V1
+    authoredSize: {x: 12, y: 23, z: 0.8}
+    usesBlenderLocalAxes: 0
+    minSize: {x: 8, y: 20, z: 0.5}
+    maxSize: {x: 18, y: 24, z: 1.2}
+    modelLayoutKind: 1
+    collisionPolicy: 1
+    selectable: 1
+    useDefaultBottomOffset: 1
+    defaultBottomOffset: 0
+  - openingType: 0
+    typeKey: S005
+    displayName: "3\uC5F0\uB3D9 \uC2AC\uB77C\uC774\uB529 \uC911\uBB38"
+    modelPrefab: {fileID: 8013566833190895418, guid: fff8934117a47fa458beabf249c13558, type: 3}
+    modelLocalPosition: {x: 0, y: 0, z: 0}
+    modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+    modelScaleMultiplier: {x: 1, y: 1, z: 1}
+    referenceSize: {x: 18, y: 21, z: 1}
+    fitDepth: 0
+    fitHeight: 0
+    fitWidth: 0
+    useParametricModel: 1
+    parametricProfileKey: TRIPLE_SLIDING_PARTITION_V1
+    authoredSize: {x: 18, y: 21, z: 1}
+    usesBlenderLocalAxes: 0
+    minSize: {x: 12, y: 18, z: 0.5}
+    maxSize: {x: 24, y: 24, z: 1.5}
+    modelLayoutKind: 1
+    collisionPolicy: 1
+    selectable: 1
+    useDefaultBottomOffset: 1
+    defaultBottomOffset: 0

@@ -10,4 +10,8 @@ public static class ParametricOpeningProfileKeys
     public const string WhiteTwoPanelWindow = "WHITE_TWO_PANEL_WINDOW_V1";
     public const string ApartmentVentWindow = "APARTMENT_VENT_WINDOW_V1";
     public const string ApartmentVentWindowType2 = "APARTMENT_VENT_WINDOW_TYPE2_V1";
+    public const string ApartmentVentWindowSplit = "APARTMENT_VENT_WINDOW_SPLIT_V1";
+    public const string ElevationSplitWindow = "ELEVATION_SPLIT_WINDOW_V1";
+    public const string PantryDoubleSwing = "PANTRY_DOUBLE_SWING_V1";
+    public const string TripleSlidingPartition = "TRIPLE_SLIDING_PARTITION_V1";
 }

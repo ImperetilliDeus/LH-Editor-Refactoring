@@ -278,6 +278,103 @@ tools/Blender/create_d103_white_glass_frame_door.py
 - `Stretch_DoorPanel_LeftGlass`, `Stretch_DoorPanel_RightGlass`만 폭/높이 변화에 반응한다.
 - 중앙 mullion은 `Fixed_VerticalTrim_CenterMullion`으로 두고 두께는 고정한다.
 
+### 4.5 F003: 팬트리 양개문
+
+아파트 팬트리·드레스룸에 쓰는 손잡이 없는 평판 양개 여닫이문이다. 닫힌 상태로 모델링한다.
+Editor 생성기 `Assets/Editor/F003PantryDoubleSwingPrefabGenerator.cs`로 만든다.
+메뉴는 `LH/Generate/F003 Pantry Double Swing Prefab`이다.
+
+```text
+openingType = Door
+typeKey = F003
+displayName = 팬트리 양개문
+parametricProfileKey = PANTRY_DOUBLE_SWING_V1
+referenceSize = (12, 23, 0.8)
+authoredSize = (12, 23, 0.8)
+fitWidth = false
+fitHeight = false
+fitDepth = false
+useParametricModel = true
+usesBlenderLocalAxes = false
+minSize = (8, 20, 0.5)
+maxSize = (18, 24, 1.2)
+modelLayoutKind = DoorLike
+collisionPolicy = PassThrough
+useDefaultBottomOffset = true
+defaultBottomOffset = 0
+```
+
+파트 이름:
+
+```text
+Fixed_PantryFrame_Left / Fixed_PantryFrame_Right
+Stretch_PantryFrame_Top
+Stretch_PantryLeaf_Left / Stretch_PantryLeaf_Right
+Stretch_PantryAstragal
+Fixed_PantryHinge_LeftUpper / LeftLower / RightUpper / RightLower
+```
+
+규칙:
+
+- 치수 계산은 `PantryDoubleSwingGeometry`(`ParametricOpeningModel.PantryDoubleSwingLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 프로필 키에 `DOOR`를 넣지 않는다. `IsDoorProfile`은 키에 `DOOR`가 들어 있으면 현관문용 파트 치수(`EntranceDoorOpeningPartSizes`)와 문 재질 덮어쓰기(`ParametricOpeningMaterialRules`)를 자동으로 적용하는데, 이 모델은 메시 크기 기준으로 스케일을 계산하므로 그 규칙과 맞지 않는다.
+- 문틀(폭 0.35)은 좌·우·상부만 있고 바닥 문틀은 없다. 문틀 깊이는 opening 깊이를 채운다.
+- 두 문짝 폭은 항상 같다. 문짝 폭 = (폭 − 문틀×2 − 양끝 틈 0.03×2 − 가운데 틈 0.03) / 2이므로, 폭이 늘면 각 문짝이 늘어난 폭의 절반씩 커진다.
+- 문짝 아래는 바닥에서 0.1(1cm) 띄우고, 위는 상부 문틀과 0.03 틈을 둔다. 문짝 두께는 0.35이고, 앞면(−Z)은 문틀 앞면에서 0.05 안쪽이다.
+- 가운데 틈 뒤에는 연회색 몰딩(`Stretch_PantryAstragal`)을 둔다. 힌지는 문짝 바깥쪽 끝, 위·아래 끝에서 2.0 안쪽에 둔다.
+- 새로 놓거나 종류를 F003으로 바꾸면 120×230×8cm, 바닥 0mm로 시작한다.
+- 캐릭터가 통과할 수 있는 문(`PassThrough`)임을 보여 주도록 모든 재질을 반투명(URP/Lit Transparent, 일반 알파 블렌드, 알파 0.35)으로 만들고 그림자를 드리우지 않는다. F001은 나무색이라 알파 0.6으로도 비쳐 보이지만, 흰색 문짝은 밝은 바닥 위에서 0.6이면 불투명해 보이고, premultiplied 방식은 반사광이 남아 더 꽉 차 보인다.
+
+### 4.6 S005: 3연동 슬라이딩 중문
+
+거실·현관 사이에 쓰는 3짝 연동 슬라이딩 중문이다. 닫힌 상태로 모델링하고, 크기 옵션은 창호(S003)와 같다.
+Editor 생성기 `Assets/Editor/S005TripleSlidingPartitionPrefabGenerator.cs`로 만든다.
+메뉴는 `LH/Generate/S005 Triple Sliding Partition Prefab`이다.
+
+```text
+openingType = Door
+typeKey = S005
+displayName = 3연동 슬라이딩 중문
+parametricProfileKey = TRIPLE_SLIDING_PARTITION_V1
+referenceSize = (18, 21, 1)
+authoredSize = (18, 21, 1)
+fitWidth = false
+fitHeight = false
+fitDepth = false
+useParametricModel = true
+usesBlenderLocalAxes = false
+minSize = (12, 18, 0.5)
+maxSize = (24, 24, 1.5)
+modelLayoutKind = DoorLike
+collisionPolicy = PassThrough
+useDefaultBottomOffset = true
+defaultBottomOffset = 0
+```
+
+파트 이름(`n` = 1..3, 왼쪽부터):
+
+```text
+Fixed_TripleFrame_Left / Fixed_TripleFrame_Right
+Stretch_TripleFrame_Top
+Stretch_TripleTrack_Bottom
+Fixed_TriplePanel{n}_StileLeft / Fixed_TriplePanel{n}_StileRight
+Stretch_TriplePanel{n}_RailTop / Stretch_TriplePanel{n}_RailBottom
+Stretch_TriplePanel{n}_Glass
+Stretch_TriplePanel{n}_Bar_01 .. Bar_08
+```
+
+규칙:
+
+- 치수 계산은 `TripleSlidingPartitionGeometry`(`ParametricOpeningModel.TripleSlidingPartitionLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 프로필 키에 `DOOR`와 `WINDOW`를 넣지 않는다. 두 단어는 각각 `IsDoorProfile`·`IsWindowProfile`을 통해 파트 이름 기준의 치수·재질·변형 규칙을 자동으로 붙이는데, 이 모델은 메시 크기 기준으로 스케일을 계산한다(4.5절과 같은 이유).
+- 문틀(폭 0.4)은 좌·우·상부에 있고 깊이는 opening 깊이를 채운다. 바닥에는 높이 0.1의 레일(`Stretch_TripleTrack_Bottom`)이 있다.
+- 세 문짝은 깊이 방향으로 레일 하나씩 차지한다. 레일 간격 = 깊이 / 3, 문짝 두께 = 레일 간격 × 0.7이고, 왼쪽 문짝이 앞(−Z) 레일이다.
+- 닫힌 상태에서 세 문짝 폭은 같고 이웃끼리 0.5(5cm) 겹친다. 문짝 폭 = (폭 − 문틀×2 + 0.5×2) / 3.
+- 문짝은 바닥 레일 위 0.05부터 상부 문틀 아래까지다. 문짝 테는 세로 0.35, 위 0.35, 아래 0.6이다.
+- 가로살(높이 0.12)은 유리를 균등한 칸으로 나눈다. 칸 수 = floor(유리 높이 / 3 + 0.5)(최소 1)이고 가로살은 칸 수 − 1개다. 높이 18·21·24에서 각각 5·6·7개다. 생성기가 문짝마다 8개를 미리 만들어 두고, 런타임은 필요한 개수만 켠다.
+- 새로 놓거나 종류를 S005로 바꾸면 180×210×10cm, 바닥 0mm로 시작한다.
+- F003과 같이 모든 재질을 반투명(URP/Lit Transparent, 일반 알파 블렌드)으로 만들고 그림자를 드리우지 않는다. 문틀·테·살·레일은 알파 0.35, 유리는 0.2다.
+
 ## 5. Window 규약
 
 창문은 door와 별도 profile로 관리한다.
@@ -302,6 +399,101 @@ Stretch_Glass_Pane_01
 Stretch_Glass_Pane_02
 Fixed_Window_Lock
 ```
+
+### 5.1 A004: 아파트 환기창(상하 분할형)
+
+시스템 루버창(갤러리창) 중 가운데 가로대로 위아래를 나눈 형태다.
+Editor 생성기 `Assets/Editor/A004ApartmentVentWindowSplitPrefabGenerator.cs`로 만든다.
+메뉴는 `LH/Generate/A004 Apartment Vent Window Split Prefab`이며, 실행하면 prefab, mesh asset, material을 만들고 카탈로그 항목도 갱신한다.
+
+```text
+openingType = Window
+typeKey = A004
+displayName = 아파트 환기창(상하 분할형)
+parametricProfileKey = APARTMENT_VENT_WINDOW_SPLIT_V1
+referenceSize = (9, 16, 0.35)
+authoredSize = (9, 16, 0.35)
+fitWidth = false
+fitHeight = false
+fitDepth = false
+useParametricModel = true
+usesBlenderLocalAxes = false
+minSize = (8, 12, 0.25)
+maxSize = (14, 24, 0.6)
+modelLayoutKind = WindowLike
+collisionPolicy = BlockCharacter
+```
+
+파트 이름:
+
+```text
+Fixed_SplitFrame_Left / Fixed_SplitFrame_Right
+Stretch_SplitFrame_Top / Stretch_SplitFrame_Bottom
+Stretch_SplitFrame_MidRail
+Fixed_SplitGuide_Left / Fixed_SplitGuide_Right
+Stretch_SplitBackMesh
+Stretch_SplitUpperBlade_NN / Stretch_SplitLowerBlade_NN
+Fixed_SplitHinge_Upper / Fixed_SplitHinge_Lower
+```
+
+규칙:
+
+- 치수와 살 개수 계산은 `ApartmentVentWindowSplitGeometry`(`ParametricOpeningModel.ApartmentVentWindowSplitLayout.cs`) 하나에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 외곽 프레임(0.45)과 가운데 가로대(0.45)의 두께는 고정한다. 가운데 가로대는 항상 y = 0에 있다.
+- 살 간격(pitch)은 0.7(7cm)로 고정한다. 높이가 늘어나면 간격은 그대로 두고 살 개수가 늘어난다.
+- 구간(위·아래) 높이 = (안쪽 높이 − 가운데 가로대) / 2이다. 구간당 살 개수 = floor((구간 높이 − 여백 0.2 − 살의 세로 투영 길이) / pitch) + 1이며 최소 3개다. 살 묶음은 구간 가운데에 놓고, 남는 길이는 위아래에 반씩 나눈다.
+- 구간당 살 개수 예: 높이 12 → 7개, 16 → 10개, 24 → 16개.
+- 살 가로 길이는 좌우 가이드 사이 폭(폭 − 프레임×2 − 가이드×2)을 따라 늘어난다.
+- 살이 prefab에 만든 개수보다 많이 필요하면 각 구간의 첫 살을 복제해 다음 번호를 붙인다. 남는 살은 비활성화한다.
+- 힌지는 사진 기준으로 왼쪽 프레임 앞면, 위·아래 끝에서 2.0 안쪽에 둔다.
+
+### 5.2 S004: 입면분할창
+
+거실 등에 쓰는 큰 창으로, 가운데 가로대로 위아래 2단을 나누고 폭에 따라 가로 2칸 또는 3칸으로 나눈다.
+Editor 생성기 `Assets/Editor/S004ElevationSplitWindowPrefabGenerator.cs`로 만든다.
+메뉴는 `LH/Generate/S004 Elevation Split Window Prefab`이다.
+
+```text
+openingType = Window
+typeKey = S004
+displayName = 입면분할창
+parametricProfileKey = ELEVATION_SPLIT_WINDOW_V1
+referenceSize = (12, 21, 1)
+authoredSize = (30, 23, 1)
+useDefaultBottomOffset = true
+defaultBottomOffset = 0.5
+fitWidth = false
+fitHeight = false
+fitDepth = false
+useParametricModel = true
+usesBlenderLocalAxes = false
+minSize = (12, 18, 0.5)
+maxSize = (40, 24, 1.5)
+modelLayoutKind = WindowLike
+collisionPolicy = BlockCharacter
+```
+
+파트 이름:
+
+```text
+Fixed_ElevFrame_Left / Fixed_ElevFrame_Right
+Stretch_ElevFrame_Top / Stretch_ElevFrame_Bottom
+Stretch_ElevTransom
+Fixed_ElevMullion_01 / Fixed_ElevMullion_02
+Stretch_ElevGlass_Upper_01~03 / Stretch_ElevGlass_Lower_01~03
+```
+
+규칙:
+
+- 치수와 칸 계산은 `ElevationSplitWindowGeometry`(`ParametricOpeningModel.ElevationSplitWindowLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 외곽 프레임 0.6, 세로 살대 0.5, 가로대 0.5의 두께는 고정한다. 프레임 깊이는 min(창 깊이, 0.9)이고, 유리(두께 0.06)는 깊이 가운데에 둔다.
+- 폭 24(240cm) 미만이면 가로 2칸으로 나누고, 두 칸의 유리 폭은 같다. 이때 `Fixed_ElevMullion_02`와 `*_03` 유리는 비활성화한다.
+- 폭 24 이상이면 가로 3칸이다. 양옆 유리 폭은 6.5(65cm)로 고정하고, 가운데 유리가 남는 폭을 모두 흡수한다.
+- 가로대 중심은 창 아래 끝에서 11.0(110cm) 위에 고정한다. 창 높이가 바뀌면 위 칸 유리만 늘어난다. 위·아래 칸이 최소 높이(1.0)보다 작아지면 그 범위 안으로 제한한다.
+- prefab은 기준 크기(3칸)로 만들어져 있어 모든 파트가 미리 들어 있다. 런타임에서 파트를 복제하지 않는다.
+- 새로 놓거나 종류를 S004로 바꾸면 `referenceSize`(폭 120cm, 높이 210cm, 깊이 10cm)와 바닥에서 50mm 높이로 시작한다. 크기 조정 기준은 `authoredSize`이므로 `referenceSize`를 바꿔도 레이아웃 계산은 달라지지 않는다.
+
+카탈로그 항목의 `useDefaultBottomOffset`/`defaultBottomOffset`(모델 단위, 벽 바닥 기준)은 이 종류만의 기본 바닥 높이다. 꺼져 있으면 `WallOpeningPlacementManager`의 문·창 공통 기본값을 쓴다.
 
 ## 6. Balcony Railing Window 규약
 
@@ -489,6 +681,13 @@ fitWidth/fitHeight/fitDepth
 
 6. Viewer에 필요한 runtime script 버전을 검사한다.
 7. 동기화 후 Viewer에서 누락 dependency가 있는지 검증한다.
+
+현재 도구(`Assets/Scripts/Editor/OpeningModelViewerSyncWindow.cs`, 메뉴 `LH > Opening Models`)는 다음처럼 동작한다.
+
+- 런타임 스크립트: `ParametricOpeningModel*.cs`와 이 partial들이 쓰는 보조 스크립트(`ParametricOpeningProfileKeys.cs`, `RailingBarLayout.cs`)를 뷰어 `Assets/Scripts/Room/Opening/`에 복사한다. 새 보조 타입을 별도 파일로 만들면 도구의 `RuntimeSupportScriptNames`에도 추가한다.
+- 스크립트 `.meta`: 뷰어에 이미 있는 `.meta`는 덮어쓰지 않는다. 뷰어 prefab이 메인 스크립트를 뷰어 GUID로 참조하고, 일부 보조 스크립트는 뷰어에서 다른 GUID로 만들어졌기 때문이다. 뷰어에 없는 스크립트만 Editor `.meta`를 함께 복사한다.
+- prefab 루트: 목록(`Door.asset`/`Window.asset`)과 manifest에는 부모가 없는 Transform의 GameObject fileID를 기록한다(`PrefabYamlRootLocator`). YAML의 첫 GameObject는 자식일 수 있다.
+- 재질: 뷰어는 Built-in 파이프라인이므로 복사한 URP/Lit `.mat`은 `ViewerMaterialShaderConverter`로 Standard 셰이더로 바꾼다.
 
 단기적으로는 EditorWindow 기반 복사 도구가 가장 빠르다.
 장기적으로는 `LH.OpeningModels` 같은 shared Unity package를 만들어 Editor와 Viewer가 같은 asset/script/catalog package를 참조하는 방식이 더 안정적이다.

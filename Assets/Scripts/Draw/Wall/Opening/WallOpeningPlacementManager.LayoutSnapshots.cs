@@ -135,6 +135,7 @@ public partial class WallOpeningPlacementManager
                 openingDepth = Mathf.Min(definition.ReferenceSize.z, container.WallThickness);
             }
 
+            openingBottomY = container.WallBottomY + definition.ResolveBottomOffset(bottomOffset);
             openingWidth = definition.ClampWidth(openingWidth);
             openingHeight = definition.ClampHeight(openingHeight);
             openingDepth = Mathf.Min(definition.ClampDepth(openingDepth), container.WallThickness);
@@ -156,6 +157,22 @@ public partial class WallOpeningPlacementManager
                 string.Equals(
                     definition.ParametricProfileKey,
                     ParametricOpeningModel.ApartmentVentWindowType2Profile,
+                    System.StringComparison.Ordinal) ||
+                string.Equals(
+                    definition.ParametricProfileKey,
+                    ParametricOpeningModel.ApartmentVentWindowSplitProfile,
+                    System.StringComparison.Ordinal) ||
+                string.Equals(
+                    definition.ParametricProfileKey,
+                    ParametricOpeningModel.ElevationSplitWindowProfile,
+                    System.StringComparison.Ordinal) ||
+                string.Equals(
+                    definition.ParametricProfileKey,
+                    ParametricOpeningModel.PantryDoubleSwingProfile,
+                    System.StringComparison.Ordinal) ||
+                string.Equals(
+                    definition.ParametricProfileKey,
+                    ParametricOpeningModel.TripleSlidingPartitionProfile,
                     System.StringComparison.Ordinal)) &&
                definition.ReferenceSize.x > MinimumWallSegmentLength &&
                definition.ReferenceSize.y > MinimumWallSegmentLength &&

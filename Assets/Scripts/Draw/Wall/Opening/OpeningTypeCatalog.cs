@@ -46,6 +46,9 @@ public class OpeningTypeCatalogItem
     [SerializeField] private OpeningModelLayoutKind modelLayoutKind = OpeningModelLayoutKind.Auto;
     [SerializeField] private OpeningCollisionPolicy collisionPolicy = OpeningCollisionPolicy.Auto;
     [SerializeField] private bool selectable = true;
+    [Tooltip("When enabled, new openings of this type start this far above the wall bottom (model units) instead of the manager default.")]
+    [SerializeField] private bool useDefaultBottomOffset;
+    [SerializeField] private float defaultBottomOffset;
 
     public WallOpeningPlacementManager.OpeningPlacementType OpeningType => openingType;
     public string TypeKey => typeKey;
@@ -67,6 +70,12 @@ public class OpeningTypeCatalogItem
     public OpeningModelLayoutKind ModelLayoutKind => modelLayoutKind;
     public OpeningCollisionPolicy CollisionPolicy => collisionPolicy;
     public bool Selectable => selectable;
+    public bool UseDefaultBottomOffset => useDefaultBottomOffset;
+
+    public float ResolveBottomOffset(float fallbackOffset)
+    {
+        return useDefaultBottomOffset ? Mathf.Max(0f, defaultBottomOffset) : fallbackOffset;
+    }
 
     public float ClampWidth(float value)
     {

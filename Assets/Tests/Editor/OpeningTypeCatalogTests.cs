@@ -111,6 +111,126 @@ public class OpeningTypeCatalogTests
         Assert.That(GetProperty<string>(a003, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("ApartmentVentWindowType2")));
     }
 
+    [Test]
+    public void Catalog_A004_IsSplitApartmentVentWindowThatBlocksCharacter()
+    {
+        object a004 = FindItem("A004");
+
+        Assert.That(GetProperty<object>(a004, "OpeningType").ToString(), Is.EqualTo("Window"));
+        Assert.That(GetProperty<object>(a004, "ModelLayoutKind").ToString(), Is.EqualTo("WindowLike"));
+        Assert.That(GetProperty<object>(a004, "CollisionPolicy").ToString(), Is.EqualTo("BlockCharacter"));
+        Assert.That(GetProperty<string>(a004, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("ApartmentVentWindowSplit")));
+        Assert.That(GetProperty<object>(a004, "ModelPrefab"), Is.Not.Null);
+
+        object minSize = GetProperty<object>(a004, "MinSize");
+        object maxSize = GetProperty<object>(a004, "MaxSize");
+        Assert.That(GetVectorAxis(minSize, "x"), Is.EqualTo(8f));
+        Assert.That(GetVectorAxis(maxSize, "x"), Is.EqualTo(14f));
+        Assert.That(GetVectorAxis(minSize, "y"), Is.EqualTo(12f));
+        Assert.That(GetVectorAxis(maxSize, "y"), Is.EqualTo(24f));
+    }
+
+    [Test]
+    public void Catalog_S004_IsElevationSplitWindowThatBlocksCharacter()
+    {
+        object s004 = FindItem("S004");
+
+        Assert.That(GetProperty<object>(s004, "OpeningType").ToString(), Is.EqualTo("Window"));
+        Assert.That(GetProperty<object>(s004, "ModelLayoutKind").ToString(), Is.EqualTo("WindowLike"));
+        Assert.That(GetProperty<object>(s004, "CollisionPolicy").ToString(), Is.EqualTo("BlockCharacter"));
+        Assert.That(GetProperty<string>(s004, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("ElevationSplitWindow")));
+        Assert.That(GetProperty<object>(s004, "ModelPrefab"), Is.Not.Null);
+
+        object minSize = GetProperty<object>(s004, "MinSize");
+        object maxSize = GetProperty<object>(s004, "MaxSize");
+        Assert.That(GetVectorAxis(minSize, "x"), Is.EqualTo(12f));
+        Assert.That(GetVectorAxis(maxSize, "x"), Is.EqualTo(40f));
+        Assert.That(GetVectorAxis(minSize, "y"), Is.EqualTo(18f));
+        Assert.That(GetVectorAxis(maxSize, "y"), Is.EqualTo(24f));
+    }
+
+    [Test]
+    public void Catalog_S004_StartsAt120By210WithLowSill()
+    {
+        object s004 = FindItem("S004");
+
+        object referenceSize = GetProperty<object>(s004, "ReferenceSize");
+        Assert.That(GetVectorAxis(referenceSize, "x"), Is.EqualTo(12f));
+        Assert.That(GetVectorAxis(referenceSize, "y"), Is.EqualTo(21f));
+        Assert.That(GetVectorAxis(referenceSize, "z"), Is.EqualTo(1f));
+
+        Assert.That(GetProperty<bool>(s004, "UseDefaultBottomOffset"), Is.True);
+        MethodInfo resolveBottomOffset = s004.GetType().GetMethod("ResolveBottomOffset", BindingFlags.Public | BindingFlags.Instance);
+        Assert.That(resolveBottomOffset, Is.Not.Null);
+        Assert.That((float)resolveBottomOffset.Invoke(s004, new object[] { 8f }), Is.EqualTo(0.5f).Within(0.0001f));
+    }
+
+    [Test]
+    public void Catalog_F003_IsPantryDoubleSwingDoorThatLetsCharacterPass()
+    {
+        object f003 = FindItem("F003");
+
+        Assert.That(GetProperty<object>(f003, "OpeningType").ToString(), Is.EqualTo("Door"));
+        Assert.That(GetProperty<object>(f003, "ModelLayoutKind").ToString(), Is.EqualTo("DoorLike"));
+        Assert.That(GetProperty<object>(f003, "CollisionPolicy").ToString(), Is.EqualTo("PassThrough"));
+        Assert.That(GetProperty<string>(f003, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("PantryDoubleSwing")));
+        Assert.That(GetProperty<object>(f003, "ModelPrefab"), Is.Not.Null);
+
+        object referenceSize = GetProperty<object>(f003, "ReferenceSize");
+        object minSize = GetProperty<object>(f003, "MinSize");
+        object maxSize = GetProperty<object>(f003, "MaxSize");
+        Assert.That(GetVectorAxis(referenceSize, "x"), Is.EqualTo(12f));
+        Assert.That(GetVectorAxis(referenceSize, "y"), Is.EqualTo(23f));
+        Assert.That(GetVectorAxis(referenceSize, "z"), Is.EqualTo(0.8f).Within(0.0001f));
+        Assert.That(GetVectorAxis(minSize, "x"), Is.EqualTo(8f));
+        Assert.That(GetVectorAxis(maxSize, "x"), Is.EqualTo(18f));
+        Assert.That(GetVectorAxis(minSize, "y"), Is.EqualTo(20f));
+        Assert.That(GetVectorAxis(maxSize, "y"), Is.EqualTo(24f));
+
+        Assert.That(GetProperty<bool>(f003, "UseDefaultBottomOffset"), Is.True);
+        MethodInfo resolveBottomOffset = f003.GetType().GetMethod("ResolveBottomOffset", BindingFlags.Public | BindingFlags.Instance);
+        Assert.That((float)resolveBottomOffset.Invoke(f003, new object[] { 0.5f }), Is.EqualTo(0f));
+    }
+
+    [Test]
+    public void Catalog_S005_IsTripleSlidingPartitionThatLetsCharacterPass()
+    {
+        object s005 = FindItem("S005");
+
+        Assert.That(GetProperty<object>(s005, "OpeningType").ToString(), Is.EqualTo("Door"));
+        Assert.That(GetProperty<object>(s005, "ModelLayoutKind").ToString(), Is.EqualTo("DoorLike"));
+        Assert.That(GetProperty<object>(s005, "CollisionPolicy").ToString(), Is.EqualTo("PassThrough"));
+        Assert.That(GetProperty<string>(s005, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("TripleSlidingPartition")));
+        Assert.That(GetProperty<object>(s005, "ModelPrefab"), Is.Not.Null);
+
+        // Same size options as S003 (창호).
+        object referenceSize = GetProperty<object>(s005, "ReferenceSize");
+        object minSize = GetProperty<object>(s005, "MinSize");
+        object maxSize = GetProperty<object>(s005, "MaxSize");
+        Assert.That(GetVectorAxis(referenceSize, "x"), Is.EqualTo(18f));
+        Assert.That(GetVectorAxis(referenceSize, "y"), Is.EqualTo(21f));
+        Assert.That(GetVectorAxis(referenceSize, "z"), Is.EqualTo(1f));
+        Assert.That(GetVectorAxis(minSize, "x"), Is.EqualTo(12f));
+        Assert.That(GetVectorAxis(maxSize, "x"), Is.EqualTo(24f));
+        Assert.That(GetVectorAxis(minSize, "y"), Is.EqualTo(18f));
+        Assert.That(GetVectorAxis(maxSize, "y"), Is.EqualTo(24f));
+        Assert.That(GetVectorAxis(minSize, "z"), Is.EqualTo(0.5f));
+        Assert.That(GetVectorAxis(maxSize, "z"), Is.EqualTo(1.5f));
+
+        Assert.That(GetProperty<bool>(s005, "UseDefaultBottomOffset"), Is.True);
+        MethodInfo resolveBottomOffset = s005.GetType().GetMethod("ResolveBottomOffset", BindingFlags.Public | BindingFlags.Instance);
+        Assert.That((float)resolveBottomOffset.Invoke(s005, new object[] { 0.5f }), Is.EqualTo(0f));
+    }
+
+    [Test]
+    public void CatalogItem_WithoutDefaultBottomOffset_UsesFallback()
+    {
+        object item = Activator.CreateInstance(GetAssemblyType("OpeningTypeCatalogItem"));
+        MethodInfo resolveBottomOffset = item.GetType().GetMethod("ResolveBottomOffset", BindingFlags.Public | BindingFlags.Instance);
+
+        Assert.That((float)resolveBottomOffset.Invoke(item, new object[] { 8f }), Is.EqualTo(8f));
+    }
+
     private static object LoadCatalog()
     {
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");

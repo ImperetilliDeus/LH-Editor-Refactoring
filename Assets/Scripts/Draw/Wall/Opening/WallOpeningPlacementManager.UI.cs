@@ -283,6 +283,11 @@ public partial class WallOpeningPlacementManager
         SelectedOpening.SetWidth(definition.ReferenceSize.x);
         SelectedOpening.SetHeight(definition.ReferenceSize.y);
         SelectedOpening.SetDepth(Mathf.Min(definition.ReferenceSize.z, SelectedOpening.Container.WallThickness));
+        if (definition.UseDefaultBottomOffset)
+        {
+            ApplySelectedOpeningBottomOffset(SelectedOpening.Container, UnitsToMillimeters(definition.ResolveBottomOffset(0f)));
+        }
+
         return true;
     }
 

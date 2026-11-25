@@ -14,6 +14,10 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
     public const string WhiteTwoPanelWindowProfile = ParametricOpeningProfileKeys.WhiteTwoPanelWindow;
     public const string ApartmentVentWindowProfile = ParametricOpeningProfileKeys.ApartmentVentWindow;
     public const string ApartmentVentWindowType2Profile = ParametricOpeningProfileKeys.ApartmentVentWindowType2;
+    public const string ApartmentVentWindowSplitProfile = ParametricOpeningProfileKeys.ApartmentVentWindowSplit;
+    public const string ElevationSplitWindowProfile = ParametricOpeningProfileKeys.ElevationSplitWindow;
+    public const string PantryDoubleSwingProfile = ParametricOpeningProfileKeys.PantryDoubleSwing;
+    public const string TripleSlidingPartitionProfile = ParametricOpeningProfileKeys.TripleSlidingPartition;
 
     private const float MinimumSize = 0.0001f;
     [SerializeField] private Vector3 authoredSize = new Vector3(1.8f, 2.1f, 0.14f);
@@ -124,6 +128,30 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
         if (string.Equals(profileKey, ApartmentVentWindowType2Profile, StringComparison.Ordinal))
         {
             ApplyApartmentVentWindowType2Layout(safeTarget);
+            return;
+        }
+
+        if (string.Equals(profileKey, ApartmentVentWindowSplitProfile, StringComparison.Ordinal))
+        {
+            ApplyApartmentVentWindowSplitLayout(safeTarget);
+            return;
+        }
+
+        if (string.Equals(profileKey, ElevationSplitWindowProfile, StringComparison.Ordinal))
+        {
+            ApplyElevationSplitWindowLayout(safeTarget);
+            return;
+        }
+
+        if (string.Equals(profileKey, PantryDoubleSwingProfile, StringComparison.Ordinal))
+        {
+            ApplyPantryDoubleSwingLayout(safeTarget);
+            return;
+        }
+
+        if (string.Equals(profileKey, TripleSlidingPartitionProfile, StringComparison.Ordinal))
+        {
+            ApplyTripleSlidingPartitionLayout(safeTarget);
             return;
         }
 
