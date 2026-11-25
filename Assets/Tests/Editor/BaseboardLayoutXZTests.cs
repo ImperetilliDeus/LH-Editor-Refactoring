@@ -161,6 +161,62 @@ public class BaseboardLayoutXZTests
     }
 
     [Test]
+    public void BuildRuns_MatchesSkewedHandDrawnEdgeOnBothSidesOfASharedWall()
+    {
+        // Wall24 and the two rooms around it from a real work state: the bedroom's west edge is skewed by about 1.1°.
+        List<BaseboardWallInput> walls = new List<BaseboardWallInput>
+        {
+            new BaseboardWallInput(
+                "wall24",
+                new Vector3(4.271985f, 0f, -2.466985f),
+                new Vector3(4.271973f, 0f, -34.115585f),
+                1.5f,
+                0f,
+                null),
+        };
+        IReadOnlyList<Vector3> bedroom = new List<Vector3>
+        {
+            new Vector3(3.670288f, 0f, -34.115585f),
+            new Vector3(31.829149f, 0f, -34.115585f),
+            new Vector3(31.829149f, 0f, -2.587319f),
+            new Vector3(4.271985f, 0f, -2.587319f),
+        };
+        IReadOnlyList<Vector3> livingRoom = new List<Vector3>
+        {
+            new Vector3(-30.505390f, 0f, -34.115593f),
+            new Vector3(4.993973f, 0f, -34.115585f),
+            new Vector3(4.993973f, 0f, -2.466985f),
+            new Vector3(-30.746101f, 0f, -2.466985f),
+        };
+
+        List<BaseboardRun> bedroomRuns = Build(bedroom, walls);
+        List<BaseboardRun> livingRuns = Build(livingRoom, walls);
+
+        Assert.That(bedroomRuns.Count, Is.EqualTo(1));
+        Assert.That(bedroomRuns[0].Side, Is.EqualTo(WallSide.Left));
+        Assert.That(bedroomRuns[0].Start.x, Is.EqualTo(5.022f).Within(0.001f));
+        Assert.That(livingRuns.Count, Is.EqualTo(1));
+        Assert.That(livingRuns[0].Side, Is.EqualTo(WallSide.Right));
+        Assert.That(livingRuns[0].Start.x, Is.EqualTo(3.522f).Within(0.001f));
+    }
+
+    [Test]
+    public void BuildRuns_IgnoresEdgeThatOnlyCrossesTheWallBand()
+    {
+        // The edge leaves the wall at a steep enough slant that only one end stays within the band.
+        List<BaseboardWallInput> walls = new List<BaseboardWallInput> { Wall("bottom", 0f, 0f, 4f, 0f) };
+        IReadOnlyList<Vector3> slanted = new List<Vector3>
+        {
+            new Vector3(0f, 0f, 0f),
+            new Vector3(4f, 0f, 0.6f),
+            new Vector3(4f, 0f, 3f),
+            new Vector3(0f, 0f, 3f),
+        };
+
+        Assert.That(Build(slanted, walls), Is.Empty);
+    }
+
+    [Test]
     public void SubtractSpans_HandlesUnorderedOverlappingAndOutOfRangeCuts()
     {
         List<Vector2> pieces = new List<Vector2>();

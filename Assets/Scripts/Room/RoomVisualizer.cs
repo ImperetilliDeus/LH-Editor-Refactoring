@@ -7,7 +7,7 @@ public class RoomVisualizer : MonoBehaviour
     private const string FloorObjectName = "Floor";
     private const string CeilingObjectName = "Ceiling";
     private const float CeilingColliderThickness = 0.02f;
-    private const float FloorWorldY = 0.1f;
+    public const float FloorWorldY = 0.1f;
     private const float RoomUnitToTextureMeter = 0.01f;
 
     private Mesh roomMesh;

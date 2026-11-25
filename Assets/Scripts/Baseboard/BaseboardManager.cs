@@ -1,0 +1,203 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Keeps one baseboard mesh per eligible room in step with rooms, walls and openings.
+// Pieces live under this object rather than under rooms because automatic rooms are destroyed and recreated.
+public sealed class BaseboardManager : MonoBehaviour
+{
+    private const string PiecesRootName = "Baseboards";
+    private static readonly Color FallbackColor = new Color(0.95f, 0.95f, 0.93f, 1f);
+
+    [SerializeField] private RoomManager roomManager;
+    [SerializeField] private Transform wallRoot;
+    [Tooltip("Leave empty to load Resources/BaseboardSettings, or built-in defaults when that asset is missing.")]
+    [SerializeField] private BaseboardSettings settings;
+
+    private readonly List<Room> rooms = new List<Room>();
+    private readonly List<BaseboardWallInput> wallInputs = new List<BaseboardWallInput>();
+    private readonly Dictionary<string, string> logicalIdsById = new Dictionary<string, string>();
+    private readonly HashSet<string> excludedIds = new HashSet<string>();
+    private readonly List<BaseboardRun> runs = new List<BaseboardRun>();
+    private readonly List<MeshFilter> pieces = new List<MeshFilter>();
+    private Transform piecesRoot;
+    private Material fallbackMaterial;
+    private bool ownsSettings;
+    private bool isDirty = true;
+
+    public BaseboardSettings Settings => settings;
+
+    private void Awake()
+    {
+        ResolveReferences();
+        if (roomManager != null)
+        {
+            roomManager.RoomsChanged += MarkDirty;
+        }
+
+        WallRegistry.RegistryChanged += MarkDirty;
+        MarkDirty();
+    }
+
+    private void OnDestroy()
+    {
+        if (roomManager != null)
+        {
+            roomManager.RoomsChanged -= MarkDirty;
+        }
+
+        WallRegistry.RegistryChanged -= MarkDirty;
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            if (pieces[i] != null && pieces[i].sharedMesh != null)
+            {
+                Destroy(pieces[i].sharedMesh);
+            }
+        }
+
+        if (fallbackMaterial != null)
+        {
+            Destroy(fallbackMaterial);
+        }
+
+        if (ownsSettings && settings != null)
+        {
+            Destroy(settings);
+        }
+    }
+
+    private void Update()
+    {
+        if (!isDirty)
+        {
+            return;
+        }
+
+        isDirty = false;
+        RebuildNow();
+    }
+
+    public void MarkDirty()
+    {
+        isDirty = true;
+    }
+
+    public void RebuildNow()
+    {
+        ResolveReferences();
+        int usedPieces = 0;
+        if (roomManager != null && wallRoot != null && settings != null)
+        {
+            BaseboardInputCollector.CollectWalls(
+                wallRoot,
+                settings.Height,
+                settings.DoorCutMargin,
+                wallInputs,
+                logicalIdsById);
+            roomManager.GetAllRooms(rooms);
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                Room room = rooms[i];
+                if (room == null || !settings.IsRoomEligible(room.Data))
+                {
+                    continue;
+                }
+
+                runs.Clear();
+                BaseboardInputCollector.ResolveExcludedIds(room.BaseboardExcludedWallIds, logicalIdsById, excludedIds);
+                BaseboardLayoutXZ.BuildRuns(room.BoundaryVertices, wallInputs, excludedIds, settings.Thickness, runs);
+                MeshFilter piece = GetOrCreatePiece(usedPieces);
+                if (!BaseboardMeshBuilder.Build(
+                        runs,
+                        settings.Height,
+                        settings.Thickness,
+                        RoomVisualizer.FloorWorldY,
+                        Vector3.zero,
+                        piece.sharedMesh))
+                {
+                    continue;
+                }
+
+                piece.gameObject.name = $"Baseboard_{room.RoomName}";
+                piece.GetComponent<MeshRenderer>().sharedMaterial = ResolveMaterial();
+                piece.gameObject.SetActive(true);
+                usedPieces++;
+            }
+
+            rooms.Clear();
+            runs.Clear();
+        }
+
+        for (int i = usedPieces; i < pieces.Count; i++)
+        {
+            if (pieces[i] == null)
+            {
+                continue;
+            }
+
+            pieces[i].sharedMesh.Clear();
+            pieces[i].gameObject.SetActive(false);
+        }
+    }
+
+    private void ResolveReferences()
+    {
+        LayerUtility.ResolveObject(ref roomManager);
+        LayerUtility.ResolveWallRoot(ref wallRoot);
+        if (settings == null)
+        {
+            settings = BaseboardSettings.LoadOrCreateDefault(out ownsSettings);
+        }
+    }
+
+    private MeshFilter GetOrCreatePiece(int index)
+    {
+        pieces.RemoveAll(piece => piece == null);
+        if (index < pieces.Count)
+        {
+            return pieces[index];
+        }
+
+        if (piecesRoot == null)
+        {
+            piecesRoot = new GameObject(PiecesRootName).transform;
+            piecesRoot.SetParent(transform, false);
+        }
+
+        // Meshes are built in world space, so the root must not carry this object's transform.
+        piecesRoot.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        GameObject pieceObject = new GameObject("Baseboard");
+        pieceObject.transform.SetParent(piecesRoot, false);
+        LayerUtility.ApplyLayer(pieceObject, LayerUtility.WallLayerName);
+        MeshFilter filter = pieceObject.AddComponent<MeshFilter>();
+        filter.sharedMesh = new Mesh { name = "BaseboardMesh" };
+        pieceObject.AddComponent<MeshRenderer>();
+        pieces.Add(filter);
+        return filter;
+    }
+
+    private Material ResolveMaterial()
+    {
+        if (settings != null && settings.Material != null)
+        {
+            return settings.Material;
+        }
+
+        if (fallbackMaterial != null)
+        {
+            return fallbackMaterial;
+        }
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Standard");
+        }
+
+        if (shader != null)
+        {
+            fallbackMaterial = new Material(shader) { name = "BaseboardFallback", color = FallbackColor };
+        }
+
+        return fallbackMaterial;
+    }
+}

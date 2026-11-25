@@ -61,17 +61,13 @@ public readonly struct BaseboardRun
 // Lays baseboard runs along the wall faces that bound a room polygon.
 public static class BaseboardLayoutXZ
 {
-    // A room edge matches a wall when it lies within half the wall thickness plus this margin of the centerline,
-    // so rooms drawn on the centerline, on either face, or slightly off still find their walls.
-    public const float WallMatchMargin = 0.05f;
+    // A room edge matches a wall when, along their overlap, it stays within half the wall thickness plus this margin
+    // of the centerline, so rooms drawn on the centerline, on either face, or slightly off still find their walls.
+    public const float WallMatchMargin = 0.2f;
 
-    // About one degree.
-    private const float ParallelSineTolerance = 0.0175f;
-    private const float CornerTouchTolerance = WallMatchMargin;
+    // About ten degrees: hand-drawn room edges are often a little skewed against the wall they follow.
+    private const float ParallelSineTolerance = 0.17f;
     private const float CornerTurnEpsilon = 0.0001f;
-
-    // Guards against near-parallel neighbours whose face lines meet far from the corner.
-    private const float MaximumCornerAdjustment = 1f;
 
     private sealed class PendingRun
     {
@@ -82,8 +78,12 @@ public static class BaseboardLayoutXZ
         public Vector3 Direction;
         public Vector3 Inward;
         public float BottomY;
+        public float HalfWallThickness;
         public float EdgeStart;
-        public float EdgeEnd;
+
+        // Whether the run reaches the polygon vertex at that end, rather than stopping at a cut or the wall's end.
+        public bool TouchesEdgeStart;
+        public bool TouchesEdgeEnd;
     }
 
     // Appends the runs for one room to results. The polygon must be counter-clockwise in XZ, as RoomData keeps it.
@@ -101,13 +101,11 @@ public static class BaseboardLayoutXZ
 
         int edgeCount = ccwPolygon.Count;
         List<PendingRun>[] edgeRuns = new List<PendingRun>[edgeCount];
-        float[] edgeLengths = new float[edgeCount];
         List<Vector2> intervals = new List<Vector2>();
         for (int i = 0; i < edgeCount; i++)
         {
             Vector3 a = Flatten(ccwPolygon[i]);
             Vector3 b = Flatten(ccwPolygon[(i + 1) % edgeCount]);
-            edgeLengths[i] = Vector3.Distance(a, b);
             edgeRuns[i] = new List<PendingRun>();
             CollectEdgeRuns(a, b, walls, excludedWallIds, intervals, edgeRuns[i]);
             edgeRuns[i].Sort((left, right) => left.EdgeStart.CompareTo(right.EdgeStart));
@@ -116,7 +114,7 @@ public static class BaseboardLayoutXZ
         float thickness = Mathf.Max(0f, boardThickness);
         for (int i = 0; i < edgeCount; i++)
         {
-            JoinCorner(edgeRuns[i], edgeRuns[(i + 1) % edgeCount], edgeLengths[i], thickness);
+            JoinCorner(edgeRuns[i], edgeRuns[(i + 1) % edgeCount], thickness);
         }
 
         for (int i = 0; i < edgeCount; i++)
@@ -197,7 +195,6 @@ public static class BaseboardLayoutXZ
 
         Vector3 edgeDirection = edge / edgeLength;
         Vector3 inward = -WallSideXZ.RightNormal(edgeDirection);
-        Vector3 edgeMid = (a + b) * 0.5f;
 
         for (int i = 0; i < walls.Count; i++)
         {
@@ -224,19 +221,33 @@ public static class BaseboardLayoutXZ
 
             Vector3 wallRight = WallSideXZ.RightNormal(wallDirection);
             float halfThickness = Mathf.Max(0f, wall.Thickness * 0.5f);
-            if (Mathf.Abs(Vector3.Dot(edgeMid - wallStart, wallRight)) > halfThickness + WallMatchMargin)
+            float projectedA = Vector3.Dot(a - wallStart, wallDirection);
+            float projectedB = Vector3.Dot(b - wallStart, wallDirection);
+            float projectedSpan = projectedB - projectedA;
+            float from = Mathf.Max(0f, Mathf.Min(projectedA, projectedB));
+            float to = Mathf.Min(wallLength, Mathf.Max(projectedA, projectedB));
+            if (Mathf.Abs(projectedSpan) < GeometryTolerance.MinimumWallLength
+                || to - from < GeometryTolerance.MinimumWallLength)
             {
                 continue;
             }
 
-            float projectedA = Vector3.Dot(a - wallStart, wallDirection);
-            float projectedB = Vector3.Dot(b - wallStart, wallDirection);
-            float from = Mathf.Max(0f, Mathf.Min(projectedA, projectedB));
-            float to = Mathf.Min(wallLength, Mathf.Max(projectedA, projectedB));
-            if (to - from < GeometryTolerance.MinimumWallLength)
+            // Check the edge's distance from the centerline at both ends of the overlap, so a skewed edge
+            // matches only where it actually runs along the wall.
+            float offsetA = Vector3.Dot(a - wallStart, wallRight);
+            float offsetB = Vector3.Dot(b - wallStart, wallRight);
+            float offsetAtFrom = Mathf.Lerp(offsetA, offsetB, (from - projectedA) / projectedSpan);
+            float offsetAtTo = Mathf.Lerp(offsetA, offsetB, (to - projectedA) / projectedSpan);
+            float matchDistance = halfThickness + WallMatchMargin;
+            if (Mathf.Abs(offsetAtFrom) > matchDistance || Mathf.Abs(offsetAtTo) > matchDistance)
             {
                 continue;
             }
+
+            // A run end counts as reaching the vertex when it was not cut short and lies within the wall band of it.
+            float cornerReach = halfThickness + WallMatchMargin;
+            float edgeStartOnWall = projectedA;
+            float edgeEndOnWall = projectedB;
 
             WallSide side = Vector3.Dot(inward, wallRight) >= 0f ? WallSide.Right : WallSide.Left;
             Vector3 faceNormal = WallSide.Right == side ? wallRight : -wallRight;
@@ -248,10 +259,15 @@ public static class BaseboardLayoutXZ
             SubtractSpans(from, to, wall.CutSpans, intervals);
             for (int j = 0; j < intervals.Count; j++)
             {
-                Vector3 p0 = faceOrigin + wallDirection * intervals[j].x;
-                Vector3 p1 = faceOrigin + wallDirection * intervals[j].y;
+                Vector2 piece = intervals[j];
+                Vector3 p0 = faceOrigin + wallDirection * piece.x;
+                Vector3 p1 = faceOrigin + wallDirection * piece.y;
                 Vector3 runStart = alongWall ? p0 : p1;
                 Vector3 runEnd = alongWall ? p1 : p0;
+                float startOnWall = alongWall ? piece.x : piece.y;
+                float endOnWall = alongWall ? piece.y : piece.x;
+                bool startUncut = alongWall ? piece.x == from : piece.y == to;
+                bool endUncut = alongWall ? piece.y == to : piece.x == from;
                 output.Add(new PendingRun
                 {
                     WallId = wall.WallId,
@@ -261,19 +277,17 @@ public static class BaseboardLayoutXZ
                     Direction = runDirection,
                     Inward = faceNormal,
                     BottomY = wall.BottomY,
+                    HalfWallThickness = halfThickness,
                     EdgeStart = Vector3.Dot(runStart - a, edgeDirection),
-                    EdgeEnd = Vector3.Dot(runEnd - a, edgeDirection),
+                    TouchesEdgeStart = startUncut && Mathf.Abs(startOnWall - edgeStartOnWall) <= cornerReach,
+                    TouchesEdgeEnd = endUncut && Mathf.Abs(endOnWall - edgeEndOnWall) <= cornerReach,
                 });
             }
         }
     }
 
     // Meets the run arriving at a polygon vertex with the run leaving it so the boards neither gap nor overlap.
-    private static void JoinCorner(
-        List<PendingRun> incomingRuns,
-        List<PendingRun> outgoingRuns,
-        float incomingEdgeLength,
-        float boardThickness)
+    private static void JoinCorner(List<PendingRun> incomingRuns, List<PendingRun> outgoingRuns, float boardThickness)
     {
         if (incomingRuns.Count == 0 || outgoingRuns.Count == 0)
         {
@@ -282,18 +296,20 @@ public static class BaseboardLayoutXZ
 
         PendingRun incoming = incomingRuns[incomingRuns.Count - 1];
         PendingRun outgoing = outgoingRuns[0];
-        if (incoming == outgoing
-            || incoming.EdgeEnd < incomingEdgeLength - CornerTouchTolerance
-            || outgoing.EdgeStart > CornerTouchTolerance)
+        if (incoming == outgoing || !incoming.TouchesEdgeEnd || !outgoing.TouchesEdgeStart)
         {
             return;
         }
 
+        // The face lines meet about half a wall thickness from where each run stops; anything much farther means
+        // the neighbours are nearly parallel and joining them would stretch a board across the room.
+        float maximumAdjustment =
+            2f * (incoming.HalfWallThickness + outgoing.HalfWallThickness + WallMatchMargin) + boardThickness;
         float turn = incoming.Direction.x * outgoing.Direction.z - incoming.Direction.z * outgoing.Direction.x;
         if (Mathf.Abs(turn) < CornerTurnEpsilon
             || !TryIntersectLines(incoming.Start, incoming.Direction, outgoing.Start, outgoing.Direction, out Vector3 corner)
-            || Vector3.Distance(corner, incoming.End) > MaximumCornerAdjustment
-            || Vector3.Distance(corner, outgoing.Start) > MaximumCornerAdjustment)
+            || Vector3.Distance(corner, incoming.End) > maximumAdjustment
+            || Vector3.Distance(corner, outgoing.Start) > maximumAdjustment)
         {
             return;
         }
