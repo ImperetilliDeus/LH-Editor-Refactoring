@@ -179,8 +179,9 @@ public partial class WallOpeningPlacementManager
             return null;
         }
 
-        Transform existingParent = selectedWall.transform.parent;
-        if (existingParent != null && existingParent.TryGetComponent(out WallOpeningContainer existingContainer))
+        // Container segments live under a "Segments" child, so the container is not always the direct parent.
+        WallOpeningContainer existingContainer = selectedWall.GetComponentInParent<WallOpeningContainer>(true);
+        if (existingContainer != null)
         {
             return existingContainer.transform;
         }
