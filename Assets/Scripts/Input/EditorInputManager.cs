@@ -145,7 +145,8 @@ public sealed class EditorInputManager : MonoBehaviour
             inputProvider.IsPointerButtonPressed(PointerButton.Right),
             pointerDelta,
             inputProvider.GetScrollDeltaY(),
-            inputProvider.WasKeyPressedThisFrame(Key.Delete) || inputProvider.WasKeyPressedThisFrame(Key.Backspace),
+            // Backspace is not a delete key: it leaks in from text editing in native file dialogs.
+            inputProvider.WasKeyPressedThisFrame(Key.Delete),
             inputProvider.WasKeyPressedThisFrame(Key.Escape),
             inputProvider.WasKeyPressedThisFrame(Key.Q),
             inputProvider.IsKeyPressed(Key.Q),
