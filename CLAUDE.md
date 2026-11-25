@@ -3,6 +3,11 @@
 도면·CAD 자료를 기준으로 벽과 방을 만들고 문·창·가구를 배치한 뒤, 작업 상태(`.lhscene`)를 저장하거나 모바일 뷰어용 JSON으로 내보내는 Unity 실내 공간 편집기다.
 작업 전 개요는 [README.md](README.md), 구조는 [docs/architecture.md](docs/architecture.md), 구현 규칙은 [docs/conventions.md](docs/conventions.md)를 본다.
 
+## 응답 언어
+
+- 사용자에게 하는 모든 답변(진행 상황, 결과 보고, 질문)은 한국어로 쓴다. 코드, 파일 경로, 명령어, 식별자는 원문 그대로 둔다.
+- 영어 용어는 필요할 때만 쓰고, 처음 나올 때 한국어 설명을 붙인다.
+
 ## 모델 역할 분담
 
 - 설계·사고·분석은 Opus가 맡는다. 비자명한 작업은 Plan 모드에서 설계를 확정한 뒤 실행한다 (`opusplan`: Plan 모드는 Opus, 실행은 Sonnet).
