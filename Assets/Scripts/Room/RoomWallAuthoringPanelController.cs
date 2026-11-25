@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 [RequireComponent(typeof(RoomAuthoringPanelManager))]
 [DisallowMultipleComponent]
-public class RoomWallAuthoringPanelController : MonoBehaviour
+public partial class RoomWallAuthoringPanelController : MonoBehaviour
 {
     private sealed class ToggleVisualState
     {
@@ -132,6 +132,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
         LayerUtility.ResolveObject(ref roomAuthoringPanelManager);
         LayerUtility.ResolveObject(ref roomManager);
         LayerUtility.ResolveObject(ref wallSelectionManager);
+        LayerUtility.ResolveObject(ref baseboardManager);
         LayerUtility.ResolveWallRoot(ref wallRoot, true);
 
         if (menuRoot == null)
@@ -216,6 +217,8 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
                 applyButton = target.GetComponent<Button>();
             }
         }
+
+        ResolveBaseboardUiReferences();
     }
 
     private void BindEvents()
@@ -249,6 +252,8 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
             applyButton.onClick.RemoveListener(HandleApplyClicked);
             applyButton.onClick.AddListener(HandleApplyClicked);
         }
+
+        BindBaseboardEvents();
     }
 
     private void UnbindEvents()
@@ -277,6 +282,8 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
         {
             applyButton.onClick.RemoveListener(HandleApplyClicked);
         }
+
+        UnbindBaseboardEvents();
     }
 
     private void HandleSelectedRoomChanged(Room room)
@@ -355,6 +362,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
     {
         selectedWallIds.Clear();
         hoveredWallIds.Clear();
+        ReloadBaseboardState();
         if (currentRoom == null)
         {
             RefreshWallList();
@@ -421,7 +429,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
                     texts[1].text = item.metadata;
                 }
 
-                bool isSelected = HasAnyIdSelected(item.wallIds);
+                bool isSelected = IsItemOn(item);
                 toggle.SetIsOnWithoutNotify(isSelected);
                 toggle.onValueChanged.AddListener(value => HandleWallToggleChanged(item, value));
                 item.visualState = BuildToggleVisualState(toggle, texts);
@@ -503,6 +511,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
             }
         }
 
+        FilterItemsForBaseboardList();
         wallItems.Sort((left, right) => string.CompareOrdinal(left.exportRoot != null ? left.exportRoot.name : string.Empty, right.exportRoot != null ? right.exportRoot.name : string.Empty));
         for (int i = 0; i < wallItems.Count; i++)
         {
@@ -595,6 +604,12 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
             return;
         }
 
+        if (isBaseboardListMode)
+        {
+            HandleBaseboardToggleChanged(item, value);
+            return;
+        }
+
         for (int i = 0; i < item.wallIds.Count; i++)
         {
             string wallId = item.wallIds[i];
@@ -683,7 +698,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
                     continue;
                 }
 
-                bool isSelected = HasAnyIdSelected(item.wallIds);
+                bool isSelected = IsItemOn(item);
                 item.toggle.SetIsOnWithoutNotify(isSelected);
                 if (item.visualState != null)
                 {
@@ -723,7 +738,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
 
     public bool IsWallSelectedForAuthoring(Wall wall)
     {
-        return IsWallTrackedByIds(wall, selectedWallIds);
+        return isBaseboardListMode ? IsWallBaseboardOnForAuthoring(wall) : IsWallTrackedByIds(wall, selectedWallIds);
     }
 
     public bool IsWallHoveredForAuthoring(Wall wall)
@@ -746,7 +761,7 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
             return false;
         }
 
-        bool nextValue = !HasAnyIdSelected(item.wallIds);
+        bool nextValue = !IsItemOn(item);
         if (item.toggle != null)
         {
             item.toggle.SetIsOnWithoutNotify(nextValue);
@@ -759,26 +774,29 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
     private void UpdatePanelState()
     {
         bool hasRoom = currentRoom != null;
+        string title = isBaseboardListMode ? "Room Baseboard Walls" : "Room Wall Selection";
         if (headerText != null)
         {
             headerText.text = hasRoom
-                ? $"Room Wall Selection - {(string.IsNullOrWhiteSpace(currentRoom.RoomName) ? currentRoom.name : currentRoom.RoomName)}"
-                : "Room Wall Selection";
+                ? $"{title} - {(string.IsNullOrWhiteSpace(currentRoom.RoomName) ? currentRoom.name : currentRoom.RoomName)}"
+                : title;
         }
 
+        // The membership buttons do nothing for baseboard exceptions.
+        bool canEditMembership = hasRoom && !isBaseboardListMode;
         if (autoAssignButton != null)
         {
-            autoAssignButton.interactable = hasRoom;
+            autoAssignButton.interactable = canEditMembership;
         }
 
         if (resetButton != null)
         {
-            resetButton.interactable = hasRoom && currentRoom.ManualWallSelectionEnabled;
+            resetButton.interactable = canEditMembership && currentRoom.ManualWallSelectionEnabled;
         }
 
         if (applyButton != null)
         {
-            applyButton.interactable = hasRoom;
+            applyButton.interactable = canEditMembership;
         }
 
         UpdateStatusText();
@@ -794,6 +812,12 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
         if (currentRoom == null)
         {
             statusText.text = "Select a room in RoomCreate mode to author wall ownership.";
+            return;
+        }
+
+        if (isBaseboardListMode)
+        {
+            statusText.text = BuildBaseboardStatusText();
             return;
         }
 
@@ -886,7 +910,19 @@ public class RoomWallAuthoringPanelController : MonoBehaviour
 
         for (int i = 0; i < destroyBuffer.Count; i++)
         {
-            Destroy(destroyBuffer[i].gameObject);
+            DestroyListObject(destroyBuffer[i].gameObject);
+        }
+    }
+
+    private static void DestroyListObject(GameObject target)
+    {
+        if (Application.isPlaying)
+        {
+            Destroy(target);
+        }
+        else
+        {
+            DestroyImmediate(target);
         }
     }
 

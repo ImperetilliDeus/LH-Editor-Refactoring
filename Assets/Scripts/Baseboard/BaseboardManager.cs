@@ -81,6 +81,47 @@ public sealed class BaseboardManager : MonoBehaviour
         isDirty = true;
     }
 
+    public bool IsRoomEligible(Room room)
+    {
+        ResolveReferences();
+        return room != null && settings != null && settings.IsRoomEligible(room.Data);
+    }
+
+    // Whether the room's type alone, with the mode left on Auto, would give it baseboards.
+    public bool IsRoomTypeEligible(Room room)
+    {
+        ResolveReferences();
+        return room != null
+            && settings != null
+            && BaseboardSettings.IsRoomEligible(BaseboardMode.Auto, room.RoomTypeKey, settings.ExcludedRoomTypeKeywords);
+    }
+
+    // Logical ids of the walls whose face toward the room can carry a baseboard, ignoring the room's mode and exclusions.
+    public void CollectCandidateWallIds(Room room, HashSet<string> results)
+    {
+        results.Clear();
+        ResolveReferences();
+        if (room == null || wallRoot == null || settings == null)
+        {
+            return;
+        }
+
+        BaseboardInputCollector.CollectWalls(
+            wallRoot,
+            settings.Height,
+            settings.DoorCutMargin,
+            wallInputs,
+            logicalIdsById);
+        runs.Clear();
+        BaseboardLayoutXZ.BuildRuns(room.BoundaryVertices, wallInputs, null, settings.Thickness, runs);
+        for (int i = 0; i < runs.Count; i++)
+        {
+            results.Add(runs[i].WallId);
+        }
+
+        runs.Clear();
+    }
+
     public void RebuildNow()
     {
         ResolveReferences();
