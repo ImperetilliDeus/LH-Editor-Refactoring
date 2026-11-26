@@ -6,7 +6,15 @@ namespace UnityEngine
 {
     public static class Mathf
     {
+        // Unity uses the smallest denormal float unless the platform flushes denormals to zero (not on x86/x64).
+        public static readonly float Epsilon = float.Epsilon;
+
         public static float Abs(float f) => Math.Abs(f);
+
+        public static bool Approximately(float a, float b)
+        {
+            return Abs(b - a) < Max(0.000001f * Max(Abs(a), Abs(b)), Epsilon * 8);
+        }
 
         public static int Abs(int value) => Math.Abs(value);
 
