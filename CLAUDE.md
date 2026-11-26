@@ -20,7 +20,8 @@
 |---|---|
 | `Assets/Scenes/SampleScene.unity` | 주 편집 씬 |
 | `Assets/Scripts/ModeManager.cs` | 편집 모드 상태(`EditorMode`)만 관리 |
-| `Assets/Scripts/Common` | 기능 공용 유틸 (asmdef `LH.Common`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수. `Platform`: 파일 열기·저장 대화상자(`NativeFileDialog`) |
+| `Assets/Scripts/Core` | Unity 밖에서도 빌드되는 코어 (asmdef `LH.Core`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수 |
+| `Assets/Scripts/Common` | Unity 전용 공용 계층 (asmdef `LH.Common`). `Platform`: 파일 열기·저장 대화상자(`NativeFileDialog`) |
 | `Assets/Scripts/Input` | Unity Input System 입력을 편집 입력 프레임으로 변환 |
 | `Assets/Scripts/Draw/Wall` | 벽 작성·편집, 핸들, 스냅, opening(문·창) |
 | `Assets/Scripts/Room` | 방 생성, 방 그래프, 폴리곤 검증, 메타데이터 |
@@ -32,6 +33,7 @@
 | `Assets/Editor` | 프리팹 생성기 등 Editor 전용 도구 |
 | `Assets/Tests/Editor` | EditMode 테스트 (asmdef `LH.Editor.Tests`, 고정 데이터는 `Fixtures`) |
 | `Assets/ThirdParty` | ACadSharp, CSUtilities, Paroxe PDFRenderer 등 외부 라이브러리 |
+| `core/` | `Assets/Scripts/Core`를 Unity 없이 빌드하는 .NET 솔루션. `UnityShim`(코어가 쓰는 `Vector2`·`Vector3`·`Mathf`·`Bounds`만 Unity와 같은 계산식으로 구현), `LH.Core`, `LH.Core.Tests`(Unity 기하 EditMode 테스트를 .NET에서 실행) |
 | `tools/FurnitureAuthoringTool` | 가구 manifest 작성 WPF 도구 (자체 sln·tests) |
 | `docs/` | 요구사항·아키텍처·인터페이스·스키마 문서. `docs/superpowers`, `.agents`는 설계·계획 기록 |
 
@@ -44,12 +46,14 @@
 |---|---|
 | Editor 실행 | Unity Hub에서 `6000.0.66f2`로 열고 `Assets/Scenes/SampleScene.unity` Play |
 | 빠른 컴파일 확인 | `dotnet build Assembly-CSharp.csproj -nologo` (csproj는 Unity가 생성하므로 Editor에서 한 번 연 뒤 사용) |
+| 코어의 Unity 비의존 확인 | `dotnet build core/LH.Core.sln -nologo`, `dotnet test core/LH.Core.Tests -nologo` (Editor를 열어 둔 채로도 실행 가능) |
 | EditMode 테스트 (GUI) | Window > General > Test Runner > EditMode > Run All |
 | EditMode 테스트 (CLI, Editor를 닫은 상태) | `& "C:\Program Files\Unity\Hub\Editor\6000.0.66f2\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults Logs\EditModeResults.xml -logFile Logs\EditModeTests.log` |
 | FurnitureAuthoringTool | `tools/FurnitureAuthoringTool/README.md` 참고 |
 
 - 같은 프로젝트를 Editor로 열어 둔 채 batchmode를 실행하면 잠금 때문에 실패한다.
 - `WorkStateGoldenTests`는 `.lhscene` 재저장과 export 출력을 `Assets/Tests/Editor/Fixtures/Golden/`의 기대 파일과 바이트 단위로 비교한다. 실패하면 실제 출력이 `Logs/GoldenActual/`에 남는다. 출력 변경이 의도된 것일 때만 기대 파일을 지우고 다시 실행해 새로 만든 뒤, Git diff를 검토하고 커밋한다. 리팩터링 중의 golden 실패는 동작이 바뀌었다는 뜻이다.
+- `Assets/Scripts/Core`의 코드는 `UnityEngine` 중 shim(`core/UnityShim`)이 제공하는 멤버만 쓴다. `Transform`, `Debug`, `MonoBehaviour` 같은 엔진 타입을 쓰면 `core` 빌드가 깨진다. shim에 멤버를 추가할 때는 Unity 공개 C# 소스와 같은 계산식으로 구현하고, 해당 코드의 테스트를 `LH.Core.Tests`에도 링크해 양쪽 결과를 맞춘다. 코어 파일을 바꾸면 위 `core` 빌드·테스트도 돌린다.
 - 작업을 마치면 컴파일 결과(오류·경고 수)와 관련 EditMode 테스트 결과를 보고한다. 실행하지 못한 검증은 하지 못했다고 명시한다.
 
 ## 코딩 규칙

@@ -30,7 +30,8 @@ flowchart LR
 | 모듈 | 경로 | 책임 |
 |---|---|---|
 | 입력 | `Assets/Scripts/Input` | Unity Input System, 포인터/키보드 상태, UI hit 여부를 `EditorInputFrame`으로 변환합니다. |
-| 공용 | `Assets/Scripts/Common` | asmdef `LH.Common`. `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차)와 `Platform`(`NativeFileDialog`: Editor 파일 패널과 Windows 빌드용 PowerShell 대화상자)을 기능 간에 공유합니다. |
+| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 코드입니다. 현재 `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차)를 담습니다. |
+| 공용 | `Assets/Scripts/Common` | asmdef `LH.Common`. Unity 전용 `Platform`(`NativeFileDialog`: Editor 파일 패널과 Windows 빌드용 PowerShell 대화상자)을 기능 간에 공유합니다. |
 | 모드 | `ModeManager.cs` | `EditorMode` 전환, 모드 버튼 바인딩, legacy room mode 정규화를 담당합니다. |
 | 벽 편집 | `Assets/Scripts/Draw/Wall` | 벽 생성/선택/삭제, 스냅, 핸들(벽 이동의 유일한 경로), opening, Top view 렌더링을 담당합니다. 벽 선택은 `DetailEdit` 단일 선택입니다. Undo/Redo는 제거되었습니다. 핸들 이미지 뷰는 `Draw/Wall/View/VertexHandleViews`(`HandleManager` 소유), opening 마커 갱신 판단은 `Draw/Wall/View/OpeningMarkerViews`(`WallOpeningPlacementManager` 소유)가 맡습니다. |
 | 방 편집 | `Assets/Scripts/Room` | 방 생성, 방 폴리곤 검증, 벽 연결, 가상 경계, 방 메타데이터를 담당합니다. |
@@ -198,12 +199,21 @@ LhSceneExporter
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | 1 | 기준 출력(golden) 테스트 | 완료 |
-| 2 | 코어 asmdef(`noEngineReferences`)와 `Vector3`·`Mathf` 대체 타입 결정 | 예정 |
+| 2 | 코어 asmdef(`LH.Core`)와 Unity 밖 빌드(`core/`), Unity 호환 shim | 완료 |
 | 3 | opening·벽·방·가구 순수 데이터 모델 도입 (MonoBehaviour는 데이터를 들고 표시만 담당) | 예정 |
 | 4 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 데이터 스냅샷을 읽도록 변경 | 예정 |
 | 5 | `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 6 | `ParametricOpeningModel` 규칙을 계산과 Transform 적용으로 분리 | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
+
+### 코어 빌드와 Unity 호환 shim
+
+코어 코드는 `UnityEngine.Vector3`·`Mathf`를 그대로 씁니다. Unity에서는 진짜 엔진 타입을, `core/LH.Core.sln` 빌드에서는 `core/UnityShim`의 대체 구현을 컴파일합니다. 코어로 옮길 코드(기하·방 그래프·export·opening 규칙, 약 8,300줄)가 `Vector2/3`를 약 900곳, `Mathf`를 약 220곳에서 쓰기 때문에, 자체 벡터 타입으로 바꾸면 전부 다시 쓰고 Unity 경계마다 변환해야 합니다. shim을 쓰면 이후 단계는 MonoBehaviour·Transform 의존을 걷어내고 파일을 옮기는 작업이 됩니다.
+
+- Unity 비의존은 asmdef `noEngineReferences`가 아니라 `core` 빌드로 강제합니다. shim에 없는 엔진 타입을 쓰면 빌드가 실패합니다.
+- shim은 코어가 실제로 쓰는 멤버만, Unity 공개 C# 소스와 같은 계산식으로 구현합니다.
+- 계산이 같은지는 같은 테스트를 양쪽에서 돌려 확인합니다. `core/LH.Core.Tests`가 Unity의 기하 EditMode 테스트 파일을 그대로 링크해 .NET에서 실행합니다.
+- `netstandard2.1`과 C# 9로 빌드해, Unity Mono에서 쓸 수 없는 API나 문법이 코어에 들어오지 않게 합니다.
 
 ### 기준 출력 테스트
 

@@ -162,7 +162,7 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 2026-11 1차 정리:
 
 - 호출부 없는 split-chain·container drag 메서드 5개와 미사용 필드를 삭제했다.
-- 체인 끝점 드래그의 비율 재배치와 컨테이너 최소 길이 clamp를 `Common/Geometry/PolylineXZ`로 옮기고 EditMode 테스트를 붙였다.
+- 체인 끝점 드래그의 비율 재배치와 컨테이너 최소 길이 clamp를 `Common/Geometry/PolylineXZ`(현재 `Core/Geometry`)로 옮기고 EditMode 테스트를 붙였다.
 - 핸들 이미지 생성·배치·hit test·파괴를 `Draw/Wall/View/VertexHandleViews`로 분리했다.
 
 남은 후보 (2차):
@@ -182,7 +182,7 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 
 - 호출부 없는 `SplitSelectedWall`, `CreateCubeObject`, `OpeningWallLookup`의 최근접 벽 검색, 쓰기만 하던 `WallGeometryData` 필드를 삭제했다.
 - 항상 `false`였던 `isDragging` 인자와, `yield` 없이 끝나던 레지스트리 갱신 코루틴을 일반 메서드로 정리했다.
-- 점-선분 거리, 내부 분할점 투영, 바깥 분할점 최소 길이 보정은 `Common/Geometry/SegmentXZ`로 옮겼다. opening 구간 판정·밀어내기와 span 변경 후 중심 재계산은 `Common/Geometry/LinearSpan`으로 옮겼다. 모두 EditMode 테스트를 붙였다.
+- 점-선분 거리, 내부 분할점 투영, 바깥 분할점 최소 길이 보정은 `Common/Geometry/SegmentXZ`로 옮겼다. opening 구간 판정·밀어내기와 span 변경 후 중심 재계산은 `Common/Geometry/LinearSpan`으로 옮겼다(둘 다 현재 `Core/Geometry`). 모두 EditMode 테스트를 붙였다.
 - 마커 등록·갱신, 카메라·화면·캔버스 상태 캐시, opening geometry hash를 `Draw/Wall/View/OpeningMarkerViews`로 분리했다.
 
 남은 후보 (2차):
