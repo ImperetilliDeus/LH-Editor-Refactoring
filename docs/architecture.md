@@ -188,3 +188,28 @@ LhSceneExporter
 - FurnitureAuthoringTool은 manifest 작성까지는 가능하지만 Unity Build Worker와 LH Editor 런타임 패치 로더가 미완입니다.
 - 복잡한 3D wall join/miter mesh는 후속 설계가 필요합니다.
 - 자동 room split/merge는 현재 주요 사용자 흐름이 아니므로 보류 또는 feature flag 대상입니다.
+
+## 9. 웹 버전 방향과 코어 분리
+
+웹 버전은 Unity WebGL을 쓰지 않습니다. 화면·입력·편집 상호작용은 TypeScript로 새로 만들고, 기하 계산·규칙·저장/export는 Unity에 의존하지 않는 .NET 코어 하나로 모아 데스크톱(Unity)과 웹(.NET `browser-wasm` + `[JSExport]`)이 함께 씁니다. 규칙을 두 언어로 따로 유지하지 않기 위해서입니다.
+
+코어 분리는 아래 순서로 진행하며, 단계마다 `.lhscene`과 export 출력이 바뀌지 않아야 합니다.
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 1 | 기준 출력(golden) 테스트 | 완료 |
+| 2 | 코어 asmdef(`noEngineReferences`)와 `Vector3`·`Mathf` 대체 타입 결정 | 예정 |
+| 3 | opening·벽·방·가구 순수 데이터 모델 도입 (MonoBehaviour는 데이터를 들고 표시만 담당) | 예정 |
+| 4 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 데이터 스냅샷을 읽도록 변경 | 예정 |
+| 5 | `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
+| 6 | `ParametricOpeningModel` 규칙을 계산과 Transform 적용으로 분리 | 예정 |
+| 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
+
+### 기준 출력 테스트
+
+`Assets/Tests/Editor/WorkStateGoldenTests.cs`가 `Assets/Tests/Editor/Fixtures/Golden/`의 입력(`real-0805.lhscene`: 실제 작업 파일, `synthetic-current.lhscene`: facing mode·걸레받이 설정을 쓰는 합성 파일)을 에디터와 같은 방식으로 불러옵니다. `WallOpeningPlacementManager`의 벽 분할과 방향 계산까지 거친 뒤, 재저장한 `.lhscene`과 legacy·extended export를 커밋된 기대 파일과 바이트 단위로 비교합니다. 같은 입력을 두 번 불러 결과가 같은지도 확인합니다.
+
+현재 기대 파일에 그대로 담긴 기존 동작:
+
+- 로드할 때 벽 이름을 `wall01`부터 빈 번호 없이 다시 매깁니다.
+- opening이 있는 벽의 텍스처 코드는 저장·로드를 거치면 빈 값이 됩니다. `RebuildOpeningContainer`가 만든 세그먼트 벽이 텍스처 코드를 물려받지 않기 때문입니다. 결함이며, 고치면 기대 파일도 함께 갱신합니다.

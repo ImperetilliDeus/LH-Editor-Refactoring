@@ -16,6 +16,8 @@ LH scene 데이터를 JSON으로 내보내는 경로와 사전 점검 포인트�
 - wall 데이터는 `Wall` 및 관련 매니저가 유지합니다.
 - room 데이터는 `RoomManager`가 보유한 `Room` 목록을 기준으로 수집합니다.
 - room polygon은 현재 `RoomCreate` 및 수동 polygon 편집 결과를 사용합니다.
+- 방마다 가구(`furnish`)는 씬 계층 순서로 나갑니다. `.lhscene`에서 불러온 가구는 파일에 적힌 순서와 같습니다. 이전에는 순서가 정해져 있지 않아 같은 씬도 export할 때마다 순서가 달라질 수 있었습니다.
+- 파일 쓰기 없이 JSON 문자열만 만들 때는 `LhSceneExporter.TryBuildExportJson`을 씁니다. 버튼 export와 golden 테스트가 같은 경로를 탑니다.
 
 ## export 전 점검
 

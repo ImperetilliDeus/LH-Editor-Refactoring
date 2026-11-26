@@ -49,6 +49,7 @@
 | FurnitureAuthoringTool | `tools/FurnitureAuthoringTool/README.md` 참고 |
 
 - 같은 프로젝트를 Editor로 열어 둔 채 batchmode를 실행하면 잠금 때문에 실패한다.
+- `WorkStateGoldenTests`는 `.lhscene` 재저장과 export 출력을 `Assets/Tests/Editor/Fixtures/Golden/`의 기대 파일과 바이트 단위로 비교한다. 실패하면 실제 출력이 `Logs/GoldenActual/`에 남는다. 출력 변경이 의도된 것일 때만 기대 파일을 지우고 다시 실행해 새로 만든 뒤, Git diff를 검토하고 커밋한다. 리팩터링 중의 golden 실패는 동작이 바뀌었다는 뜻이다.
 - 작업을 마치면 컴파일 결과(오류·경고 수)와 관련 EditMode 테스트 결과를 보고한다. 실행하지 못한 검증은 하지 못했다고 명시한다.
 
 ## 코딩 규칙
