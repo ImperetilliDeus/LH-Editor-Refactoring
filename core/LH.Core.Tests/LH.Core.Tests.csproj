@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs Unity's own geometry EditMode tests against the shim, so both runtimes must agree. -->
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Tests/Editor/CommonGeometryTests.cs" Link="Editor/CommonGeometryTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/PolylineXZTests.cs" Link="Editor/PolylineXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/SegmentXZTests.cs" Link="Editor/SegmentXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LinearSpanTests.cs" Link="Editor/LinearSpanTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/WallSideXZTests.cs" Link="Editor/WallSideXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/BaseboardLayoutXZTests.cs" Link="Editor/BaseboardLayoutXZTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.3.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LH.Core/LH.Core.csproj" />
+    <ProjectReference Include="../UnityShim/LH.UnityShim.csproj" />
+  </ItemGroup>
+
+</Project>

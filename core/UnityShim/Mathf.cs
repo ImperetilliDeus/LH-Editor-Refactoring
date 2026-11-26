@@ -1,0 +1,61 @@
+// Built only outside Unity, so code in Assets/Scripts/Core compiles without the engine. Every member must
+// compute exactly what UnityEngine.Mathf computes (see Unity's published C# reference source).
+using System;
+
+namespace UnityEngine
+{
+    public static class Mathf
+    {
+        public static float Abs(float f) => Math.Abs(f);
+
+        public static int Abs(int value) => Math.Abs(value);
+
+        public static float Min(float a, float b) => a < b ? a : b;
+
+        public static int Min(int a, int b) => a < b ? a : b;
+
+        public static float Max(float a, float b) => a > b ? a : b;
+
+        public static int Max(int a, int b) => a > b ? a : b;
+
+        public static float Clamp(float value, float min, float max)
+        {
+            if (value < min)
+            {
+                value = min;
+            }
+            else if (value > max)
+            {
+                value = max;
+            }
+
+            return value;
+        }
+
+        public static int Clamp(int value, int min, int max)
+        {
+            if (value < min)
+            {
+                value = min;
+            }
+            else if (value > max)
+            {
+                value = max;
+            }
+
+            return value;
+        }
+
+        public static float Clamp01(float value)
+        {
+            if (value < 0F)
+            {
+                return 0F;
+            }
+
+            return value > 1F ? 1F : value;
+        }
+
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
+    }
+}
