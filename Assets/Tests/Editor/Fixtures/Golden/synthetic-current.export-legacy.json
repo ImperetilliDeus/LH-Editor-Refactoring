@@ -1,0 +1,1863 @@
+{
+    "startPoint": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+    },
+    "wallData": [
+        {
+            "name": "wall01",
+            "id": 1,
+            "position": {
+                "x": 20.0,
+                "y": 11.010000228881836,
+                "z": 0.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 40.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "",
+            "segments": [
+                {
+                    "position": {
+                        "x": -0.5,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.03896103799343109,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": -0.3636363744735718,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.23376622796058656,
+                        "y": 1.0,
+                        "z": 0.3333333432674408
+                    },
+                    "hasInterior": true,
+                    "door": {
+                        "isExist": true,
+                        "code": "F001",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "DoorLike",
+                        "collisionPolicy": "PassThrough",
+                        "selectable": true,
+                        "width": 9.0,
+                        "height": 21.0,
+                        "depth": 0.5,
+                        "bottomY": 0.5099999904632568
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": -0.20129869878292085,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.09090909361839295,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.31168830394744875,
+                        "y": 1.0,
+                        "z": 0.3333333432674408
+                    },
+                    "hasInterior": true,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": true,
+                        "code": "S003",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                        },
+                        "parametricProfileKey": "WHITE_TWO_PANEL_WINDOW_V1",
+                        "authoredSize": {
+                            "x": 18.0,
+                            "y": 21.0,
+                            "z": 1.0
+                        },
+                        "modelLayoutKind": "WindowLike",
+                        "collisionPolicy": "PassThrough",
+                        "selectable": true,
+                        "width": 12.0,
+                        "height": 12.0,
+                        "depth": 0.5,
+                        "bottomY": 9.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.1818181872367859,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.051948051899671558,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.33766233921051028,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.25974026322364809,
+                        "y": 1.0,
+                        "z": 0.3333333432674408
+                    },
+                    "hasInterior": true,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": true,
+                        "code": "B001",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 180.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                        },
+                        "parametricProfileKey": "BALCONY_RAILING_WINDOW_V1",
+                        "authoredSize": {
+                            "x": 18.0,
+                            "y": 21.0,
+                            "z": 1.399999976158142
+                        },
+                        "modelLayoutKind": "BalconyLike",
+                        "collisionPolicy": "BlockCharacter",
+                        "selectable": true,
+                        "width": 10.0,
+                        "height": 12.0,
+                        "depth": 0.5,
+                        "bottomY": 9.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.4935064911842346,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.051948051899671558,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall02",
+            "id": 2,
+            "position": {
+                "x": 55.0,
+                "y": 11.010000228881836,
+                "z": 0.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 30.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "W002",
+            "segments": [
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall03",
+            "id": 3,
+            "position": {
+                "x": 70.0,
+                "y": 11.010000228881836,
+                "z": 15.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 270.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 30.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "W002",
+            "segments": [
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall04",
+            "id": 4,
+            "position": {
+                "x": 55.0,
+                "y": 11.010000228881836,
+                "z": 30.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 30.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "W002",
+            "segments": [
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall05",
+            "id": 5,
+            "position": {
+                "x": 20.0,
+                "y": 11.010000228881836,
+                "z": 30.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 180.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 40.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "W002",
+            "segments": [
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall06",
+            "id": 6,
+            "position": {
+                "x": 0.0,
+                "y": 11.010000228881836,
+                "z": 15.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 90.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 30.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "W002",
+            "segments": [
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "wall07",
+            "id": 7,
+            "position": {
+                "x": 40.0,
+                "y": 11.010000228881836,
+                "z": 15.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 270.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 30.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "texture": "",
+            "segments": [
+                {
+                    "position": {
+                        "x": -0.34210526943206789,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.3684210479259491,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.31578946113586428,
+                        "y": 1.0,
+                        "z": 0.3333333432674408
+                    },
+                    "hasInterior": true,
+                    "door": {
+                        "isExist": true,
+                        "code": "F001",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 1.0,
+                            "y": 1.0,
+                            "z": 1.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "DoorLike",
+                        "collisionPolicy": "PassThrough",
+                        "selectable": true,
+                        "width": 9.0,
+                        "height": 21.0,
+                        "depth": 0.5,
+                        "bottomY": 0.5099999904632568
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                },
+                {
+                    "position": {
+                        "x": 0.34210526943206789,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.3684210479259491,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "hasInterior": false,
+                    "door": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    },
+                    "window": {
+                        "isExist": false,
+                        "code": "",
+                        "position": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "angle": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "scale": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "parametricProfileKey": "",
+                        "authoredSize": {
+                            "x": 0.0,
+                            "y": 0.0,
+                            "z": 0.0
+                        },
+                        "modelLayoutKind": "",
+                        "collisionPolicy": "",
+                        "selectable": false,
+                        "width": 0.0,
+                        "height": 0.0,
+                        "depth": 0.0,
+                        "bottomY": 0.0
+                    }
+                }
+            ]
+        }
+    ],
+    "roomData": [
+        {
+            "name": "거실",
+            "code": "900",
+            "position": {
+                "x": 20.0,
+                "y": 0.009999999776482582,
+                "z": 15.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "walls": [
+                1,
+                7,
+                5,
+                6
+            ],
+            "floor": {
+                "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 1,
+                "mesh": {
+                    "vertices": [
+                        {
+                            "x": -20.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 20.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 20.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        },
+                        {
+                            "x": -20.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        }
+                    ],
+                    "triangles": [
+                        3,
+                        1,
+                        0,
+                        1,
+                        3,
+                        2
+                    ],
+                    "normals": [
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        }
+                    ],
+                    "uvs": [
+                        {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "texture": "F003"
+            },
+            "ceil": {
+                "position": {
+                    "x": 0.0,
+                    "y": 22.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 1,
+                "mesh": {
+                    "vertices": [
+                        {
+                            "x": -20.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 20.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 20.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        },
+                        {
+                            "x": -20.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        }
+                    ],
+                    "triangles": [
+                        3,
+                        0,
+                        1,
+                        1,
+                        2,
+                        3
+                    ],
+                    "normals": [
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        }
+                    ],
+                    "uvs": [
+                        {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "texture": "C001"
+            },
+            "furnish": [
+                {
+                    "code": "T001",
+                    "position": {
+                        "x": 0.0,
+                        "y": 3.5899999141693117,
+                        "z": 0.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 7.0,
+                        "y": 7.0,
+                        "z": 7.0
+                    },
+                    "defects": [
+                        {
+                            "mntnCd": "900",
+                            "locCd": "2",
+                            "mtrlCd": "105"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "침실1",
+            "code": "903",
+            "position": {
+                "x": 55.0,
+                "y": 0.009999999776482582,
+                "z": 15.0
+            },
+            "angle": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "scale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "walls": [
+                2,
+                3,
+                4,
+                7
+            ],
+            "floor": {
+                "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 1,
+                "mesh": {
+                    "vertices": [
+                        {
+                            "x": -15.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 15.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 15.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        },
+                        {
+                            "x": -15.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        }
+                    ],
+                    "triangles": [
+                        3,
+                        1,
+                        0,
+                        1,
+                        3,
+                        2
+                    ],
+                    "normals": [
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0,
+                            "z": 0.0
+                        }
+                    ],
+                    "uvs": [
+                        {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "texture": "F003"
+            },
+            "ceil": {
+                "position": {
+                    "x": 0.0,
+                    "y": 22.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 1,
+                "mesh": {
+                    "vertices": [
+                        {
+                            "x": -15.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 15.0,
+                            "y": -0.009999999776482582,
+                            "z": -15.0
+                        },
+                        {
+                            "x": 15.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        },
+                        {
+                            "x": -15.0,
+                            "y": -0.009999999776482582,
+                            "z": 15.0
+                        }
+                    ],
+                    "triangles": [
+                        3,
+                        0,
+                        1,
+                        1,
+                        2,
+                        3
+                    ],
+                    "normals": [
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": -1.0,
+                            "z": 0.0
+                        }
+                    ],
+                    "uvs": [
+                        {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 0.0
+                        },
+                        {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        {
+                            "x": 0.0,
+                            "y": 1.0
+                        }
+                    ]
+                },
+                "texture": "C001"
+            },
+            "furnish": [
+                {
+                    "code": "T001",
+                    "position": {
+                        "x": 0.0,
+                        "y": 3.5899999141693117,
+                        "z": 5.0
+                    },
+                    "angle": {
+                        "x": 0.0,
+                        "y": 90.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 7.0,
+                        "y": 7.0,
+                        "z": 7.0
+                    },
+                    "defects": [
+                        {
+                            "mntnCd": "903",
+                            "locCd": "2",
+                            "mtrlCd": "418"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

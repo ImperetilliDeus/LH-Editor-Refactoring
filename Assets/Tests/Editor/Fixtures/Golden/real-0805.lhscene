@@ -1,0 +1,2186 @@
+{
+    "version": 1,
+    "walls": [
+        {
+            "id": "3222375e4d724e34a43627dc9c831c4d",
+            "name": "wall01",
+            "start": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 2.599743366241455
+            },
+            "end": {
+                "x": -14.328903198242188,
+                "y": 0.0,
+                "z": 2.599743366241455
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 3,
+            "endVertexId": 4,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "41958b4495b04144b039d7dcd50da8dc",
+            "name": "wall02",
+            "start": {
+                "x": -14.328903198242188,
+                "y": 0.0,
+                "z": 2.599743366241455
+            },
+            "end": {
+                "x": -14.328903198242188,
+                "y": 0.0,
+                "z": 14.449806213378907
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 4,
+            "endVertexId": 5,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "ce2cc49b1cf849a49a43267784a65643",
+            "name": "wall03",
+            "start": {
+                "x": -14.328903198242188,
+                "y": 0.0,
+                "z": 14.449806213378907
+            },
+            "end": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 14.449844360351563
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 5,
+            "endVertexId": 6,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "81e17de8009f49e2bad3e3a3cb73c1d5",
+            "name": "wall04",
+            "start": {
+                "x": -42.86578369140625,
+                "y": 0.0,
+                "z": 18.19828987121582
+            },
+            "end": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": 2.3579087257385256
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 7,
+            "endVertexId": 15,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "20a583581c154950853636f00bb7b016",
+            "name": "wall05",
+            "start": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": -8.887592315673829
+            },
+            "end": {
+                "x": -59.189857482910159,
+                "y": 0.0,
+                "z": -8.887557983398438
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 9,
+            "endVertexId": 10,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "01d2f593e55f42b9a39a380864977903",
+            "name": "wall06",
+            "start": {
+                "x": -59.189857482910159,
+                "y": 0.0,
+                "z": -8.887557983398438
+            },
+            "end": {
+                "x": -59.189857482910159,
+                "y": 0.0,
+                "z": 13.603374481201172
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 10,
+            "endVertexId": 11,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "0f3e2e4dae884ba9bc4f88f42c7e2baa",
+            "name": "wall07",
+            "start": {
+                "x": -59.189857482910159,
+                "y": 0.0,
+                "z": 13.603374481201172
+            },
+            "end": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": 13.603374481201172
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 11,
+            "endVertexId": 12,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "f367de26a66d4fcea06ebb45f90b35e6",
+            "name": "wall08",
+            "start": {
+                "x": -38.14995193481445,
+                "y": 0.0,
+                "z": 18.198287963867189
+            },
+            "end": {
+                "x": -38.14995193481445,
+                "y": 0.0,
+                "z": 2.3579089641571047
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 13,
+            "endVertexId": 14,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "f450216acb954c2c95fbc9adacfb7b1a",
+            "name": "wall09",
+            "start": {
+                "x": -38.14995193481445,
+                "y": 0.0,
+                "z": 2.3579089641571047
+            },
+            "end": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": 2.3579089641571047
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 14,
+            "endVertexId": 15,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "4257a13fdaa84bed956aeeaba5f21410",
+            "name": "wall10",
+            "start": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 14.449844360351563
+            },
+            "end": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 18.198287963867189
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 6,
+            "endVertexId": 2,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "ac3d2f506d5a4e97bcdad7a4e152f140",
+            "name": "wall12",
+            "start": {
+                "x": -26.90447235107422,
+                "y": 0.0,
+                "z": 39.600929260253909
+            },
+            "end": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 17.7146053314209
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 19,
+            "endVertexId": 20,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "77634c6ab18d43bebf62ef47b35afb1b",
+            "name": "wall13",
+            "start": {
+                "x": -14.328902244567871,
+                "y": 0.0,
+                "z": 14.449807167053223
+            },
+            "end": {
+                "x": -5.622730731964111,
+                "y": 0.0,
+                "z": 14.449790000915528
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 5,
+            "endVertexId": 22,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "9f99280ef9654d3f8929118ec11a2001",
+            "name": "wall14",
+            "start": {
+                "x": -9.975847244262696,
+                "y": 0.0,
+                "z": -8.8875732421875
+            },
+            "end": {
+                "x": -9.975807189941407,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 27,
+            "endVertexId": 28,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "455fa72618d644ecad7602672bba139a",
+            "name": "wall15",
+            "start": {
+                "x": -59.189842224121097,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "end": {
+                "x": -59.189857482910159,
+                "y": 0.0,
+                "z": -8.887558937072754
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 30,
+            "endVertexId": 10,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "6004eac82dd94509aaf8973700c9817b",
+            "name": "wall16",
+            "start": {
+                "x": -31.862173080444337,
+                "y": 0.0,
+                "z": -8.8875732421875
+            },
+            "end": {
+                "x": -31.862106323242189,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 26,
+            "endVertexId": 29,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "00043701ad53456691492c575c426ea1",
+            "name": "wall17",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 0.7859481573104858
+            },
+            "end": {
+                "x": 19.1656494140625,
+                "y": 0.0,
+                "z": 0.7859481573104858
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 34,
+            "endVertexId": 35,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "1b30848fc4f0496bb467a1fd96b6c4ad",
+            "name": "wall18",
+            "start": {
+                "x": 44.80046844482422,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "end": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 38,
+            "endVertexId": 39,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "d229d6ada6f04912b901cd3301844589",
+            "name": "wall19",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 16.384490966796876
+            },
+            "end": {
+                "x": 44.80046844482422,
+                "y": 0.0,
+                "z": 16.384490966796876
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 40,
+            "endVertexId": 41,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "3e3ffcbb19f340cfa5c64783d9ccf445",
+            "name": "wall20",
+            "start": {
+                "x": 62.333717346191409,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "end": {
+                "x": 62.333717346191409,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 43,
+            "endVertexId": 44,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "044bf7dcb3b5444ab029927cd892f7c9",
+            "name": "wall21",
+            "start": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": 2.3579087257385256
+            },
+            "end": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": -8.887592315673829
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 15,
+            "endVertexId": 9,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 5.622733116149902,
+                    "width": 7.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "f771cce9307f4a03b119be0664aab763",
+            "name": "wall22",
+            "start": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 2.5997440814971926
+            },
+            "end": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 14.449844360351563
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 3,
+            "endVertexId": 6,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 5.925030708312988,
+                    "width": 7.5,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "1a6188523bba4a84a4caa9a4ab51e3b4",
+            "name": "wall23",
+            "start": {
+                "x": -42.86578369140625,
+                "y": 0.0,
+                "z": 18.19828987121582
+            },
+            "end": {
+                "x": -26.904483795166017,
+                "y": 0.0,
+                "z": 18.198287963867189
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 7,
+            "endVertexId": 2,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "E003",
+                    "windowTypeKey": "",
+                    "prefabKey": "E003",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 10.157211303710938,
+                    "width": 9.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "72614385a816408db991192173470db0",
+            "name": "wall24",
+            "start": {
+                "x": -5.622730731964111,
+                "y": 0.0,
+                "z": 14.449790000915528
+            },
+            "end": {
+                "x": -5.622730731964111,
+                "y": 0.0,
+                "z": 39.480010986328128
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 22,
+            "endVertexId": 23,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "S003",
+                    "prefabKey": "S003",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 7.061680793762207,
+                    "width": 12.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "03f9f848cc6644ebbbb407b6ba6d11bf",
+            "name": "wall25",
+            "start": {
+                "x": -31.862146377563478,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "end": {
+                "x": -59.189842224121097,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 29,
+            "endVertexId": 30,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "B001",
+                    "prefabKey": "B001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 13.663847923278809,
+                    "width": 13.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "7734f5dd413741d7af009c4a2dca987a",
+            "name": "wall26",
+            "start": {
+                "x": -9.975807189941407,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "end": {
+                "x": -31.862106323242189,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 28,
+            "endVertexId": 29,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "B001",
+                    "prefabKey": "B001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 10.943169593811036,
+                    "width": 12.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "94f6c16f32d145e4bfbb60dffb44dcc6",
+            "name": "wall27",
+            "start": {
+                "x": -9.97580623626709,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "end": {
+                "x": 27.26724624633789,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 28,
+            "endVertexId": 51,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "B001",
+                    "prefabKey": "B001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 18.62152671813965,
+                    "width": 24.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "6e700240bacc47409417bf7b40e730cf",
+            "name": "wall28",
+            "start": {
+                "x": 62.333740234375,
+                "y": 0.0,
+                "z": -40.93109893798828
+            },
+            "end": {
+                "x": 27.267242431640626,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 47,
+            "endVertexId": 51,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "B001",
+                    "prefabKey": "B001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 20.43531036376953,
+                    "width": 16.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "9b1cf403b9e2488b98998949f5dff781",
+            "name": "wall29",
+            "start": {
+                "x": 44.800472259521487,
+                "y": 0.0,
+                "z": 23.03504180908203
+            },
+            "end": {
+                "x": 62.333717346191409,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 38,
+            "endVertexId": 43,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 4.957691192626953,
+                    "width": 7.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "9f2c4331f7094649847d2adadf941a07",
+            "name": "wall30",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 0.785948634147644
+            },
+            "end": {
+                "x": 27.267242431640626,
+                "y": 0.0,
+                "z": -40.93110275268555
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 34,
+            "endVertexId": 51,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 5.1995134353637699,
+                    "width": 8.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "d588cfecbb4e45129a3e8fe7f970797d",
+            "name": "wall31",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 0.785948634147644
+            },
+            "end": {
+                "x": 44.80043029785156,
+                "y": 0.0,
+                "z": 0.7859481573104858
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 34,
+            "endVertexId": 37,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 12.575580596923829,
+                    "width": 7.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "f510e787fd9b44bd81a4fc643ef101a3",
+            "name": "wall32",
+            "start": {
+                "x": -31.862146377563478,
+                "y": 0.0,
+                "z": -8.8875732421875
+            },
+            "end": {
+                "x": -9.975847244262696,
+                "y": 0.0,
+                "z": -8.8875732421875
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 26,
+            "endVertexId": 27,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 17.12213706970215,
+                    "width": 7.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "89e24485e19b437891bc84e0d4b4f3cb",
+            "name": "wall33",
+            "start": {
+                "x": -42.744873046875,
+                "y": 0.0,
+                "z": -8.887592315673829
+            },
+            "end": {
+                "x": -31.862173080444337,
+                "y": 0.0,
+                "z": -8.8875732421875
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 9,
+            "endVertexId": 26,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 5.393012046813965,
+                    "width": 7.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.5100002288818359
+                }
+            ]
+        },
+        {
+            "id": "43f2a7835c2e40a8b809ef258e3c86dd",
+            "name": "wall34",
+            "start": {
+                "x": 38.222511291503909,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "end": {
+                "x": 38.222511291503909,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "W002",
+            "startVertexId": 53,
+            "endVertexId": 54,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "a469d927626443e4afdcac85ffbc3c80",
+            "name": "wall35",
+            "start": {
+                "x": 44.80043029785156,
+                "y": 0.0,
+                "z": 0.7859481573104858
+            },
+            "end": {
+                "x": 44.80045700073242,
+                "y": 0.0,
+                "z": 16.457073211669923
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 37,
+            "endVertexId": 41,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": true,
+            "openings": []
+        },
+        {
+            "id": "dc4e6e800f734e65b8e549b17903de75",
+            "name": "wall36",
+            "start": {
+                "x": 44.80045700073242,
+                "y": 0.0,
+                "z": 16.457073211669923
+            },
+            "end": {
+                "x": 44.80046844482422,
+                "y": 0.0,
+                "z": 23.0350399017334
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 41,
+            "endVertexId": 38,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": true,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "bf9ca3b2395d4e2d8d3af9599e124458",
+            "name": "wall37",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "end": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 16.336153030395509
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 33,
+            "endVertexId": 40,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": true,
+            "openings": []
+        },
+        {
+            "id": "bea17b2918f04400a8e737d04b664472",
+            "name": "wall38",
+            "start": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 16.336153030395509
+            },
+            "end": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 0.7859481573104858
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 40,
+            "endVertexId": 34,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": true,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "2a58b51da41a4336a0a4baa72bdb8aeb",
+            "name": "wall39",
+            "start": {
+                "x": 62.333717346191409,
+                "y": 0.0,
+                "z": 23.03504180908203
+            },
+            "end": {
+                "x": 62.33372497558594,
+                "y": 0.0,
+                "z": 0.4957695007324219
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 43,
+            "endVertexId": 55,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": true,
+            "openings": []
+        },
+        {
+            "id": "5f42aa7a950f48bb86f42956432866ee",
+            "name": "wall40",
+            "start": {
+                "x": 62.33372497558594,
+                "y": 0.0,
+                "z": 0.4957695007324219
+            },
+            "end": {
+                "x": 62.333740234375,
+                "y": 0.0,
+                "z": -40.93109893798828
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 55,
+            "endVertexId": 47,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": true,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "0bc29044351c4ee7bf60edffa3947331",
+            "name": "wall41",
+            "start": {
+                "x": -5.622730731964111,
+                "y": 0.0,
+                "z": 39.480010986328128
+            },
+            "end": {
+                "x": -26.90447235107422,
+                "y": 0.0,
+                "z": 39.480010986328128
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 23,
+            "endVertexId": 24,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "W001",
+                    "prefabKey": "W001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 7.339827060699463,
+                    "width": 9.0,
+                    "height": 12.0,
+                    "depth": 0.5,
+                    "bottomY": 8.010000228881836
+                }
+            ]
+        },
+        {
+            "id": "5588cc3f605d468fb793701cf764398f",
+            "name": "wall42",
+            "start": {
+                "x": 62.333717346191409,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "end": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 44,
+            "endVertexId": 33,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "W001",
+                    "prefabKey": "W001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 10.24184799194336,
+                    "width": 9.0,
+                    "height": 12.0,
+                    "depth": 0.5,
+                    "bottomY": 8.010000228881836
+                }
+            ]
+        },
+        {
+            "id": "670ba7fb2fc14f99b5ae381e91ce5716",
+            "name": "wall43",
+            "start": {
+                "x": -5.622729301452637,
+                "y": 0.0,
+                "z": 39.480010986328128
+            },
+            "end": {
+                "x": 27.267230987548829,
+                "y": 0.0,
+                "z": 39.480018615722659
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.010000228881836,
+            "textureCode": "",
+            "startVertexId": 23,
+            "endVertexId": 33,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "W001",
+                    "prefabKey": "W001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "centerDistance": 16.964893341064454,
+                    "width": 9.0,
+                    "height": 6.5,
+                    "depth": 0.5,
+                    "bottomY": 8.260000228881836
+                }
+            ]
+        }
+    ],
+    "rooms": [
+        {
+            "name": "욕실1",
+            "roomTypeKey": "욕실1",
+            "roomCode": "901",
+            "roomNativeCode": "",
+            "floorTextureCode": "F003",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -59.189857482910159,
+                    "y": 0.0,
+                    "z": -8.887592315673829
+                },
+                {
+                    "x": -42.82942199707031,
+                    "y": 0.0,
+                    "z": -8.887593269348145
+                },
+                {
+                    "x": -42.82942199707031,
+                    "y": 0.0,
+                    "z": 13.434722900390625
+                },
+                {
+                    "x": -59.189857482910159,
+                    "y": 0.0,
+                    "z": 13.434076309204102
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "01d2f593e55f42b9a39a380864977903",
+                "20a583581c154950853636f00bb7b016",
+                "81e17de8009f49e2bad3e3a3cb73c1d5",
+                "044bf7dcb3b5444ab029927cd892f7c9",
+                "0f3e2e4dae884ba9bc4f88f42c7e2baa"
+            ]
+        },
+        {
+            "name": "침실2",
+            "roomTypeKey": "침실2",
+            "roomCode": "910",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -59.189842224121097,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": -31.91049575805664,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": -31.910493850708009,
+                    "y": 0.0,
+                    "z": -8.8875732421875
+                },
+                {
+                    "x": -59.189857482910159,
+                    "y": 0.0,
+                    "z": -8.8875732421875
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "20a583581c154950853636f00bb7b016",
+                "455fa72618d644ecad7602672bba139a",
+                "89e24485e19b437891bc84e0d4b4f3cb",
+                "6004eac82dd94509aaf8973700c9817b",
+                "03f9f848cc6644ebbbb407b6ba6d11bf"
+            ]
+        },
+        {
+            "name": "알파룸",
+            "roomTypeKey": "알파룸",
+            "roomCode": "915",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -32.15233612060547,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": -9.975807189941407,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": -9.975847244262696,
+                    "y": 0.0,
+                    "z": -9.056838035583496
+                },
+                {
+                    "x": -31.86217498779297,
+                    "y": 0.0,
+                    "z": -9.056838035583496
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "f510e787fd9b44bd81a4fc643ef101a3",
+                "6004eac82dd94509aaf8973700c9817b",
+                "9f99280ef9654d3f8929118ec11a2001",
+                "7734f5dd413741d7af009c4a2dca987a"
+            ]
+        },
+        {
+            "name": "현관",
+            "roomTypeKey": "현관",
+            "roomCode": "909",
+            "roomNativeCode": "",
+            "floorTextureCode": "F002",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -38.14994812011719,
+                    "y": 0.0,
+                    "z": 2.3579092025756838
+                },
+                {
+                    "x": -26.8319091796875,
+                    "y": 0.0,
+                    "z": 2.309544563293457
+                },
+                {
+                    "x": -26.95282554626465,
+                    "y": 0.0,
+                    "z": 18.02901268005371
+                },
+                {
+                    "x": -38.07737350463867,
+                    "y": 0.0,
+                    "z": 18.270845413208009
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "4257a13fdaa84bed956aeeaba5f21410",
+                "1a6188523bba4a84a4caa9a4ab51e3b4",
+                "f367de26a66d4fcea06ebb45f90b35e6",
+                "f771cce9307f4a03b119be0664aab763"
+            ]
+        },
+        {
+            "name": "현관창고",
+            "roomTypeKey": "현관창고",
+            "roomCode": "918",
+            "roomNativeCode": "",
+            "floorTextureCode": "F002",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -14.377251625061036,
+                    "y": 0.0,
+                    "z": 14.401443481445313
+                },
+                {
+                    "x": -26.904483795166017,
+                    "y": 0.0,
+                    "z": 14.522363662719727
+                },
+                {
+                    "x": -26.904483795166017,
+                    "y": 0.0,
+                    "z": 2.5997438430786135
+                },
+                {
+                    "x": -14.328902244567871,
+                    "y": 0.0,
+                    "z": 2.5997426509857179
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "41958b4495b04144b039d7dcd50da8dc",
+                "3222375e4d724e34a43627dc9c831c4d",
+                "f771cce9307f4a03b119be0664aab763",
+                "ce2cc49b1cf849a49a43267784a65643"
+            ]
+        },
+        {
+            "name": "발코니2",
+            "roomTypeKey": "발코니2",
+            "roomCode": "921",
+            "roomNativeCode": "",
+            "floorTextureCode": "F005",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -26.904483795166017,
+                    "y": 0.0,
+                    "z": 14.449790000915528
+                },
+                {
+                    "x": -5.622730255126953,
+                    "y": 0.0,
+                    "z": 14.449790000915528
+                },
+                {
+                    "x": -5.550168037414551,
+                    "y": 0.0,
+                    "z": 39.48000717163086
+                },
+                {
+                    "x": -26.90447235107422,
+                    "y": 0.0,
+                    "z": 39.600929260253909
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "72614385a816408db991192173470db0",
+                "ce2cc49b1cf849a49a43267784a65643",
+                "4257a13fdaa84bed956aeeaba5f21410",
+                "ac3d2f506d5a4e97bcdad7a4e152f140",
+                "77634c6ab18d43bebf62ef47b35afb1b",
+                "0bc29044351c4ee7bf60edffa3947331"
+            ]
+        },
+        {
+            "name": "발코니1",
+            "roomTypeKey": "발코니1",
+            "roomCode": "904",
+            "roomNativeCode": "",
+            "floorTextureCode": "F005",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 38.10158157348633,
+                    "y": 0.0,
+                    "z": 39.480018615722659
+                },
+                {
+                    "x": 37.98063659667969,
+                    "y": 0.0,
+                    "z": 23.228532791137697
+                },
+                {
+                    "x": 62.333717346191409,
+                    "y": 0.0,
+                    "z": 23.03504180908203
+                },
+                {
+                    "x": 62.333717346191409,
+                    "y": 0.0,
+                    "z": 39.48002243041992
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "43f2a7835c2e40a8b809ef258e3c86dd",
+                "3e3ffcbb19f340cfa5c64783d9ccf445",
+                "9b1cf403b9e2488b98998949f5dff781",
+                "1b30848fc4f0496bb467a1fd96b6c4ad",
+                "5588cc3f605d468fb793701cf764398f"
+            ]
+        },
+        {
+            "name": "욕실2",
+            "roomTypeKey": "욕실2",
+            "roomCode": "920",
+            "roomNativeCode": "",
+            "floorTextureCode": "F003",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 27.46068572998047,
+                    "y": 0.0,
+                    "z": 0.8585213422775269
+                },
+                {
+                    "x": 44.80043029785156,
+                    "y": 0.0,
+                    "z": 0.7859477996826172
+                },
+                {
+                    "x": 44.80045700073242,
+                    "y": 0.0,
+                    "z": 16.336149215698243
+                },
+                {
+                    "x": 27.267230987548829,
+                    "y": 0.0,
+                    "z": 16.336149215698243
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "d588cfecbb4e45129a3e8fe7f970797d",
+                "bea17b2918f04400a8e737d04b664472",
+                "d229d6ada6f04912b901cd3301844589",
+                "a469d927626443e4afdcac85ffbc3c80"
+            ]
+        },
+        {
+            "name": "드레스룸",
+            "roomTypeKey": "드레스룸",
+            "roomCode": "908",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 62.333717346191409,
+                    "y": 0.0,
+                    "z": 23.03504180908203
+                },
+                {
+                    "x": 44.631187438964847,
+                    "y": 0.0,
+                    "z": 23.03504180908203
+                },
+                {
+                    "x": 44.51026153564453,
+                    "y": 0.0,
+                    "z": 0.4957674741744995
+                },
+                {
+                    "x": 62.406272888183597,
+                    "y": 0.0,
+                    "z": 1.1003578901290894
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "a469d927626443e4afdcac85ffbc3c80",
+                "dc4e6e800f734e65b8e549b17903de75",
+                "9b1cf403b9e2488b98998949f5dff781",
+                "2a58b51da41a4336a0a4baa72bdb8aeb"
+            ]
+        },
+        {
+            "name": "침실1",
+            "roomTypeKey": "침실1",
+            "roomCode": "903",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 27.097915649414064,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": 62.333740234375,
+                    "y": 0.0,
+                    "z": -40.93109893798828
+                },
+                {
+                    "x": 62.285343170166019,
+                    "y": 0.0,
+                    "z": 1.342199683189392
+                },
+                {
+                    "x": 27.460681915283204,
+                    "y": 0.0,
+                    "z": 0.737606406211853
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "d588cfecbb4e45129a3e8fe7f970797d",
+                "9f2c4331f7094649847d2adadf941a07",
+                "6e700240bacc47409417bf7b40e730cf",
+                "5f42aa7a950f48bb86f42956432866ee"
+            ]
+        },
+        {
+            "name": "주방/식당",
+            "roomTypeKey": "주방",
+            "roomCode": "902",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": -14.546586990356446,
+                    "y": 0.0,
+                    "z": 2.5997426509857179
+                },
+                {
+                    "x": 19.1656494140625,
+                    "y": 0.0,
+                    "z": 0.7859476804733276
+                },
+                {
+                    "x": 27.412307739257814,
+                    "y": 0.0,
+                    "z": 0.7859490513801575
+                },
+                {
+                    "x": 27.412307739257814,
+                    "y": 0.0,
+                    "z": 39.48001480102539
+                },
+                {
+                    "x": -5.719499588012695,
+                    "y": 0.0,
+                    "z": 39.4074821472168
+                },
+                {
+                    "x": -6.082259178161621,
+                    "y": 0.0,
+                    "z": 14.449790954589844
+                },
+                {
+                    "x": -14.546586990356446,
+                    "y": 0.0,
+                    "z": 14.256341934204102
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "72614385a816408db991192173470db0",
+                "77634c6ab18d43bebf62ef47b35afb1b",
+                "41958b4495b04144b039d7dcd50da8dc",
+                "00043701ad53456691492c575c426ea1",
+                "bea17b2918f04400a8e737d04b664472",
+                "bf9ca3b2395d4e2d8d3af9599e124458",
+                "670ba7fb2fc14f99b5ae381e91ce5716"
+            ]
+        },
+        {
+            "name": "거실",
+            "roomTypeKey": "거실",
+            "roomCode": "900",
+            "roomNativeCode": "",
+            "floorTextureCode": "F001",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.009999999776482582,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 27.291385650634767,
+                    "y": 0.0,
+                    "z": 0.8343213796615601
+                },
+                {
+                    "x": 19.431644439697267,
+                    "y": 0.0,
+                    "z": 0.9552406072616577
+                },
+                {
+                    "x": -14.328902244567871,
+                    "y": 0.0,
+                    "z": 2.5997426509857179
+                },
+                {
+                    "x": -26.904483795166017,
+                    "y": 0.0,
+                    "z": 2.5997438430786135
+                },
+                {
+                    "x": -42.744873046875,
+                    "y": 0.0,
+                    "z": 2.2853481769561769
+                },
+                {
+                    "x": -43.083473205566409,
+                    "y": 0.0,
+                    "z": -8.887592315673829
+                },
+                {
+                    "x": -10.193507194519043,
+                    "y": 0.0,
+                    "z": -8.8875732421875
+                },
+                {
+                    "x": -10.193507194519043,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                },
+                {
+                    "x": 27.291385650634767,
+                    "y": 0.0,
+                    "z": -40.93110275268555
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "00043701ad53456691492c575c426ea1",
+                "9f2c4331f7094649847d2adadf941a07",
+                "94f6c16f32d145e4bfbb60dffb44dcc6",
+                "9f99280ef9654d3f8929118ec11a2001",
+                "f510e787fd9b44bd81a4fc643ef101a3",
+                "89e24485e19b437891bc84e0d4b4f3cb",
+                "044bf7dcb3b5444ab029927cd892f7c9",
+                "f450216acb954c2c95fbc9adacfb7b1a",
+                "3222375e4d724e34a43627dc9c831c4d"
+            ]
+        }
+    ],
+    "furniture": [
+        {
+            "catalogCode": "T001",
+            "exportCode": "T001",
+            "nativeCode": "",
+            "name": "T001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": -54.07499694824219,
+                "y": 3.6007885932922365,
+                "z": -5.453461647033691
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "욕실1",
+            "defects": [
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "105"
+                },
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "418"
+                }
+            ]
+        },
+        {
+            "catalogCode": "S001",
+            "exportCode": "S001",
+            "nativeCode": "",
+            "name": "S001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": -55.04235076904297,
+                "y": 4.0565690994262699,
+                "z": 1.559840440750122
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "욕실1",
+            "defects": [
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "080"
+                },
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "092"
+                }
+            ]
+        },
+        {
+            "catalogCode": "T001",
+            "exportCode": "T001",
+            "nativeCode": "",
+            "name": "T001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 32.140228271484378,
+                "y": 3.6007885932922365,
+                "z": 4.5828094482421879
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "욕실2",
+            "defects": [
+                {
+                    "mntnCd": "920",
+                    "locCd": "2",
+                    "mtrlCd": "105"
+                },
+                {
+                    "mntnCd": "920",
+                    "locCd": "2",
+                    "mtrlCd": "418"
+                }
+            ]
+        },
+        {
+            "catalogCode": "S001",
+            "exportCode": "S001",
+            "nativeCode": "",
+            "name": "S001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 31.414718627929689,
+                "y": 4.0565690994262699,
+                "z": 11.596109390258789
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "욕실2",
+            "defects": [
+                {
+                    "mntnCd": "920",
+                    "locCd": "2",
+                    "mtrlCd": "080"
+                },
+                {
+                    "mntnCd": "920",
+                    "locCd": "2",
+                    "mtrlCd": "092"
+                }
+            ]
+        },
+        {
+            "catalogCode": "BT001",
+            "exportCode": "BT001",
+            "nativeCode": "",
+            "name": "BT001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": -51.33012008666992,
+                "y": 2.200000524520874,
+                "z": 9.25029182434082
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 270.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 4.200000286102295,
+                "y": 4.200000286102295,
+                "z": 4.200000286102295
+            },
+            "isPlaced": true,
+            "roomName": "욕실1",
+            "defects": [
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "112"
+                },
+                {
+                    "mntnCd": "901",
+                    "locCd": "2",
+                    "mtrlCd": "092"
+                }
+            ]
+        },
+        {
+            "catalogCode": "CT002",
+            "exportCode": "CT002",
+            "nativeCode": "",
+            "name": "CT002",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 12.877864837646485,
+                "y": 11.09999942779541,
+                "z": 33.79684066772461
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 270.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 10.0,
+                "y": 22.0,
+                "z": 35.0
+            },
+            "isPlaced": true,
+            "roomName": "주방/식당",
+            "defects": [
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "092"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "010"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "034"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "070"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "100"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "119"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "127"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "133"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "134"
+                }
+            ]
+        },
+        {
+            "catalogCode": "CT001",
+            "exportCode": "CT001",
+            "nativeCode": "",
+            "name": "CT001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 21.463111877441408,
+                "y": 10.550000190734864,
+                "z": 12.031432151794434
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 9.5,
+                "y": 20.899999618530275,
+                "z": 20.899999618530275
+            },
+            "isPlaced": true,
+            "roomName": "주방/식당",
+            "defects": [
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "092"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "010"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "034"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "070"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "100"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "119"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "127"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "133"
+                },
+                {
+                    "mntnCd": "902",
+                    "locCd": "2",
+                    "mtrlCd": "134"
+                }
+            ]
+        }
+    ]
+}
