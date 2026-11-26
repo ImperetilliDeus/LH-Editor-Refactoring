@@ -13,8 +13,6 @@ public class WallData
     [SerializeField, FormerlySerializedAs("height")] private float _height;
     [SerializeField, FormerlySerializedAs("centerY")] private float _centerY;
     [SerializeField] private string textureCode = string.Empty;
-
-    [SerializeField] private List<WallOpeningData> openings = new List<WallOpeningData>();
     [NonSerialized] private int suppressNotifications;
 
     public event Action Changed;
@@ -60,8 +58,6 @@ public class WallData
         get => textureCode;
         set => SetField(ref textureCode, value ?? string.Empty);
     }
-
-    public List<WallOpeningData> Openings => openings;
 
     public WallData()
     {

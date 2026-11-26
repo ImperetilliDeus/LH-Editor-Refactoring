@@ -132,20 +132,6 @@ public static partial class RoomGraphUtility
         }
     }
 
-    private static void AddWallToAdjacency(Dictionary<int, List<Wall>> adjacency, int vertexId, Wall wall)
-    {
-        if (!adjacency.TryGetValue(vertexId, out List<Wall> list))
-        {
-            list = new List<Wall>();
-            adjacency[vertexId] = list;
-        }
-
-        if (!list.Contains(wall))
-        {
-            list.Add(wall);
-        }
-    }
-
     private static bool TryCreateFace(
         RoomPlanarGraph.HalfEdge startHalfEdge,
         bool[] visited,

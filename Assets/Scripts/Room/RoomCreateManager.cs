@@ -389,15 +389,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         }
     }
 
-    private void CancelRectangleDrag()
-    {
-        isDraggingRectangle = false;
-        CancelSelectedRoomDrag();
-        CancelPolygonDraft();
-        ClearPendingRoomSelection();
-        HidePreviewObjects();
-    }
-
     private void CancelCurrentInteraction()
     {
         isDraggingRectangle = false;
@@ -597,27 +588,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
     {
         CancelCurrentInteraction();
         ClearSelectedRoom();
-    }
-
-    public void SetRectangleCreationMode()
-    {
-        SetCreationShapeMode(RoomCreationShapeMode.RectangleDrag);
-    }
-
-    public void SetPolygonCreationMode()
-    {
-        SetCreationShapeMode(RoomCreationShapeMode.PolygonDraw);
-    }
-
-    private void SetCreationShapeMode(RoomCreationShapeMode mode)
-    {
-        if (creationShapeMode == mode)
-        {
-            return;
-        }
-
-        creationShapeMode = mode;
-        CancelCurrentInteraction();
     }
 
     private bool IsPolygonDrawMode()
