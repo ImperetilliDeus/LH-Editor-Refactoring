@@ -492,6 +492,8 @@ Stretch_ElevGlass_Upper_01~03 / Stretch_ElevGlass_Lower_01~03
 - 가로대 중심은 창 아래 끝에서 11.0(110cm) 위에 고정한다. 창 높이가 바뀌면 위 칸 유리만 늘어난다. 위·아래 칸이 최소 높이(1.0)보다 작아지면 그 범위 안으로 제한한다.
 - prefab은 기준 크기(3칸)로 만들어져 있어 모든 파트가 미리 들어 있다. 런타임에서 파트를 복제하지 않는다.
 - 새로 놓거나 종류를 S004로 바꾸면 `referenceSize`(폭 120cm, 높이 210cm, 깊이 10cm)와 바닥에서 50mm 높이로 시작한다. 크기 조정 기준은 `authoredSize`이므로 `referenceSize`를 바꿔도 레이아웃 계산은 달라지지 않는다.
+- 창틀 재질(`S004_WhiteFrame`)은 S003 창틀(`WhiteWindow_Frame`)과 같은 따뜻한 미색(0.88, 0.86, 0.78)과 smoothness 0.38을 쓴다. 중성 흰색으로 두면 뷰어에서 하늘의 푸른 ambient 빛을 받아 창틀이 푸르게 번들거려 보인다.
+- 박스 메시는 면마다 정점 4개(총 24개)와 면 법선을 따로 둔다. 정점 8개를 공유하고 `RecalculateNormals()`를 쓰면 모서리 법선이 평균되어 가는 창틀·가로대가 둥근 막대처럼 그라데이션으로 보인다.
 
 카탈로그 항목의 `useDefaultBottomOffset`/`defaultBottomOffset`(모델 단위, 벽 바닥 기준)은 이 종류만의 기본 바닥 높이다. 꺼져 있으면 `WallOpeningPlacementManager`의 문·창 공통 기본값을 쓴다.
 

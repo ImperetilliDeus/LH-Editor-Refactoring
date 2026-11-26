@@ -136,6 +136,34 @@ public class ElevationSplitWindowLayoutTests
         Assert.That(last.localPosition.x + GetSize(last).x * 0.5f, Is.EqualTo(width * 0.5f).Within(Tolerance));
     }
 
+    // Shared corner vertices smooth the normals and make thin frame bars look rounded in the viewer.
+    [Test]
+    public void Prefab_BoxMeshesShadeFlatWithOutwardNormals()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
+        Assert.That(prefab, Is.Not.Null, $"S004 prefab not found at {PrefabPath}.");
+
+        foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = filter.sharedMesh;
+            Assert.That(mesh, Is.Not.Null, filter.name);
+            Assert.That(mesh.vertexCount, Is.EqualTo(24), filter.name);
+
+            Vector3[] vertices = mesh.vertices;
+            Vector3[] normals = mesh.normals;
+            int[] triangles = mesh.triangles;
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                Vector3 a = vertices[triangles[t]];
+                Vector3 normal = normals[triangles[t]];
+                Vector3 faceNormal = Vector3.Cross(vertices[triangles[t + 1]] - a, vertices[triangles[t + 2]] - a).normalized;
+                Assert.That(Vector3.Dot(faceNormal, normal), Is.EqualTo(1f).Within(Tolerance), $"{filter.name} triangle {t / 3} winding");
+                Assert.That(Vector3.Dot(normal, a - mesh.bounds.center), Is.GreaterThan(0f), $"{filter.name} triangle {t / 3} faces inward");
+                Assert.That(Mathf.Abs(normal.x) + Mathf.Abs(normal.y) + Mathf.Abs(normal.z), Is.EqualTo(1f).Within(Tolerance), $"{filter.name} normal is not axis-aligned");
+            }
+        }
+    }
+
     private void Apply(Vector3 targetSize)
     {
         if (instance == null)

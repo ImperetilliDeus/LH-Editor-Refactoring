@@ -27,7 +27,9 @@ public static class S004ElevationSplitWindowPrefabGenerator
 
         AssetDatabase.DeleteAsset(MeshAssetPath);
 
-        Material frameMaterial = EnsureMaterial("S004_WhiteFrame", new Color(0.93f, 0.93f, 0.91f, 1f), false, 0f, 0.45f);
+        // Same warm off-white and smoothness as the S003 frame (WhiteWindow_Frame): a neutral white frame
+        // picks up the sky's blue ambient light in the viewer and reads as a tinted, glossy frame.
+        Material frameMaterial = EnsureMaterial("S004_WhiteFrame", new Color(0.88f, 0.86f, 0.78f, 1f), false, 0f, 0.38f);
         Material glassMaterial = EnsureMaterial("S004_ClearGlass", new Color(0.72f, 0.86f, 0.95f, 0.28f), true, 0f, 0.85f);
 
         GameObject root = new GameObject(Code);
@@ -137,29 +139,54 @@ public static class S004ElevationSplitWindowPrefabGenerator
         return gameObject;
     }
 
+    // Each face gets its own four vertices so the box shades flat. Eight shared corners would average
+    // the normals across faces and make thin frame bars look rounded under the viewer's lighting.
     private static Mesh CreateBoxMesh(string name, Vector3 size)
     {
         Vector3 half = size * 0.5f;
-        Vector3[] vertices =
+
+        // Per face: outward normal n and in-plane axes u, v with u x v = -n, so (0, 1, 2) / (0, 2, 3) wind clockwise from outside.
+        Vector3[,] faces =
         {
-            new Vector3(-half.x, -half.y, -half.z), new Vector3(half.x, -half.y, -half.z), new Vector3(half.x, half.y, -half.z), new Vector3(-half.x, half.y, -half.z),
-            new Vector3(-half.x, -half.y, half.z), new Vector3(half.x, -half.y, half.z), new Vector3(half.x, half.y, half.z), new Vector3(-half.x, half.y, half.z),
+            { Vector3.right, Vector3.forward, Vector3.up },
+            { Vector3.left, Vector3.up, Vector3.forward },
+            { Vector3.up, Vector3.right, Vector3.forward },
+            { Vector3.down, Vector3.forward, Vector3.right },
+            { Vector3.forward, Vector3.up, Vector3.right },
+            { Vector3.back, Vector3.right, Vector3.up },
         };
 
-        int[] triangles =
+        Vector3[] vertices = new Vector3[24];
+        Vector3[] normals = new Vector3[24];
+        int[] triangles = new int[36];
+        for (int face = 0; face < 6; face++)
         {
-            0, 2, 1, 0, 3, 2,
-            4, 5, 6, 4, 6, 7,
-            0, 1, 5, 0, 5, 4,
-            2, 3, 7, 2, 7, 6,
-            1, 2, 6, 1, 6, 5,
-            3, 0, 4, 3, 4, 7,
-        };
+            Vector3 n = faces[face, 0];
+            Vector3 u = faces[face, 1];
+            Vector3 v = faces[face, 2];
+            int first = face * 4;
+            vertices[first] = Vector3.Scale(n - u - v, half);
+            vertices[first + 1] = Vector3.Scale(n - u + v, half);
+            vertices[first + 2] = Vector3.Scale(n + u + v, half);
+            vertices[first + 3] = Vector3.Scale(n + u - v, half);
+            for (int i = 0; i < 4; i++)
+            {
+                normals[first + i] = n;
+            }
+
+            int t = face * 6;
+            triangles[t] = first;
+            triangles[t + 1] = first + 1;
+            triangles[t + 2] = first + 2;
+            triangles[t + 3] = first;
+            triangles[t + 4] = first + 2;
+            triangles[t + 5] = first + 3;
+        }
 
         Mesh mesh = new Mesh { name = name };
         mesh.vertices = vertices;
+        mesh.normals = normals;
         mesh.triangles = triangles;
-        mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         return mesh;
     }
