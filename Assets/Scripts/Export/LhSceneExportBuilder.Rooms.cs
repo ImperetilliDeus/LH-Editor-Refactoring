@@ -182,6 +182,9 @@ namespace LH.Export
             }
 
             FurnitureInstance[] furnitureInstances = Object.FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            // FindObjectsByType has no defined order; sort by hierarchy so each room lists its furniture the same
+            // way on every export (the order the furniture has in the scene and in the loaded .lhscene).
+            System.Array.Sort(furnitureInstances, CompareHierarchyOrder);
             for (int i = 0; i < furnitureInstances.Length; i++)
             {
                 FurnitureInstance instance = furnitureInstances[i];
@@ -204,6 +207,34 @@ namespace LH.Export
 
                 bucket.Add(instance);
             }
+        }
+
+        private static int CompareHierarchyOrder(Component left, Component right)
+        {
+            List<int> leftPath = BuildSiblingIndexPath(left.transform);
+            List<int> rightPath = BuildSiblingIndexPath(right.transform);
+            int count = Mathf.Min(leftPath.Count, rightPath.Count);
+            for (int i = 0; i < count; i++)
+            {
+                int comparison = leftPath[i].CompareTo(rightPath[i]);
+                if (comparison != 0)
+                {
+                    return comparison;
+                }
+            }
+
+            return leftPath.Count.CompareTo(rightPath.Count);
+        }
+
+        private static List<int> BuildSiblingIndexPath(Transform transform)
+        {
+            List<int> path = new List<int>();
+            for (Transform current = transform; current != null; current = current.parent)
+            {
+                path.Insert(0, current.GetSiblingIndex());
+            }
+
+            return path;
         }
 
         private static List<int> BuildRoomWallReferences(Room room, RoomData roomData, IEnumerable<Wall> walls, BuildContext context)
