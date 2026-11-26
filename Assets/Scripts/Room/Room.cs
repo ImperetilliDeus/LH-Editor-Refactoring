@@ -156,9 +156,14 @@ public class Room : MonoBehaviour
             return false;
         }
 
+        // Room walls (the wall set and the manual selection) and baseboard exclusions are followed separately:
+        // the room's walls are exported, so splitting a wall that is only excluded from baseboards must not add
+        // its pieces to them, and splitting a plain room wall must not exclude its pieces from baseboards.
         RoomData roomData = EnsureData();
         List<Wall> removedRoomWalls = new List<Wall>();
-        List<string> removedWallIds = new List<string>();
+        List<string> removedRoomWallIds = new List<string>();
+        List<Wall> removedExcludedWalls = new List<Wall>();
+        List<string> removedExcludedWallIds = new List<string>();
         bool updateWallSet = false;
         bool changed = false;
         if (removedWalls != null)
@@ -172,38 +177,51 @@ public class Room : MonoBehaviour
 
                 bool removedFromWallSet = WallSet.Remove(wall);
                 bool trackedByManualSelection = ContainsAnyWallId(roomData.EffectiveWallIds, wall);
-                bool trackedByBaseboardExclusion = ContainsAnyWallId(roomData.BaseboardExcludedWallIds, wall);
-                if (!removedFromWallSet && !trackedByManualSelection && !trackedByBaseboardExclusion)
+                if (removedFromWallSet || trackedByManualSelection)
                 {
-                    continue;
+                    removedRoomWalls.Add(wall);
+                    AddWallId(wall, removedRoomWallIds);
+                    updateWallSet |= removedFromWallSet;
+                    changed = true;
                 }
 
-                removedRoomWalls.Add(wall);
-                AddWallId(wall, removedWallIds);
-                updateWallSet |= removedFromWallSet;
-                changed = true;
+                if (ContainsAnyWallId(roomData.BaseboardExcludedWallIds, wall))
+                {
+                    removedExcludedWalls.Add(wall);
+                    AddWallId(wall, removedExcludedWallIds);
+                    changed = true;
+                }
             }
         }
 
-        if (removedRoomWalls.Count == 0)
+        if (removedRoomWalls.Count == 0 && removedExcludedWalls.Count == 0)
         {
             return changed;
         }
 
-        List<string> addedWallIds = new List<string>();
+        List<string> addedRoomWallIds = new List<string>();
+        List<string> addedExcludedWallIds = new List<string>();
         if (addedWalls != null)
         {
             foreach (Wall wall in addedWalls)
             {
-                if (wall == null || !MatchesAnyReplacedWall(wall, removedRoomWalls))
+                if (wall == null)
                 {
                     continue;
                 }
 
-                AddWallId(wall, addedWallIds);
-                if (updateWallSet && WallSet.Add(wall))
+                if (MatchesAnyReplacedWall(wall, removedRoomWalls))
                 {
-                    changed = true;
+                    AddWallId(wall, addedRoomWallIds);
+                    if (updateWallSet && WallSet.Add(wall))
+                    {
+                        changed = true;
+                    }
+                }
+
+                if (MatchesAnyReplacedWall(wall, removedExcludedWalls))
+                {
+                    AddWallId(wall, addedExcludedWallIds);
                 }
             }
         }
@@ -215,8 +233,15 @@ public class Room : MonoBehaviour
                 roomData.SetWallIds(EnumerateWallIds(WallSet));
             }
 
-            roomData.ReplaceManualWallIds(removedWallIds, addedWallIds);
-            roomData.ReplaceBaseboardExcludedWallIds(removedWallIds, addedWallIds);
+            if (removedRoomWalls.Count > 0)
+            {
+                roomData.ReplaceManualWallIds(removedRoomWallIds, addedRoomWallIds);
+            }
+
+            if (removedExcludedWalls.Count > 0)
+            {
+                roomData.ReplaceBaseboardExcludedWallIds(removedExcludedWallIds, addedExcludedWallIds);
+            }
         }
 
         return changed;

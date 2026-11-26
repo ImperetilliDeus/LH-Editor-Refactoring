@@ -93,6 +93,49 @@ public class RoomBaseboardSettingsTests
             Is.EqualTo(new[] { WallId(firstHalf), WallId(secondHalf) }));
     }
 
+    // Room walls are exported to the viewer, so a wall the room does not use must not join them when it is split.
+    [Test]
+    public void ReplaceWallReferences_SplittingAWallOnlyExcludedFromBaseboards_LeavesManualWallsAlone()
+    {
+        Type wallType = GetAssemblyType("Wall");
+        Component roomWall = CreateWall("RoomWall", wallType, new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 3f));
+        Component excluded = CreateWall("Excluded", wallType, Vector3.zero, new Vector3(4f, 0f, 0f));
+        Component firstHalf = CreateWall("FirstHalf", wallType, Vector3.zero, new Vector3(2f, 0f, 0f));
+        Component secondHalf = CreateWall("SecondHalf", wallType, new Vector3(2f, 0f, 0f), new Vector3(4f, 0f, 0f));
+        Component room = CreateManualRoom(wallType);
+        Invoke(room, "SetManualWallIds", new List<string> { WallId(roomWall) });
+        Invoke(room, "SetBaseboardExcludedWallIds", new List<string> { WallId(excluded) });
+
+        Invoke(room, "ReplaceWallReferences", CreateWallList(wallType, excluded), CreateWallList(wallType, firstHalf, secondHalf));
+
+        Assert.That(GetIds(room, "ManualWallIds"), Is.EqualTo(new[] { WallId(roomWall) }));
+        Assert.That(GetIds(room, "BaseboardExcludedWallIds"), Is.EqualTo(new[] { WallId(firstHalf), WallId(secondHalf) }));
+    }
+
+    [Test]
+    public void ReplaceWallReferences_SplittingBothKindsAtOnce_KeepsEachListToItsOwnPieces()
+    {
+        Type wallType = GetAssemblyType("Wall");
+        Component roomWall = CreateWall("RoomWall", wallType, new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 3f));
+        Component roomLower = CreateWall("RoomLower", wallType, new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 1.5f));
+        Component roomUpper = CreateWall("RoomUpper", wallType, new Vector3(4f, 0f, 1.5f), new Vector3(4f, 0f, 3f));
+        Component excluded = CreateWall("Excluded", wallType, Vector3.zero, new Vector3(4f, 0f, 0f));
+        Component excludedLeft = CreateWall("ExcludedLeft", wallType, Vector3.zero, new Vector3(2f, 0f, 0f));
+        Component excludedRight = CreateWall("ExcludedRight", wallType, new Vector3(2f, 0f, 0f), new Vector3(4f, 0f, 0f));
+        Component room = CreateManualRoom(wallType);
+        Invoke(room, "SetManualWallIds", new List<string> { WallId(roomWall) });
+        Invoke(room, "SetBaseboardExcludedWallIds", new List<string> { WallId(excluded) });
+
+        Invoke(
+            room,
+            "ReplaceWallReferences",
+            CreateWallList(wallType, roomWall, excluded),
+            CreateWallList(wallType, roomLower, roomUpper, excludedLeft, excludedRight));
+
+        Assert.That(GetIds(room, "ManualWallIds"), Is.EqualTo(new[] { WallId(roomLower), WallId(roomUpper) }));
+        Assert.That(GetIds(room, "BaseboardExcludedWallIds"), Is.EqualTo(new[] { WallId(excludedLeft), WallId(excludedRight) }));
+    }
+
     [Test]
     public void UpdateRoomBaseboard_ReportsChangesOnlyWhenSomethingDiffers()
     {
