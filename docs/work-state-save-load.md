@@ -7,6 +7,7 @@
 - Walls and wall editor flags
 - Door/window opening placement values, including `facingMode` (0 = Auto: front faces away from the room, 1 = Normal: front on the right of the wall's drawing direction, 2 = Flipped). Files saved before this field existed load as Auto; the schema version stays 1. When the loader merges an opening from a wall drawn the other way, Normal and Flipped are swapped.
 - Rooms, room metadata, room surfaces, and wall references
+- Room baseboard settings: `baseboardMode` (0 = Auto: follow the room type keywords in `BaseboardSettings`, 1 = ForceOn, 2 = ForceOff) and `baseboardExcludedWallIds`, the walls whose face toward the room gets no baseboard. Excluded ids are saved as logical wall ids (an opening container's id rather than its segments), are remapped like the other wall references when walls merge on load, and ids that no longer resolve to a wall are dropped. Files saved before these fields existed load as Auto with no exclusions; the schema version stays 1. Baseboard geometry itself is not saved; it is rebuilt from rooms and walls.
 - Placed furniture resolved by `FurnitureCatalog` item code, export code, or native code
 
 Drawing overlays (image/PDF) and their calibration are not saved. They are treated as reference material: loading a work state clears the current overlay, and the user re-imports and recalibrates the drawing if needed.

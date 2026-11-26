@@ -82,6 +82,10 @@ public class LhWorkRoomDto
     public List<string> wallIds = new List<string>();
     public bool manualWallSelectionEnabled;
     public List<string> manualWallIds = new List<string>();
+
+    // BaseboardMode as int; 0 (Auto) also means the file was saved before baseboards existed.
+    public int baseboardMode;
+    public List<string> baseboardExcludedWallIds = new List<string>();
 }
 
 [Serializable]

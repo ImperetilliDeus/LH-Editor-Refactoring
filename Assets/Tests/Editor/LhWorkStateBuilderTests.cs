@@ -186,6 +186,41 @@ public class LhWorkStateBuilderTests
     }
 
     [Test]
+    public void Build_SavesBaseboardModeAndCollapsesExcludedSegmentIds()
+    {
+        GameObject containerObject = CreateOpeningContainer(
+            "Wall_With_Opening",
+            wallRoot.transform,
+            new Vector3(0f, 0f, 0f),
+            new Vector3(4f, 0f, 0f),
+            0.25f,
+            3.2f,
+            1.6f,
+            100,
+            101);
+        GameObject firstSegment = CreateWallObject("Segment_A", containerObject.transform);
+        ConfigureWall(firstSegment, new Vector3(0f, 0f, 0f), new Vector3(1.5f, 0f, 0f), 0.25f, 3.2f, 1.6f, 100, 200, false, false, false, false);
+        SetWallId(firstSegment, "segment-a");
+        GameObject secondSegment = CreateWallObject("Segment_B", containerObject.transform);
+        ConfigureWall(secondSegment, new Vector3(2.5f, 0f, 0f), new Vector3(4f, 0f, 0f), 0.25f, 3.2f, 1.6f, 201, 101, false, false, false, false);
+        SetWallId(secondSegment, "segment-b");
+        object roomManager = CreateRoomManagerWithRoom(furnitureRoot.transform, new string[0], new string[0]);
+        object roomData = GetProperty<object>(((IList)GetAssemblyType("RoomManager")
+            .GetField("allRooms", BindingFlags.NonPublic | BindingFlags.Instance)
+            .GetValue(roomManager))[0], "Data");
+        roomData.GetType().GetProperty("BaseboardMode")
+            .SetValue(roomData, Enum.Parse(GetAssemblyType("BaseboardMode"), "ForceOff"));
+        roomData.GetType().GetMethod("SetBaseboardExcludedWallIds")
+            .Invoke(roomData, new object[] { new[] { "segment-b", "segment-a", "external-wall" } });
+
+        object state = BuildState(roomManager);
+
+        object room = GetFieldValue<IList>(state, "rooms")[0];
+        Assert.That(GetFieldValue<int>(room, "baseboardMode"), Is.EqualTo(2));
+        CollectionAssert.AreEqual(new[] { "segment-a" }, ToStringArray(GetFieldValue<IList>(room, "baseboardExcludedWallIds")));
+    }
+
+    [Test]
     public void Build_ResolvesFurnitureRoomByCoordinates_WhenCurrentRoomIsStale()
     {
         Component staleRoom = CreateRoom(

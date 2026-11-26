@@ -594,12 +594,22 @@ public static class LhWorkStateLoader
                 room,
                 FilterResolvableWallIds(roomDto.manualWallIds, wallsById),
                 roomDto.manualWallSelectionEnabled);
+            roomManager.UpdateRoomBaseboard(
+                room,
+                ToBaseboardMode(roomDto.baseboardMode),
+                FilterResolvableWallIds(roomDto.baseboardExcludedWallIds, wallsById));
             AddRoomAlias(roomsByName, roomDto.name, room);
             AddRoomAlias(roomsByName, room.RoomName, room);
             AddRoomAlias(roomsByName, room.name, room);
         }
 
         return roomsByName;
+    }
+
+    // Unknown values from a newer or hand-edited file fall back to following the room type.
+    private static BaseboardMode ToBaseboardMode(int storedValue)
+    {
+        return System.Enum.IsDefined(typeof(BaseboardMode), storedValue) ? (BaseboardMode)storedValue : BaseboardMode.Auto;
     }
 
     private static void RestoreFurniture(
@@ -925,6 +935,7 @@ public static class LhWorkStateLoader
 
             NormalizeWallIdList(room.wallIds, mergedWallIds);
             NormalizeWallIdList(room.manualWallIds, mergedWallIds);
+            NormalizeWallIdList(room.baseboardExcludedWallIds, mergedWallIds);
         }
     }
 

@@ -205,6 +205,10 @@ public static class LhWorkStateBuilder
                 wallIds = NormalizeWallIds(data != null ? data.WallIds : null, normalizedWallIdsBySourceId),
                 manualWallSelectionEnabled = data != null && data.ManualWallSelectionEnabled,
                 manualWallIds = NormalizeWallIds(data != null ? data.ManualWallIds : null, normalizedWallIdsBySourceId),
+                baseboardMode = data != null ? (int)data.BaseboardMode : (int)BaseboardMode.Auto,
+                baseboardExcludedWallIds = NormalizeWallIds(
+                    data != null ? data.BaseboardExcludedWallIds : null,
+                    normalizedWallIdsBySourceId),
             });
         }
 
