@@ -1,7 +1,8 @@
 {
     "name": "LH.Editor.Tests",
     "references": [
-        "LH.Common"
+        "LH.Common",
+        "LH.Core"
     ],
     "includePlatforms": [
         "Editor"
