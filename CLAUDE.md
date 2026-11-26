@@ -20,11 +20,11 @@
 |---|---|
 | `Assets/Scenes/SampleScene.unity` | 주 편집 씬 |
 | `Assets/Scripts/ModeManager.cs` | 편집 모드 상태(`EditorMode`)만 관리 |
-| `Assets/Scripts/Core` | Unity 밖에서도 빌드되는 코어 (asmdef `LH.Core`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수 |
+| `Assets/Scripts/Core` | Unity 밖에서도 빌드되는 백엔드 (asmdef `LH.Core`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수. `Wall`: `WallData`. `Room`: `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`) |
 | `Assets/Scripts/Common` | Unity 전용 공용 계층 (asmdef `LH.Common`). `Platform`: 파일 열기·저장 대화상자(`NativeFileDialog`) |
 | `Assets/Scripts/Input` | Unity Input System 입력을 편집 입력 프레임으로 변환 |
 | `Assets/Scripts/Draw/Wall` | 벽 작성·편집, 핸들, 스냅, opening(문·창) |
-| `Assets/Scripts/Room` | 방 생성, 방 그래프, 폴리곤 검증, 메타데이터 |
+| `Assets/Scripts/Room` | 방 생성·편집 화면, 매니저, 패널, 방 그래프 어댑터(`RoomGraphUtility`). 계산은 `Core/Room` |
 | `Assets/Scripts/Overlay` | 이미지·PDF 도면 오버레이 import·보정·표시 |
 | `Assets/Scripts/Import` | DWG/DXF 파싱과 벽 생성 (ACadSharp) |
 | `Assets/Scripts/Furniture` | 가구 카탈로그·배치·인스턴스 메타데이터 |
@@ -54,6 +54,7 @@
 - 같은 프로젝트를 Editor로 열어 둔 채 batchmode를 실행하면 잠금 때문에 실패한다.
 - `WorkStateGoldenTests`는 `.lhscene` 재저장과 export 출력을 `Assets/Tests/Editor/Fixtures/Golden/`의 기대 파일과 바이트 단위로 비교한다. 실패하면 실제 출력이 `Logs/GoldenActual/`에 남는다. 출력 변경이 의도된 것일 때만 기대 파일을 지우고 다시 실행해 새로 만든 뒤, Git diff를 검토하고 커밋한다. 리팩터링 중의 golden 실패는 동작이 바뀌었다는 뜻이다.
 - `Assets/Scripts/Core`의 코드는 `UnityEngine` 중 shim(`core/UnityShim`)이 제공하는 멤버만 쓴다. `Transform`, `Debug`, `MonoBehaviour` 같은 엔진 타입을 쓰면 `core` 빌드가 깨진다. shim에 멤버를 추가할 때는 Unity 공개 C# 소스와 같은 계산식으로 구현하고, 해당 코드의 테스트를 `LH.Core.Tests`에도 링크해 양쪽 결과를 맞춘다. 코어 파일을 바꾸면 위 `core` 빌드·테스트도 돌린다.
+- 기능은 프론트(`Assets/Scripts/<기능>`: MonoBehaviour·화면·입력·어댑터)와 백엔드(`Assets/Scripts/Core/<기능>`: 데이터·순수 규칙)로 나눈다. 새 계산 로직은 MonoBehaviour가 아니라 데이터를 받게 만들어 백엔드에 둔다. 자세한 규칙은 `docs/architecture.md` 9절.
 - 작업을 마치면 컴파일 결과(오류·경고 수)와 관련 EditMode 테스트 결과를 보고한다. 실행하지 못한 검증은 하지 못했다고 명시한다.
 
 ## 코딩 규칙

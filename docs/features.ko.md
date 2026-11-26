@@ -83,7 +83,7 @@
 ### 구현 내용
 
 - `WallOpeningPlacementManager` 기반 문/창 배치
-- `WallOpeningContainer`, `WallOpeningData`, `WallOpening` 기반 데이터와 오브젝트 관리
+- `WallOpeningContainer`, `WallOpening` 기반 데이터와 오브젝트 관리
 - `WallOpeningMarkerUI`, `WallOpeningMarkerDragController` 기반 marker 조작
 - `DoorOpeningUIController`, `WindowOpeningUIController` 기반 타입별 UI
 - 저장/로드와 export DTO에 opening 정보 포함

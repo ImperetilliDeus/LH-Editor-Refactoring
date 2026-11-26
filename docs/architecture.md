@@ -30,7 +30,7 @@ flowchart LR
 | 모듈 | 경로 | 책임 |
 |---|---|---|
 | 입력 | `Assets/Scripts/Input` | Unity Input System, 포인터/키보드 상태, UI hit 여부를 `EditorInputFrame`으로 변환합니다. |
-| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 코드입니다. 현재 `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차)를 담습니다. |
+| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 백엔드입니다. `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차), `Wall`(`WallData`), `Room`(`RoomData`, 방 기하·검증, 방 그래프)을 담습니다. |
 | 공용 | `Assets/Scripts/Common` | asmdef `LH.Common`. Unity 전용 `Platform`(`NativeFileDialog`: Editor 파일 패널과 Windows 빌드용 PowerShell 대화상자)을 기능 간에 공유합니다. |
 | 모드 | `ModeManager.cs` | `EditorMode` 전환, 모드 버튼 바인딩, legacy room mode 정규화를 담당합니다. |
 | 벽 편집 | `Assets/Scripts/Draw/Wall` | 벽 생성/선택/삭제, 스냅, 핸들(벽 이동의 유일한 경로), opening, Top view 렌더링을 담당합니다. 벽 선택은 `DetailEdit` 단일 선택입니다. Undo/Redo는 제거되었습니다. 핸들 이미지 뷰는 `Draw/Wall/View/VertexHandleViews`(`HandleManager` 소유), opening 마커 갱신 판단은 `Draw/Wall/View/OpeningMarkerViews`(`WallOpeningPlacementManager` 소유)가 맡습니다. |
@@ -92,7 +92,7 @@ flowchart LR
 | 데이터 | 주 소유자 | 저장 대상 | Export 대상 |
 |---|---|---|---|
 | 벽 geometry, height, thickness, vertex id | `Wall`, `WallData` | 예 | 예 |
-| 문/창 opening | `WallOpeningContainer`, `WallOpeningData` | 예 | 예 |
+| 문/창 opening | `WallOpeningContainer`, `WallOpening` | 예 | 예 |
 | 방 polygon, room code, texture code | `Room`, `RoomData` | 예 | 예 |
 | 가구 배치 transform, code, defect tuple | `FurnitureInstance` | 예 | 예 |
 | 도면 오버레이 문서/보정값 | `DrawingOverlayManager`, `DrawingOverlayRuntime` | 현재 아니오 | 아니오 |
@@ -194,17 +194,24 @@ LhSceneExporter
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면·입력·편집 상호작용은 TypeScript로 새로 만들고, 기하 계산·규칙·저장/export는 Unity에 의존하지 않는 .NET 코어 하나로 모아 데스크톱(Unity)과 웹(.NET `browser-wasm` + `[JSExport]`)이 함께 씁니다. 규칙을 두 언어로 따로 유지하지 않기 위해서입니다.
 
-코어 분리는 아래 순서로 진행하며, 단계마다 `.lhscene`과 export 출력이 바뀌지 않아야 합니다.
+코어 분리는 기능 단위로 진행합니다. 각 단계에서 그 기능의 죽은 코드·중복을 먼저 지우고, 데이터와 순수 규칙을 백엔드로 옮기고, Unity 쪽에는 화면·입력·변환 어댑터만 남깁니다. 단계마다 `.lhscene`과 export 출력이 바뀌지 않아야 합니다.
 
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | 1 | 기준 출력(golden) 테스트 | 완료 |
 | 2 | 코어 asmdef(`LH.Core`)와 Unity 밖 빌드(`core/`), Unity 호환 shim | 완료 |
-| 3 | opening·벽·방·가구 순수 데이터 모델 도입 (MonoBehaviour는 데이터를 들고 표시만 담당) | 예정 |
-| 4 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 데이터 스냅샷을 읽도록 변경 | 예정 |
-| 5 | `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
-| 6 | `ParametricOpeningModel` 규칙을 계산과 Transform 적용으로 분리 | 예정 |
+| 3 | 방 + 벽 데이터: `WallData`, `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`)를 백엔드로 | 완료 |
+| 4 | 벽·opening: opening 데이터 모델, `WallOpeningPlacementManager`·`ParametricOpeningModel`의 규칙과 Transform 적용 분리 | 예정 |
+| 5 | 가구 | 예정 |
+| 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
+
+### 프론트와 백엔드
+
+- 백엔드는 `Assets/Scripts/Core/<기능>/`입니다. 데이터 클래스와 순수 규칙·계산을 두고, 입력과 출력은 데이터(id, `Vector3`, DTO)입니다. MonoBehaviour·`Transform`·`GameObject`를 받지 않습니다.
+- 프론트는 기존 `Assets/Scripts/<기능>/`입니다. MonoBehaviour(뷰·매니저·패널·입력)와, 씬 오브젝트를 백엔드 데이터로 바꾸는 어댑터를 둡니다.
+- 백엔드가 호출자의 객체를 결과에 실어 돌려줘야 할 때는 제네릭 payload로 받습니다. 예: `RoomBoundaryGraph<TWall, TBoundary>`는 `Wall`·`VirtualBoundary`를 모른 채 같은지만 비교하고, 프론트 `RoomGraphUtility`가 `RoomBoundaryGraph<Wall, VirtualBoundary>`로 호출합니다.
+- 프론트의 공개 API와 이름은 가능하면 유지해 호출부와 기존 테스트를 바꾸지 않습니다.
 
 ### 코어 빌드와 Unity 호환 shim
 

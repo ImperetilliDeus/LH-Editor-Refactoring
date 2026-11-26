@@ -15,13 +15,22 @@
 
 `BuildLargestCycleVerticesFromBoundaryGraph`, `TryFindContainingCycle`, `BuildBoundaryCycles`, `BuildBoundaryFaces`, `FindBoundaryCyclesDepthFirst`는 이미 삭제되었다.
 
-- `RoomGraphUtility.Cycle.cs`에 남은 메서드는 모두 `BuildPlanarGraph` 경로에서 쓰인다.
+- `RoomGraphUtility.Cycle.cs`(현재 `Core/Room/RoomBoundaryGraph.Cycle.cs`)에 남은 메서드는 모두 `BuildPlanarGraph` 경로에서 쓰인다.
 - 이 파일에 따로 있던 정점 정리 함수는 2026-11 `PolygonXZ`로 통합되었다.
 
 ### 1-2. 저장소 내 미사용/외부 보관 코드 (완료)
 
 - `Unused/`와 `tools/_external/`는 저장소에서 정리되었다.
 - `Assets/ThirdParty/Paroxe/PDFRenderer/Examples/`는 ThirdParty 수정 금지 규칙(CLAUDE.md)에 따라 남긴다. 정리가 필요하면 별도로 보고한다.
+
+### 1-3. 방·벽 데이터 슬라이스의 미사용 코드 (2026-11 완료)
+
+프론트/백엔드 분리 3단계에서 호출처가 없는 코드(코드·테스트·씬과 프리팹의 UnityEvent 연결까지 확인)를 지웠다. 357줄이다.
+
+- `RoomGraphUtility.BuildVerticesFromVertexIds`, `BuildVerticesByEndpointDistance`, `BuildVertexAdjacency`, `AddWallToAdjacency`
+- `RoomCreateGeometryService`의 `BoundsContainBoundsXZ`, `AreBoundsNearlyEqual`, `BuildSplitBounds`, `BuildPolygonFromBounds`, `SegmentIntersectsBoundsXZ`와 이들만 쓰던 도우미
+- `RoomCreateManager.CancelRectangleDrag`, `SetRectangleCreationMode`, `SetPolygonCreationMode`, `SetCreationShapeMode`
+- 읽는 곳이 없던 `WallData.openings`와 빈 `WallOpeningData`
 
 ## 2. 가장 먼저 합칠 후보
 
