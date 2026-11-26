@@ -95,7 +95,7 @@ public class LhWorkStatePersistenceController : MonoBehaviour
             Directory.CreateDirectory(directory);
         }
 
-        string json = JsonUtility.ToJson(state, prettyPrint);
+        string json = LhWorkStateJson.ToJson(state, prettyPrint);
         File.WriteAllText(path, json, Encoding.UTF8);
         Debug.Log($"Work state saved: {path}", this);
     }
@@ -116,7 +116,7 @@ public class LhWorkStatePersistenceController : MonoBehaviour
         LhWorkStateDto state;
         try
         {
-            state = JsonUtility.FromJson<LhWorkStateDto>(File.ReadAllText(path, Encoding.UTF8));
+            state = LhWorkStateJson.FromJson(File.ReadAllText(path, Encoding.UTF8));
         }
         catch (Exception exception)
         {
