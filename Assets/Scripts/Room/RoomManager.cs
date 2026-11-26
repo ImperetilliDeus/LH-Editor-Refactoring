@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using WallRoomGraph = RoomPlanarGraph<Wall, VirtualBoundary>;
 
 public class RoomManager : MonoBehaviour
 {
@@ -80,7 +81,7 @@ public class RoomManager : MonoBehaviour
     private readonly List<Room> cachedAvailableRooms = new List<Room>();
     private readonly List<Room> nextRooms = new List<Room>();
     private Material fallbackRoomMaterial;
-    private RoomPlanarGraph cachedGraph;
+    private WallRoomGraph cachedGraph;
     private bool isGraphDirty = true;
     private int roomsChangedSuppressionDepth;
     private bool roomsChangedWhileSuppressed;
@@ -610,7 +611,7 @@ public class RoomManager : MonoBehaviour
 
         for (int i = 0; i < cachedGraph.Faces.Count; i++)
         {
-            RoomPlanarGraph.Face face = cachedGraph.Faces[i];
+            WallRoomGraph.Face face = cachedGraph.Faces[i];
             if (face == null || face.Vertices.Count < 3)
             {
                 continue;
@@ -692,7 +693,7 @@ public class RoomManager : MonoBehaviour
         }
     }
 
-    private Room CreateRoomFromFace(RoomPlanarGraph.Face face)
+    private Room CreateRoomFromFace(WallRoomGraph.Face face)
     {
         if (face == null || face.Vertices.Count < 3)
         {

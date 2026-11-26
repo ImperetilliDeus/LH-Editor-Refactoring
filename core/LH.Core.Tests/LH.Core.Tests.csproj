@@ -16,6 +16,7 @@
     <Compile Include="../../Assets/Tests/Editor/LinearSpanTests.cs" Link="Editor/LinearSpanTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/WallSideXZTests.cs" Link="Editor/WallSideXZTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/BaseboardLayoutXZTests.cs" Link="Editor/BaseboardLayoutXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/RoomBoundaryGraphTests.cs" Link="Editor/RoomBoundaryGraphTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

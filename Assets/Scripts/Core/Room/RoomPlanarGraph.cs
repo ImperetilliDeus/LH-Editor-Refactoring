@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class RoomPlanarGraph
+// TWall and TBoundary are opaque to the core: the caller passes its own wall and virtual boundary objects and
+// gets them back on edges and faces. They are only compared for equality.
+public sealed class RoomPlanarGraph<TWall, TBoundary>
+    where TWall : class
+    where TBoundary : class
 {
     public sealed class Node
     {
@@ -23,8 +27,8 @@ public sealed class RoomPlanarGraph
         public HalfEdge Twin { get; set; }
         public HalfEdge Next { get; set; }
         public Face Face { get; set; }
-        public Wall SourceWall { get; }
-        public VirtualBoundary SourceVirtualBoundary { get; }
+        public TWall SourceWall { get; }
+        public TBoundary SourceVirtualBoundary { get; }
         public float AngleRadians { get; }
 
         public Node Destination => Twin != null ? Twin.Origin : null;
@@ -32,8 +36,8 @@ public sealed class RoomPlanarGraph
         public HalfEdge(
             int id,
             Node origin,
-            Wall sourceWall,
-            VirtualBoundary sourceVirtualBoundary,
+            TWall sourceWall,
+            TBoundary sourceVirtualBoundary,
             float angleRadians)
         {
             Id = id;
@@ -49,8 +53,8 @@ public sealed class RoomPlanarGraph
         public int Id { get; }
         public List<HalfEdge> Boundary { get; } = new List<HalfEdge>();
         public List<Vector3> Vertices { get; } = new List<Vector3>();
-        public HashSet<Wall> Walls { get; } = new HashSet<Wall>();
-        public HashSet<VirtualBoundary> VirtualBoundaries { get; } = new HashSet<VirtualBoundary>();
+        public HashSet<TWall> Walls { get; } = new HashSet<TWall>();
+        public HashSet<TBoundary> VirtualBoundaries { get; } = new HashSet<TBoundary>();
         public float SignedArea { get; set; }
         public Vector3 Centroid { get; set; }
 
@@ -85,8 +89,8 @@ public sealed class RoomPlanarGraph
 
     public HalfEdge CreateHalfEdge(
         Node origin,
-        Wall sourceWall,
-        VirtualBoundary sourceVirtualBoundary,
+        TWall sourceWall,
+        TBoundary sourceVirtualBoundary,
         float angleRadians)
     {
         HalfEdge created = new HalfEdge(halfEdges.Count, origin, sourceWall, sourceVirtualBoundary, angleRadians);

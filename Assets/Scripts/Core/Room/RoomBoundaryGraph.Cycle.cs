@@ -1,47 +1,44 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public static partial class RoomGraphUtility
+public static partial class RoomBoundaryGraph<TWall, TBoundary>
+    where TWall : class
+    where TBoundary : class
 {
     private const float MinFaceAreaEpsilon = 0.0001f;
 
-    public static RoomPlanarGraph BuildPlanarGraph(HashSet<Wall> wallSet, IEnumerable<VirtualBoundary> virtualBoundaries)
+    public static RoomPlanarGraph<TWall, TBoundary> BuildPlanarGraph(List<Segment> segments)
     {
-        return BuildPlanarGraphFromEdges(BuildBoundaryEdges(wallSet, virtualBoundaries));
+        return BuildPlanarGraphFromEdges(SplitBoundarySegments(segments));
     }
 
-    public static RoomPlanarGraph BuildPlanarGraph(List<Vector3> outerPolygon, IEnumerable<VirtualBoundary> virtualBoundaries)
-    {
-        return BuildPlanarGraphFromEdges(BuildBoundaryEdges(outerPolygon, virtualBoundaries));
-    }
-
-    private static RoomPlanarGraph BuildPlanarGraphFromEdges(List<BoundaryEdge> edges)
+    private static RoomPlanarGraph<TWall, TBoundary> BuildPlanarGraphFromEdges(List<Segment> edges)
     {
         if (edges == null || edges.Count < 3)
         {
             return null;
         }
 
-        RoomPlanarGraph graph = new RoomPlanarGraph();
-        List<RoomPlanarGraph.HalfEdge> halfEdges = new List<RoomPlanarGraph.HalfEdge>(edges.Count * 2);
+        RoomPlanarGraph<TWall, TBoundary> graph = new RoomPlanarGraph<TWall, TBoundary>();
+        List<RoomPlanarGraph<TWall, TBoundary>.HalfEdge> halfEdges = new List<RoomPlanarGraph<TWall, TBoundary>.HalfEdge>(edges.Count * 2);
 
         for (int i = 0; i < edges.Count; i++)
         {
-            BoundaryEdge edge = edges[i];
+            Segment edge = edges[i];
             if (edge.startVertexId <= 0 || edge.endVertexId <= 0)
             {
                 return graph;
             }
 
-            RoomPlanarGraph.Node startNode = graph.GetOrCreateNode(edge.startVertexId, edge.start);
-            RoomPlanarGraph.Node endNode = graph.GetOrCreateNode(edge.endVertexId, edge.end);
+            RoomPlanarGraph<TWall, TBoundary>.Node startNode = graph.GetOrCreateNode(edge.startVertexId, edge.start);
+            RoomPlanarGraph<TWall, TBoundary>.Node endNode = graph.GetOrCreateNode(edge.endVertexId, edge.end);
 
-            RoomPlanarGraph.HalfEdge forward = graph.CreateHalfEdge(
+            RoomPlanarGraph<TWall, TBoundary>.HalfEdge forward = graph.CreateHalfEdge(
                 startNode,
                 edge.wall,
                 edge.virtualBoundary,
                 Mathf.Atan2(edge.end.z - edge.start.z, edge.end.x - edge.start.x));
-            RoomPlanarGraph.HalfEdge reverse = graph.CreateHalfEdge(
+            RoomPlanarGraph<TWall, TBoundary>.HalfEdge reverse = graph.CreateHalfEdge(
                 endNode,
                 edge.wall,
                 edge.virtualBoundary,
@@ -55,20 +52,20 @@ public static partial class RoomGraphUtility
 
         for (int i = 0; i < graph.Nodes.Count; i++)
         {
-            RoomPlanarGraph.Node node = graph.Nodes[i];
+            RoomPlanarGraph<TWall, TBoundary>.Node node = graph.Nodes[i];
             node.OutgoingEdges.Sort((left, right) => left.AngleRadians.CompareTo(right.AngleRadians));
         }
 
         for (int i = 0; i < halfEdges.Count; i++)
         {
-            RoomPlanarGraph.HalfEdge halfEdge = halfEdges[i];
-            RoomPlanarGraph.Node destination = halfEdge.Destination;
+            RoomPlanarGraph<TWall, TBoundary>.HalfEdge halfEdge = halfEdges[i];
+            RoomPlanarGraph<TWall, TBoundary>.Node destination = halfEdge.Destination;
             if (destination == null || destination.OutgoingEdges.Count == 0 || halfEdge.Twin == null)
             {
                 continue;
             }
 
-            List<RoomPlanarGraph.HalfEdge> outgoing = destination.OutgoingEdges;
+            List<RoomPlanarGraph<TWall, TBoundary>.HalfEdge> outgoing = destination.OutgoingEdges;
             int twinPosition = outgoing.IndexOf(halfEdge.Twin);
             if (twinPosition < 0)
             {
@@ -88,7 +85,7 @@ public static partial class RoomGraphUtility
         HashSet<string> faceKeys = new HashSet<string>();
         for (int i = 0; i < halfEdges.Count; i++)
         {
-            RoomPlanarGraph.HalfEdge startHalfEdge = halfEdges[i];
+            RoomPlanarGraph<TWall, TBoundary>.HalfEdge startHalfEdge = halfEdges[i];
             if (startHalfEdge == null || visited[startHalfEdge.Id] || startHalfEdge.Next == null)
             {
                 continue;
@@ -104,17 +101,17 @@ public static partial class RoomGraphUtility
         return graph;
     }
 
-    private static void RemoveExteriorFaceWhenSplitByVirtualBoundary(RoomPlanarGraph graph)
+    private static void RemoveExteriorFaceWhenSplitByVirtualBoundary(RoomPlanarGraph<TWall, TBoundary> graph)
     {
         if (graph == null || graph.Faces.Count <= 1)
         {
             return;
         }
 
-        RoomPlanarGraph.Face exteriorCandidate = null;
+        RoomPlanarGraph<TWall, TBoundary>.Face exteriorCandidate = null;
         for (int i = 0; i < graph.Faces.Count; i++)
         {
-            RoomPlanarGraph.Face face = graph.Faces[i];
+            RoomPlanarGraph<TWall, TBoundary>.Face face = graph.Faces[i];
             if (face == null || face.VirtualBoundaries.Count > 0)
             {
                 continue;
@@ -133,14 +130,14 @@ public static partial class RoomGraphUtility
     }
 
     private static bool TryCreateFace(
-        RoomPlanarGraph.HalfEdge startHalfEdge,
+        RoomPlanarGraph<TWall, TBoundary>.HalfEdge startHalfEdge,
         bool[] visited,
         HashSet<string> faceKeys,
-        RoomPlanarGraph graph)
+        RoomPlanarGraph<TWall, TBoundary> graph)
     {
         HashSet<int> seenHalfEdges = new HashSet<int>();
-        List<RoomPlanarGraph.HalfEdge> boundary = new List<RoomPlanarGraph.HalfEdge>();
-        RoomPlanarGraph.HalfEdge current = startHalfEdge;
+        List<RoomPlanarGraph<TWall, TBoundary>.HalfEdge> boundary = new List<RoomPlanarGraph<TWall, TBoundary>.HalfEdge>();
+        RoomPlanarGraph<TWall, TBoundary>.HalfEdge current = startHalfEdge;
         int safetyLimit = graph.HalfEdges.Count + 1;
 
         while (safetyLimit-- > 0)
@@ -194,14 +191,14 @@ public static partial class RoomGraphUtility
             area = -area;
         }
 
-        RoomPlanarGraph.Face face = graph.CreateFace();
+        RoomPlanarGraph<TWall, TBoundary>.Face face = graph.CreateFace();
         face.SignedArea = area;
         face.Centroid = CalculatePolygonCentroidXZ(vertices);
         face.Vertices.AddRange(vertices);
 
         for (int i = 0; i < boundary.Count; i++)
         {
-            RoomPlanarGraph.HalfEdge halfEdge = boundary[i];
+            RoomPlanarGraph<TWall, TBoundary>.HalfEdge halfEdge = boundary[i];
             visited[halfEdge.Id] = true;
             halfEdge.Face = face;
             face.Boundary.Add(halfEdge);
