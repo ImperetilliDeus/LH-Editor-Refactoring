@@ -1,23 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Floor and ceiling regions for overlapping axis-aligned rooms: where two rooms overlap, the smaller one (or,
+// at equal area, the later one) keeps the overlap and the larger one loses it. Rooms are given by their
+// boundary vertices and identified by index; rooms whose surface is untouched are left out of the result.
 public static class RoomSurfaceOverlapUtility
 {
     private const float Epsilon = 0.0001f;
 
-    public static Dictionary<Room, List<List<Vector3>>> BuildNonOverlappingAxisAlignedRegions(IReadOnlyList<Room> rooms)
+    public static Dictionary<int, List<List<Vector3>>> BuildNonOverlappingAxisAlignedRegions(IReadOnlyList<IReadOnlyList<Vector3>> roomVertices)
     {
-        Dictionary<Room, List<List<Vector3>>> results = new Dictionary<Room, List<List<Vector3>>>();
-        if (rooms == null || rooms.Count == 0)
+        Dictionary<int, List<List<Vector3>>> results = new Dictionary<int, List<List<Vector3>>>();
+        if (roomVertices == null || roomVertices.Count == 0)
         {
             return results;
         }
 
         List<RoomRect> rects = new List<RoomRect>();
-        for (int i = 0; i < rooms.Count; i++)
+        for (int i = 0; i < roomVertices.Count; i++)
         {
-            Room room = rooms[i];
-            if (room == null || !TryGetAxisAlignedRoomRect(room, i, out RoomRect rect))
+            if (!TryGetAxisAlignedRoomRect(roomVertices[i], i, out RoomRect rect))
             {
                 continue;
             }
@@ -61,21 +63,21 @@ public static class RoomSurfaceOverlapUtility
                 roomRegions.Add(BuildPolygon(remaining[j], target.Y));
             }
 
-            results[target.Room] = roomRegions;
+            results[target.Index] = roomRegions;
         }
 
         return results;
     }
 
-    private static bool TryGetAxisAlignedRoomRect(Room room, int index, out RoomRect rect)
+    private static bool TryGetAxisAlignedRoomRect(IReadOnlyList<Vector3> roomVertices, int index, out RoomRect rect)
     {
         rect = default;
-        List<Vector3> vertices = new List<Vector3>();
-        if (room == null || !room.TryGetOrderedVertices(vertices))
+        if (roomVertices == null || roomVertices.Count < 3)
         {
             return false;
         }
 
+        List<Vector3> vertices = new List<Vector3>(roomVertices);
         if (!RoomCreateGeometryService.TryGetAxisAlignedRoomBounds(vertices, 0f, 0f, out Bounds bounds))
         {
             return false;
@@ -83,7 +85,6 @@ public static class RoomSurfaceOverlapUtility
 
         rect = new RoomRect
         {
-            Room = room,
             Index = index,
             MinX = bounds.min.x,
             MaxX = bounds.max.x,
@@ -142,7 +143,6 @@ public static class RoomSurfaceOverlapUtility
 
         regions.Add(new RoomRect
         {
-            Room = source.Room,
             Index = source.Index,
             MinX = minX,
             MaxX = maxX,
@@ -171,7 +171,6 @@ public static class RoomSurfaceOverlapUtility
 
         overlap = new RoomRect
         {
-            Room = left.Room,
             Index = left.Index,
             MinX = Mathf.Max(left.MinX, right.MinX),
             MaxX = Mathf.Min(left.MaxX, right.MaxX),
@@ -204,7 +203,6 @@ public static class RoomSurfaceOverlapUtility
 
     private struct RoomRect
     {
-        public Room Room;
         public int Index;
         public float MinX;
         public float MaxX;

@@ -344,10 +344,16 @@ namespace LH.Export
             }
 
             context.roomSurfaceRegionsByRoom.Clear();
-            Dictionary<Room, List<List<Vector3>>> regionsByRoom = RoomSurfaceOverlapUtility.BuildNonOverlappingAxisAlignedRegions(rooms);
-            foreach (KeyValuePair<Room, List<List<Vector3>>> pair in regionsByRoom)
+            var roomVertices = new List<IReadOnlyList<Vector3>>(rooms.Count);
+            for (int i = 0; i < rooms.Count; i++)
             {
-                context.roomSurfaceRegionsByRoom[pair.Key] = pair.Value;
+                roomVertices.Add(rooms[i] != null ? rooms[i].Data.BoundaryVertices : null);
+            }
+
+            Dictionary<int, List<List<Vector3>>> regionsByRoom = RoomSurfaceOverlapUtility.BuildNonOverlappingAxisAlignedRegions(roomVertices);
+            foreach (KeyValuePair<int, List<List<Vector3>>> pair in regionsByRoom)
+            {
+                context.roomSurfaceRegionsByRoom[rooms[pair.Key]] = pair.Value;
             }
         }
 
