@@ -28,7 +28,7 @@ public partial class WallOpeningPlacementManager
         bool movedEnd = HasContainerSpanEndpointMoved(newEnd, baselineSnapshot.wallEnd);
         bool translated = IsContainerSpanTranslated(newStart, newEnd, baselineSnapshot, movedStart, movedEnd);
 
-        ApplyContainerSpanEndpointConstraints(container, ref newStart, ref newEnd, movedStart, movedEnd);
+        ApplyContainerSpanEndpointConstraints(container, baselineSnapshot, ref newStart, ref newEnd, movedStart, movedEnd);
 
         newLength = Vector3.Distance(newStart, newEnd);
         if (!HasValidContainerSpanLength(newLength))
@@ -200,21 +200,39 @@ public partial class WallOpeningPlacementManager
         return spanLength > MinimumWallSegmentLength;
     }
 
+    // Only one moved end is constrained, against the baseline openings and span.
     private void ApplyContainerSpanEndpointConstraints(
         WallOpeningContainer container,
+        OpeningLayoutSnapshot baselineSnapshot,
         ref Vector3 newStart,
         ref Vector3 newEnd,
         bool movedStart,
         bool movedEnd)
     {
-        if (TryConstrainContainerStartEndpointDrag(container, newStart, movedStart, movedEnd, out Vector3 constrainedStart))
+        if (movedStart == movedEnd)
         {
-            newStart = constrainedStart;
+            return;
         }
 
-        if (TryConstrainContainerEndEndpointDrag(container, newEnd, movedStart, movedEnd, out Vector3 constrainedEnd))
+        int draggedVertexId = movedStart ? container.OuterStartVertexId : container.OuterEndVertexId;
+        Vector3 desiredPoint = movedStart ? newStart : newEnd;
+        if (!TryConstrainContainerOuterSplitPointFromBaseline(
+                container,
+                baselineSnapshot,
+                draggedVertexId,
+                desiredPoint,
+                out Vector3 constrainedPoint))
         {
-            newEnd = constrainedEnd;
+            return;
+        }
+
+        if (movedStart)
+        {
+            newStart = constrainedPoint;
+        }
+        else
+        {
+            newEnd = constrainedPoint;
         }
     }
 
@@ -247,30 +265,6 @@ public partial class WallOpeningPlacementManager
         return movedStart && movedEnd && (startDelta - endDelta).sqrMagnitude <= 0.000001f;
     }
 
-    private bool TryConstrainContainerStartEndpointDrag(
-        WallOpeningContainer container,
-        Vector3 newStart,
-        bool movedStart,
-        bool movedEnd,
-        out Vector3 constrainedStart)
-    {
-        constrainedStart = newStart;
-        return movedStart && !movedEnd &&
-            TryConstrainContainerOuterSplitPointDrag(container, container.OuterStartVertexId, newStart, out constrainedStart);
-    }
-
-    private bool TryConstrainContainerEndEndpointDrag(
-        WallOpeningContainer container,
-        Vector3 newEnd,
-        bool movedStart,
-        bool movedEnd,
-        out Vector3 constrainedEnd)
-    {
-        constrainedEnd = newEnd;
-        return !movedStart && movedEnd &&
-            TryConstrainContainerOuterSplitPointDrag(container, container.OuterEndVertexId, newEnd, out constrainedEnd);
-    }
-
     internal bool TryConstrainContainerOuterSplitPointDrag(
         WallOpeningContainer container,
         int draggedVertexId,
@@ -278,16 +272,35 @@ public partial class WallOpeningPlacementManager
         out Vector3 constrainedPoint)
     {
         constrainedPoint = desiredPoint;
-        if (container == null)
+        return container != null &&
+            TryConstrainContainerOuterSplitPointFromBaseline(
+                container,
+                CaptureLayoutSnapshot(container),
+                draggedVertexId,
+                desiredPoint,
+                out constrainedPoint);
+    }
+
+    // Judges the dragged outer end against the span and openings of the baseline, not the live container that
+    // earlier frames of the same drag have already moved.
+    internal bool TryConstrainContainerOuterSplitPointFromBaseline(
+        WallOpeningContainer container,
+        OpeningLayoutSnapshot baselineSnapshot,
+        int draggedVertexId,
+        Vector3 desiredPoint,
+        out Vector3 constrainedPoint)
+    {
+        constrainedPoint = desiredPoint;
+        if (container == null || !baselineSnapshot.hasContainer)
         {
             return false;
         }
 
-        CollectOpenings(container, cachedOpenings);
-        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
+        OpeningContainerData baselineData = container.Data;
+        baselineData.SetWallSpan(baselineSnapshot.wallStart, baselineSnapshot.wallEnd);
         return OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
-            container.Data,
-            cachedOpeningData,
+            baselineData,
+            baselineSnapshot.openings ?? System.Array.Empty<OpeningData>(),
             draggedVertexId,
             desiredPoint,
             MinimumWallSegmentLength,

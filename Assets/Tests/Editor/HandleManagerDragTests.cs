@@ -335,6 +335,35 @@ public class HandleManagerDragTests
     }
 
     [Test]
+    public void ContainerOuterEnd_ShrinkThenDragBack_ReturnsThePushedOpening()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, false, false, 5f, 2f);
+
+        BeginDrag(12);
+        DragTo(new Vector3(3f, 0f, 0f));
+        DragTo(new Vector3(10f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 10f, 0f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(5f).Within(Tolerance));
+    }
+
+    [Test]
+    public void ContainerOuterEnd_HoldingTheShrinkPointer_DoesNotKeepShrinking()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, false, false, 5f, 2f);
+
+        BeginDrag(12);
+        DragTo(new Vector3(3f, 0f, 0f));
+        DragTo(new Vector3(3f, 0f, 0f));
+        DragTo(new Vector3(3f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 6.01f, 0f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(4.01f).Within(Tolerance));
+    }
+
+    [Test]
     public void ContainerOuterEnd_TwoOpeningsCreatedRightToLeft_KeepTheirOwnPositions()
     {
         CreateOpeningManager();
@@ -430,6 +459,22 @@ public class HandleManagerDragTests
     }
 
     [Test]
+    public void SplitPointNextToContainer_SamePointTwice_IsPushedTheSameWay()
+    {
+        CreateOpeningManager();
+        Component plain = CreateWall(new Vector3(-4f, 0f, 0f), new Vector3(0f, 0f, 0f), 21, 11, false, true);
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, true, false, 5f, 2f);
+
+        BeginDrag(11);
+        DragTo(new Vector3(4.5f, 0f, 0f));
+        DragTo(new Vector3(4.5f, 0f, 0f));
+
+        AssertXZ(EndOf(plain), 3.99f, 0f);
+        AssertXZ(Read<Vector3>(container, "WallStart"), 3.99f, 0f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(2f).Within(Tolerance));
+    }
+
+    [Test]
     public void SplitPointNextToContainer_DragPastOpeningAndRelease_RepartitionsOpeningOntoThePlainWallSide()
     {
         CreateOpeningManager();
@@ -506,14 +551,15 @@ public class HandleManagerDragTests
         Assert.That(GetGroup(12), Is.SameAs(startGroup));
         AssertXZ(GroupPoint(GetGroup(12)), 1.5f, 0f);
 
-        DragTo(new Vector3(6f, 0f, 0f));
+        // 7 is clear of the opening the drag started with (4..6), so the point is not pushed.
+        DragTo(new Vector3(7f, 0f, 0f));
 
-        AssertXZ(Read<Vector3>(first, "WallEnd"), 6f, 0f);
-        AssertXZ(Read<Vector3>(second, "WallStart"), 6f, 0f);
+        AssertXZ(Read<Vector3>(first, "WallEnd"), 7f, 0f);
+        AssertXZ(Read<Vector3>(second, "WallStart"), 7f, 0f);
         Assert.That(GetField(handleManager, "draggingGroup"), Is.SameAs(GetGroup(12)));
-        AssertXZ(GroupPoint(GetGroup(12)), 6f, 0f);
-        Assert.That(OpeningCenter(first), Is.EqualTo(4f).Within(Tolerance));
-        Assert.That(OpeningCenter(second), Is.EqualTo(9f).Within(Tolerance));
+        AssertXZ(GroupPoint(GetGroup(12)), 7f, 0f);
+        Assert.That(OpeningCenter(first), Is.EqualTo(5f).Within(Tolerance));
+        Assert.That(OpeningCenter(second), Is.EqualTo(8f).Within(Tolerance));
     }
 
     [Test]
@@ -523,27 +569,27 @@ public class HandleManagerDragTests
 
         BeginDrag(12);
         DragTo(new Vector3(1.5f, 0f, 0f));
-        DragTo(new Vector3(6f, 0f, 0f));
+        DragTo(new Vector3(7f, 0f, 0f));
         EndDrag();
 
         Assert.That(Read<bool>(handleManager, "IsDraggingHandle"), Is.False);
         AssertXZ(Read<Vector3>(first, "WallStart"), 0f, 0f);
-        AssertXZ(Read<Vector3>(first, "WallEnd"), 6f, 0f);
-        AssertXZ(Read<Vector3>(second, "WallStart"), 6f, 0f);
+        AssertXZ(Read<Vector3>(first, "WallEnd"), 7f, 0f);
+        AssertXZ(Read<Vector3>(second, "WallStart"), 7f, 0f);
         AssertXZ(Read<Vector3>(second, "WallEnd"), 20f, 0f);
         Assert.That(Read<int>(first, "OuterEndVertexId"), Is.EqualTo(12));
         Assert.That(Read<int>(second, "OuterStartVertexId"), Is.EqualTo(12));
         Assert.That(Read<bool>(first, "OuterEndSplitPoint"), Is.True);
         Assert.That(Read<bool>(second, "OuterStartSplitPoint"), Is.True);
-        Assert.That(OpeningCenter(first), Is.EqualTo(4f).Within(Tolerance));
-        Assert.That(OpeningCenter(second), Is.EqualTo(9f).Within(Tolerance));
+        Assert.That(OpeningCenter(first), Is.EqualTo(5f).Within(Tolerance));
+        Assert.That(OpeningCenter(second), Is.EqualTo(8f).Within(Tolerance));
         Assert.That(WallsOf(first), Has.Length.EqualTo(3));
         Assert.That(WallsOf(second), Has.Length.EqualTo(3));
         Assert.That(ActiveContainers(), Has.Length.EqualTo(2));
 
         Assert.That(GroupCount(), Is.EqualTo(3));
         Assert.That(GroupEndpointCount(GetGroup(12)), Is.EqualTo(2));
-        AssertXZ(GroupPoint(GetGroup(12)), 6f, 0f);
+        AssertXZ(GroupPoint(GetGroup(12)), 7f, 0f);
     }
 
     // ---- Fixture helpers ----

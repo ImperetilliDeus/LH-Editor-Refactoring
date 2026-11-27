@@ -47,10 +47,7 @@ public partial class HandleManager
             return false;
         }
 
-        OpeningLayoutSnapshot containerSnapshot =
-            wallOpeningPlacementManager != null
-                ? wallOpeningPlacementManager.CaptureLayoutSnapshot(container)
-                : default;
+        OpeningLayoutSnapshot containerSnapshot = GetDragStartLayoutSnapshot(container);
         if (wallOpeningPlacementManager == null || !containerSnapshot.hasContainer)
         {
             return false;
@@ -68,29 +65,23 @@ public partial class HandleManager
             return true;
         }
 
-        if (!HandleContainerLookupUtility.TryGetOuterWalls(container, out Wall startWall, out Wall endWall))
-        {
-            return false;
-        }
-
         if (!OpeningContainerEndpointDrag.TryGetSpan(
-                startWall.Data.startPoint,
-                endWall.Data.endPoint,
+                containerSnapshot.wallStart,
+                containerSnapshot.wallEnd,
                 dragPlaneHeight,
                 minimumWallLength,
                 out Vector3 oldStart,
                 out Vector3 oldEnd,
-                out Vector3 oldDirection))
+                out _))
         {
             return false;
         }
 
         float minimumContainerLength = GetMinimumContainerLengthForEndpointDrag(
-            container,
+            containerSnapshot,
             isDraggingStart,
             oldStart,
-            oldEnd,
-            oldDirection);
+            oldEnd);
         if (!OpeningContainerEndpointDrag.TryResolveDraggedSpan(
                 oldStart,
                 oldEnd,
@@ -151,7 +142,7 @@ public partial class HandleManager
                 continue;
             }
 
-            OpeningLayoutSnapshot snapshot = wallOpeningPlacementManager.CaptureLayoutSnapshot(affectedContainer);
+            OpeningLayoutSnapshot snapshot = GetDragStartLayoutSnapshot(affectedContainer);
             if (!snapshot.hasContainer)
             {
                 continue;
@@ -224,56 +215,31 @@ public partial class HandleManager
         return true;
     }
 
+    // The drag-start openings decide the limit, so holding the pointer still does not keep shrinking the wall.
     private float GetMinimumContainerLengthForEndpointDrag(
-        WallOpeningContainer container,
+        OpeningLayoutSnapshot baseline,
         bool isDraggingStart,
         Vector3 oldStart,
-        Vector3 oldEnd,
-        Vector3 oldDirection)
+        Vector3 oldEnd)
     {
-        if (container == null)
+        return OpeningContainerEndpointDrag.MinimumLengthForOpenings(
+            baseline.openings,
+            Vector3.Distance(oldStart, oldEnd),
+            isDraggingStart,
+            minimumWallLength);
+    }
+
+    // The container as the drag found it, so every frame is measured from the same state. Captured now when the
+    // drag did not record it.
+    private OpeningLayoutSnapshot GetDragStartLayoutSnapshot(WallOpeningContainer container)
+    {
+        if (container == null || wallOpeningPlacementManager == null)
         {
-            return minimumWallLength;
+            return default;
         }
 
-        float requiredLength = minimumWallLength;
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        for (int i = 0; i < walls.Length; i++)
-        {
-            Wall wall = walls[i];
-            if (wall == null)
-            {
-                continue;
-            }
-
-            requiredLength = Mathf.Max(
-                requiredLength,
-                OpeningContainerEndpointDrag.MinimumLengthForPoint(
-                    wall.Data.startPoint,
-                    wall.StartVertexId,
-                    isDraggingStart,
-                    container.OuterStartVertexId,
-                    container.OuterEndVertexId,
-                    oldStart,
-                    oldEnd,
-                    oldDirection,
-                    minimumWallLength,
-                    dragPlaneHeight));
-            requiredLength = Mathf.Max(
-                requiredLength,
-                OpeningContainerEndpointDrag.MinimumLengthForPoint(
-                    wall.Data.endPoint,
-                    wall.EndVertexId,
-                    isDraggingStart,
-                    container.OuterStartVertexId,
-                    container.OuterEndVertexId,
-                    oldStart,
-                    oldEnd,
-                    oldDirection,
-                    minimumWallLength,
-                    dragPlaneHeight));
-        }
-
-        return requiredLength;
+        return dragStartOpeningLayoutSnapshots.TryGetValue(container, out OpeningLayoutSnapshot snapshot)
+            ? snapshot
+            : wallOpeningPlacementManager.CaptureLayoutSnapshot(container);
     }
 }

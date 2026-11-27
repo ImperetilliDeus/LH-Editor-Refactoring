@@ -681,14 +681,16 @@ public partial class HandleManager
                     continue;
                 }
 
-                if (!OpeningContainerEndpointDrag.TryGetSpan(
-                        element.container.WallStart,
-                        element.container.WallEnd,
+                OpeningLayoutSnapshot baseline = GetDragStartLayoutSnapshot(element.container);
+                if (!baseline.hasContainer ||
+                    !OpeningContainerEndpointDrag.TryGetSpan(
+                        baseline.wallStart,
+                        baseline.wallEnd,
                         dragPlaneHeight,
                         minimumWallLength,
                         out Vector3 oldStart,
                         out Vector3 oldEnd,
-                        out Vector3 oldDirection))
+                        out _))
                 {
                     return false;
                 }
@@ -700,11 +702,11 @@ public partial class HandleManager
                     isDraggingStart ? startPoint : endPoint);
                 float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
                     element.container,
+                    baseline,
                     draggedVertexId,
                     isDraggingStart,
                     oldStart,
-                    oldEnd,
-                    oldDirection);
+                    oldEnd);
                 if (newLength < minimumContainerLength)
                 {
                     return false;
@@ -743,8 +745,11 @@ public partial class HandleManager
                 continue;
             }
 
-            if (!wallOpeningPlacementManager.TryConstrainContainerOuterSplitPointDrag(
+            OpeningLayoutSnapshot baseline = GetDragStartLayoutSnapshot(element.container);
+            if (!baseline.hasContainer ||
+                !wallOpeningPlacementManager.TryConstrainContainerOuterSplitPointFromBaseline(
                     element.container,
+                    baseline,
                     draggedVertexId,
                     constrainedPoint,
                     out Vector3 nextPoint))
@@ -762,24 +767,24 @@ public partial class HandleManager
             }
 
             if (!OpeningContainerEndpointDrag.TryGetSpan(
-                    element.container.WallStart,
-                    element.container.WallEnd,
+                    baseline.wallStart,
+                    baseline.wallEnd,
                     dragPlaneHeight,
                     minimumWallLength,
                     out Vector3 oldStart,
                     out Vector3 oldEnd,
-                    out Vector3 oldDirection))
+                    out _))
             {
                 continue;
             }
 
             float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
                 element.container,
+                baseline,
                 draggedVertexId,
                 isDraggingStart,
                 oldStart,
-                oldEnd,
-                oldDirection);
+                oldEnd);
             if (OpeningContainerEndpointDrag.TryResolveDraggedSpan(
                     oldStart,
                     oldEnd,
@@ -801,15 +806,15 @@ public partial class HandleManager
 
     private float ResolveMinimumContainerLengthForSplitPointDrag(
         WallOpeningContainer container,
+        OpeningLayoutSnapshot baseline,
         int draggedVertexId,
         bool isDraggingStart,
         Vector3 oldStart,
-        Vector3 oldEnd,
-        Vector3 oldDirection)
+        Vector3 oldEnd)
     {
         return OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId)
             ? minimumWallLength
-            : GetMinimumContainerLengthForEndpointDrag(container, isDraggingStart, oldStart, oldEnd, oldDirection);
+            : GetMinimumContainerLengthForEndpointDrag(baseline, isDraggingStart, oldStart, oldEnd);
     }
 
     private bool TryCreateLinearChainElement(Wall sourceWall, int vertexId, out LinearChainElement element)
@@ -1075,11 +1080,7 @@ public partial class HandleManager
                 return false;
             }
 
-            OpeningLayoutSnapshot snapshot = dragStartOpeningLayoutSnapshots.TryGetValue(
-                element.container,
-                out OpeningLayoutSnapshot dragStartSnapshot)
-                ? dragStartSnapshot
-                : wallOpeningPlacementManager.CaptureLayoutSnapshot(element.container);
+            OpeningLayoutSnapshot snapshot = GetDragStartLayoutSnapshot(element.container);
             if (!snapshot.hasContainer)
             {
                 return false;

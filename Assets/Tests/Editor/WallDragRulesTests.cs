@@ -475,33 +475,40 @@ public class WallDragRulesTests
     }
 
     [Test]
-    public void MinimumLengthForPoint_DraggedOuterEndOnlyNeedsMinimumWallLength()
+    public void MinimumLengthForOpenings_WithoutOpeningsOnlyNeedsMinimumWallLength()
     {
-        float draggingStart = OpeningContainerEndpointDrag.MinimumLengthForPoint(
-            new Vector3(0f, 0f, 0f), 11, true, 11, 12, Vector3.zero, new Vector3(10f, 0f, 0f), Vector3.right, MinimumWall, 0f);
-        float draggingEnd = OpeningContainerEndpointDrag.MinimumLengthForPoint(
-            new Vector3(10f, 0f, 0f), 12, false, 11, 12, Vector3.zero, new Vector3(10f, 0f, 0f), Vector3.right, MinimumWall, 0f);
-
-        Assert.That(draggingStart, Is.EqualTo(MinimumWall).Within(Tolerance));
-        Assert.That(draggingEnd, Is.EqualTo(MinimumWall).Within(Tolerance));
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthForOpenings(new OpeningData[0], 10f, true, MinimumWall),
+            Is.EqualTo(MinimumWall).Within(Tolerance));
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthForOpenings(null, 10f, false, MinimumWall),
+            Is.EqualTo(MinimumWall).Within(Tolerance));
     }
 
     [Test]
-    public void MinimumLengthForPoint_InnerVertexKeepsMinimumWallLengthFromDraggedStart()
+    public void MinimumLengthForOpenings_DraggedEndStopsPastTheLastOpening()
     {
-        float length = OpeningContainerEndpointDrag.MinimumLengthForPoint(
-            new Vector3(4f, 9f, 0f), 50, true, 11, 12, Vector3.zero, new Vector3(10f, 0f, 0f), Vector3.right, MinimumWall, 0f);
+        var openings = new[] { MakeOpening(2f, 1f), MakeOpening(5f, 2f) };
+
+        float length = OpeningContainerEndpointDrag.MinimumLengthForOpenings(openings, 10f, false, MinimumWall);
 
         Assert.That(length, Is.EqualTo(6.1f).Within(Tolerance));
     }
 
     [Test]
-    public void MinimumLengthForPoint_InnerVertexKeepsMinimumWallLengthFromDraggedEnd()
+    public void MinimumLengthForOpenings_DraggedStartStopsBeforeTheFirstOpening()
     {
-        float length = OpeningContainerEndpointDrag.MinimumLengthForPoint(
-            new Vector3(4f, 9f, 0f), 50, false, 11, 12, Vector3.zero, new Vector3(10f, 0f, 0f), Vector3.right, MinimumWall, 0f);
+        var openings = new[] { MakeOpening(5f, 2f), MakeOpening(2f, 1f) };
 
-        Assert.That(length, Is.EqualTo(4.1f).Within(Tolerance));
+        // The opening at 2 starts at 1.5, which is 8.5 from the fixed end at 10.
+        float length = OpeningContainerEndpointDrag.MinimumLengthForOpenings(openings, 10f, true, MinimumWall);
+
+        Assert.That(length, Is.EqualTo(8.6f).Within(Tolerance));
+    }
+
+    private static OpeningData MakeOpening(float centerDistance, float width)
+    {
+        return new OpeningData { centerDistance = centerDistance, width = width };
     }
 
     [Test]

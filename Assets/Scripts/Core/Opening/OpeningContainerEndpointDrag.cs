@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // Pure rules for dragging an outer vertex of an opening container: the span before and after the drag, how short
@@ -71,40 +72,30 @@ public static class OpeningContainerEndpointDrag
         return true;
     }
 
-    // Length the container needs so that the given inner vertex stays minimumWallLength away from the dragged end.
-    // The outer vertex on the dragged side only needs minimumWallLength.
-    public static float MinimumLengthForPoint(
-        Vector3 point,
-        int vertexId,
+    // Length the container needs, measured from its fixed end, so that every opening keeps minimumWallLength
+    // before the dragged end. Opening centers are distances along the container of length spanLength.
+    public static float MinimumLengthForOpenings(
+        IReadOnlyList<OpeningData> openings,
+        float spanLength,
         bool isDraggingStart,
-        int outerStartVertexId,
-        int outerEndVertexId,
-        Vector3 oldStart,
-        Vector3 oldEnd,
-        Vector3 oldDirection,
-        float minimumWallLength,
-        float planeHeight)
+        float minimumWallLength)
     {
-        point.y = planeHeight;
-
-        if (isDraggingStart)
+        float requiredLength = minimumWallLength;
+        if (openings == null)
         {
-            if (vertexId == outerStartVertexId)
-            {
-                return minimumWallLength;
-            }
-
-            float distanceFromEnd = Vector3.Dot(oldEnd - point, oldDirection);
-            return distanceFromEnd + minimumWallLength;
+            return requiredLength;
         }
 
-        if (vertexId == outerEndVertexId)
+        for (int i = 0; i < openings.Count; i++)
         {
-            return minimumWallLength;
+            float halfWidth = openings[i].width * 0.5f;
+            float farEdge = isDraggingStart
+                ? spanLength - (openings[i].centerDistance - halfWidth)
+                : openings[i].centerDistance + halfWidth;
+            requiredLength = Mathf.Max(requiredLength, farEdge + minimumWallLength);
         }
 
-        float distanceFromStart = Vector3.Dot(point - oldStart, oldDirection);
-        return distanceFromStart + minimumWallLength;
+        return requiredLength;
     }
 
     // True when the other outer end is a split point, so the drag continues along the straight split line.
