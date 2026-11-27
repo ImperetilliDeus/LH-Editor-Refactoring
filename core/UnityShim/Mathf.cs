@@ -125,5 +125,7 @@ namespace UnityEngine
 
         // Math.Round rounds halves to even, exactly like Unity's implementation.
         public static int RoundToInt(float f) => (int)Math.Round(f);
+
+        public static float Round(float f) => (float)Math.Round(f);
     }
 }

@@ -104,23 +104,12 @@ internal static class LhWorkStateRoomUtility
             return false;
         }
 
-        bool inside = false;
-        float x = point.x;
-        float z = point.z;
-        for (int i = 0, j = vertices.Count - 1; i < vertices.Count; j = i++)
+        List<Vector3> polygon = new List<Vector3>(vertices.Count);
+        for (int i = 0; i < vertices.Count; i++)
         {
-            Vector3 pi = vertices[i].ToVector3();
-            Vector3 pj = vertices[j].ToVector3();
-            float deltaZ = pj.z - pi.z;
-            bool intersects = Mathf.Abs(deltaZ) > GeometryTolerance.PolygonEdgeDeltaEpsilon &&
-                              ((pi.z > z) != (pj.z > z)) &&
-                              (x < (pj.x - pi.x) * (z - pi.z) / deltaZ + pi.x);
-            if (intersects)
-            {
-                inside = !inside;
-            }
+            polygon.Add(vertices[i].ToVector3());
         }
 
-        return inside;
+        return PolygonXZ.ContainsPoint(point, polygon);
     }
 }

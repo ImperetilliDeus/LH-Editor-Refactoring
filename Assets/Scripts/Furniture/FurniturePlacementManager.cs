@@ -209,34 +209,26 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        if (inputFrame.RotateNegativePressedThisFrame)
+        if (FurniturePlacementMath.ShouldRepeatRotation(
+                inputFrame.RotateNegativePressedThisFrame,
+                inputFrame.RotateNegativePressed,
+                Time.unscaledTime,
+                rotationRepeatDelay,
+                rotationRepeatInterval,
+                ref nextQRotationTime))
         {
             RotateByStep(-rotationStepDegrees);
-            nextQRotationTime = Time.unscaledTime + rotationRepeatDelay;
-        }
-        else if (inputFrame.RotateNegativePressed && Time.unscaledTime >= nextQRotationTime)
-        {
-            RotateByStep(-rotationStepDegrees);
-            nextQRotationTime = Time.unscaledTime + rotationRepeatInterval;
-        }
-        else if (!inputFrame.RotateNegativePressed)
-        {
-            nextQRotationTime = 0f;
         }
 
-        if (inputFrame.RotatePositivePressedThisFrame)
+        if (FurniturePlacementMath.ShouldRepeatRotation(
+                inputFrame.RotatePositivePressedThisFrame,
+                inputFrame.RotatePositivePressed,
+                Time.unscaledTime,
+                rotationRepeatDelay,
+                rotationRepeatInterval,
+                ref nextERotationTime))
         {
             RotateByStep(rotationStepDegrees);
-            nextERotationTime = Time.unscaledTime + rotationRepeatDelay;
-        }
-        else if (inputFrame.RotatePositivePressed && Time.unscaledTime >= nextERotationTime)
-        {
-            RotateByStep(rotationStepDegrees);
-            nextERotationTime = Time.unscaledTime + rotationRepeatInterval;
-        }
-        else if (!inputFrame.RotatePositivePressed)
-        {
-            nextERotationTime = 0f;
         }
     }
 
@@ -413,13 +405,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         Vector3 offset = activeInstance.PlacementOffset;
         Vector3 targetPosition = preservePosition ? activeInstance.transform.position : worldPosition + offset;
-        if (snapToGrid && gridSize > 0f)
-        {
-            targetPosition.x = Mathf.Round(targetPosition.x / gridSize) * gridSize;
-            targetPosition.z = Mathf.Round(targetPosition.z / gridSize) * gridSize;
-        }
-
-        activeInstance.transform.position = targetPosition;
+        activeInstance.transform.position = FurniturePlacementMath.SnapToGrid(targetPosition, snapToGrid, gridSize);
         ApplyRotation();
         AlignInstanceToSurface(worldPosition.y + placementYOffset + offset.y);
         UpdatePlacementValidity();
@@ -432,9 +418,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        Vector3 euler = activeInstance.DefaultEulerAngles;
-        euler.y = currentYaw;
-        activeInstance.transform.rotation = Quaternion.Euler(euler);
+        activeInstance.transform.rotation = Quaternion.Euler(FurniturePlacementMath.PlacementEuler(activeInstance.DefaultEulerAngles, currentYaw));
         UpdatePlacementValidity();
     }
 
@@ -466,10 +450,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private bool CheckOverlaps(FurnitureInstance instance, Bounds bounds, out Collider blockingCollider)
     {
         blockingCollider = null;
-        Vector3 halfExtents = bounds.extents;
-        halfExtents.x = Mathf.Max(0.01f, halfExtents.x - overlapPadding);
-        halfExtents.y = Mathf.Max(0.01f, halfExtents.y - overlapPadding);
-        halfExtents.z = Mathf.Max(0.01f, halfExtents.z - overlapPadding);
+        Vector3 halfExtents = FurniturePlacementMath.OverlapHalfExtents(bounds.extents, overlapPadding);
 
         int queryMask = Physics.DefaultRaycastLayers & ~placementSurfaceMask.value;
         if (LayerUtility.TryGetLayer(LayerUtility.CeilLayerName, out int ceilLayer))
@@ -640,9 +621,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                     continue;
                 }
 
-                if (!found ||
-                    currentHit.point.y < bestHit.point.y ||
-                    (Mathf.Approximately(currentHit.point.y, bestHit.point.y) && currentHit.distance < bestHit.distance))
+                if (FurniturePlacementMath.IsBetterFloorHit(found, currentHit.point.y, currentHit.distance, bestHit.point.y, bestHit.distance))
                 {
                     bestHit = currentHit;
                     room = hitRoom;
@@ -764,19 +743,8 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return false;
         }
 
-        IReadOnlyList<Vector3> vertices = room.BoundaryVertices;
-        if (vertices == null || vertices.Count < 3)
-        {
-            return false;
-        }
-
         Vector3 placementOffset = room.Data != null ? room.Data.PlacementOffset : Vector3.zero;
-        for (int i = 0; i < vertices.Count; i++)
-        {
-            results.Add(vertices[i] + placementOffset);
-        }
-
-        return results.Count >= 3;
+        return FurnitureRoomMembership.TryBuildFootprint(room.BoundaryVertices, placementOffset, results);
     }
 
     private void RefreshRoomFloorPlacementSurfaces()
@@ -856,7 +824,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         Bounds bounds = activeInstance.CalculateWorldBounds();
         Vector3 position = activeInstance.transform.position;
-        position.y += surfaceY - bounds.min.y;
+        position.y = FurniturePlacementMath.RestOnSurfaceY(position.y, bounds.min.y, surfaceY);
         activeInstance.transform.position = position;
     }
 

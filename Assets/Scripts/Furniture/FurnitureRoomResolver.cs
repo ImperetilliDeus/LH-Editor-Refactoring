@@ -45,6 +45,6 @@ public static class FurnitureRoomResolver
             return false;
         }
 
-        return PolygonXZ.ContainsBoundsFootprint(bounds, vertices) || PolygonXZ.ContainsPoint(worldPosition, vertices);
+        return FurnitureRoomMembership.ContainsFurniture(vertices, bounds, worldPosition);
     }
 }
