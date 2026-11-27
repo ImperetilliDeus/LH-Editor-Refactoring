@@ -73,9 +73,19 @@ public class OpeningTypeCatalogItem
     public bool Selectable => selectable;
     public bool UseDefaultBottomOffset => useDefaultBottomOffset;
 
+    public OpeningSizeDefinition SizeDefinition => new OpeningSizeDefinition
+    {
+        referenceSize = referenceSize,
+        useParametricModel = useParametricModel,
+        parametricProfileKey = parametricProfileKey,
+        useDefaultBottomOffset = useDefaultBottomOffset,
+        defaultBottomOffset = defaultBottomOffset,
+        sizeLimits = SizeLimits,
+    };
+
     public float ResolveBottomOffset(float fallbackOffset)
     {
-        return useDefaultBottomOffset ? Mathf.Max(0f, defaultBottomOffset) : fallbackOffset;
+        return SizeDefinition.ResolveBottomOffset(fallbackOffset);
     }
 
     public float ClampWidth(float value)

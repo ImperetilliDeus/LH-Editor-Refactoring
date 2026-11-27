@@ -112,71 +112,28 @@ public partial class WallOpeningPlacementManager
             return false;
         }
 
-        openingWidth = MillimetersToUnits(type == OpeningPlacementType.Door ? defaultDoorWidthMillimeters : defaultWindowWidthMillimeters);
-        openingHeight = MillimetersToUnits(type == OpeningPlacementType.Door ? defaultDoorHeightMillimeters : defaultWindowHeightMillimeters);
-        float defaultDepthMillimeters = type == OpeningPlacementType.Door
-            ? defaultDoorDepthMillimeters
-            : defaultWindowDepthMillimeters;
-        float defaultBottomOffsetMillimeters = type == OpeningPlacementType.Door
-            ? defaultDoorBottomOffsetMillimeters
-            : defaultWindowBottomOffsetMillimeters;
-
-        openingDepth = Mathf.Min(MillimetersToUnits(defaultDepthMillimeters), container.WallThickness);
-        float bottomOffset = MillimetersToUnits(defaultBottomOffsetMillimeters);
-        openingBottomY = container.WallBottomY + bottomOffset;
-
-        string typeKey = type == OpeningPlacementType.Door ? GetCurrentDoorTypeKey() : GetCurrentWindowTypeKey();
-        if (TryGetOpeningTypeDefinition(type, typeKey, out OpeningTypeCatalogItem definition))
-        {
-            if (ShouldUseReferenceSizeForNewOpening(definition))
-            {
-                openingWidth = definition.ReferenceSize.x;
-                openingHeight = definition.ReferenceSize.y;
-                openingDepth = Mathf.Min(definition.ReferenceSize.z, container.WallThickness);
-            }
-
-            openingBottomY = container.WallBottomY + definition.ResolveBottomOffset(bottomOffset);
-            openingWidth = definition.ClampWidth(openingWidth);
-            openingHeight = definition.ClampHeight(openingHeight);
-            openingDepth = Mathf.Min(definition.ClampDepth(openingDepth), container.WallThickness);
-        }
-
-        float maxAllowedHeight = container.WallTopY - openingBottomY;
-        openingHeight = Mathf.Min(openingHeight, maxAllowedHeight);
-        return openingHeight > 0.01f;
+        bool isDoor = type == OpeningPlacementType.Door;
+        string typeKey = isDoor ? GetCurrentDoorTypeKey() : GetCurrentWindowTypeKey();
+        bool hasDefinition = TryGetOpeningTypeDefinition(type, typeKey, out OpeningTypeCatalogItem definition);
+        return OpeningNewSizeRules.TryResolve(
+            container.Data,
+            MillimetersToUnits(isDoor ? defaultDoorWidthMillimeters : defaultWindowWidthMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorHeightMillimeters : defaultWindowHeightMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorDepthMillimeters : defaultWindowDepthMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorBottomOffsetMillimeters : defaultWindowBottomOffsetMillimeters),
+            hasDefinition,
+            hasDefinition ? definition.SizeDefinition : default,
+            MinimumWallSegmentLength,
+            out openingWidth,
+            out openingHeight,
+            out openingDepth,
+            out openingBottomY);
     }
 
     private static bool ShouldUseReferenceSizeForNewOpening(OpeningTypeCatalogItem definition)
     {
         return definition != null &&
-               definition.UseParametricModel &&
-               (string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.ApartmentVentWindowProfile,
-                    System.StringComparison.Ordinal) ||
-                string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.ApartmentVentWindowType2Profile,
-                    System.StringComparison.Ordinal) ||
-                string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.ApartmentVentWindowSplitProfile,
-                    System.StringComparison.Ordinal) ||
-                string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.ElevationSplitWindowProfile,
-                    System.StringComparison.Ordinal) ||
-                string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.PantryDoubleSwingProfile,
-                    System.StringComparison.Ordinal) ||
-                string.Equals(
-                    definition.ParametricProfileKey,
-                    ParametricOpeningModel.TripleSlidingPartitionProfile,
-                    System.StringComparison.Ordinal)) &&
-               definition.ReferenceSize.x > MinimumWallSegmentLength &&
-               definition.ReferenceSize.y > MinimumWallSegmentLength &&
-               definition.ReferenceSize.z > MinimumWallSegmentLength;
+               OpeningNewSizeRules.UsesReferenceSize(definition.SizeDefinition, MinimumWallSegmentLength);
     }
 
     private bool TryResolveNewOpeningSpan(
