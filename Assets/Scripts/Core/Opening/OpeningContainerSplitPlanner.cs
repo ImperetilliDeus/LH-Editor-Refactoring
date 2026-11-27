@@ -205,18 +205,62 @@ public static class OpeningContainerSplitPlanner
 
         Vector3 wallDirection = container.WallDirection;
         float desiredDistance = Vector3.Dot(constrainedPoint - container.WallStart, wallDirection);
-        for (int i = 0; i < openings.Count; i++)
-        {
-            if (LinearSpan.Covers(desiredDistance, openings[i].centerDistance, openings[i].width, clearance))
-            {
-                desiredDistance = LinearSpan.PushOutside(desiredDistance, openings[i].centerDistance, openings[i].width, clearance);
-                break;
-            }
-        }
+        desiredDistance = PushOutsideOpeningRun(desiredDistance, openings, clearance);
 
         Vector3 result = container.WallStart + wallDirection * desiredDistance;
         result.y = desiredPoint.y;
         constrainedPoint = result;
         return true;
+    }
+
+    // Openings closer together than twice the clearance leave no room for the point between them, so it is pushed
+    // out of the whole run of such openings, to whichever end of the run is nearer. A distance covered by no
+    // opening is returned unchanged; the order of the list does not matter.
+    private static float PushOutsideOpeningRun(float distance, IReadOnlyList<OpeningData> openings, float clearance)
+    {
+        float runStart = 0f;
+        float runEnd = 0f;
+        bool covered = false;
+        for (int i = 0; i < openings.Count; i++)
+        {
+            if (LinearSpan.Covers(distance, openings[i].centerDistance, openings[i].width, clearance))
+            {
+                GetClearedSpan(openings[i], clearance, out runStart, out runEnd);
+                covered = true;
+                break;
+            }
+        }
+
+        if (!covered)
+        {
+            return distance;
+        }
+
+        bool grown = true;
+        while (grown)
+        {
+            grown = false;
+            for (int i = 0; i < openings.Count; i++)
+            {
+                GetClearedSpan(openings[i], clearance, out float spanStart, out float spanEnd);
+                if (spanStart > runEnd || spanEnd < runStart || (spanStart >= runStart && spanEnd <= runEnd))
+                {
+                    continue;
+                }
+
+                runStart = Mathf.Min(runStart, spanStart);
+                runEnd = Mathf.Max(runEnd, spanEnd);
+                grown = true;
+            }
+        }
+
+        return distance - runStart < runEnd - distance ? runStart : runEnd;
+    }
+
+    private static void GetClearedSpan(OpeningData opening, float clearance, out float spanStart, out float spanEnd)
+    {
+        float halfWidth = opening.width * 0.5f;
+        spanStart = opening.centerDistance - halfWidth - clearance;
+        spanEnd = opening.centerDistance + halfWidth + clearance;
     }
 }

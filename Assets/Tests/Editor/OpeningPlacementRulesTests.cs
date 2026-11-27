@@ -224,6 +224,34 @@ public class OpeningPlacementRulesTests
     }
 
     [Test]
+    public void TryConstrainOuterSplitPoint_PushesPointOutOfTouchingOpeningsAsOneRun()
+    {
+        // 6..8 and 4..6 touch, so with clearance 0.1 they form one run 3.9..8.1 whatever their list order; pushing out
+        // of only one of them would land inside the other.
+        var openings = new List<OpeningData> { MakeOpening(7f, 2f), MakeOpening(5f, 2f) };
+
+        OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
+            MakeContainer(), openings, 11, new Vector3(5.8f, 0f, 0f), 0.1f, out Vector3 nearStart);
+        OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
+            MakeContainer(), openings, 11, new Vector3(6.5f, 0f, 0f), 0.1f, out Vector3 nearEnd);
+
+        Assert.That(nearStart.x, Is.EqualTo(3.9f).Within(Tolerance));
+        Assert.That(nearEnd.x, Is.EqualTo(8.1f).Within(Tolerance));
+    }
+
+    [Test]
+    public void TryConstrainOuterSplitPoint_OpeningsWithRoomBetweenArePushedOneAtATime()
+    {
+        var openings = new List<OpeningData> { MakeOpening(7f, 2f), MakeOpening(3f, 2f) };
+
+        // 2..4 and 6..8 leave room between them, so only the covering opening counts.
+        OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
+            MakeContainer(), openings, 11, new Vector3(3.8f, 0f, 0f), 0.1f, out Vector3 point);
+
+        Assert.That(point.x, Is.EqualTo(4.1f).Within(Tolerance));
+    }
+
+    [Test]
     public void TryConstrainOuterSplitPoint_PushesPointAwayFromFarEndToClearance()
     {
         var openings = new List<OpeningData> { MakeOpening(2f, 1f) };
