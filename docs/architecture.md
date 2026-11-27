@@ -129,10 +129,10 @@ Default 모드
 
 ```text
 파일 선택
--> CadWallImportService.LoadAvailableLayers
+-> CadWallImportService.LoadAvailableLayers (경로 확인, FileStream -> CadWallParser)
 -> 레이어/스케일 선택
--> CadWallImportService.Parse
--> CadWallSegment 목록
+-> CadWallImportService.Parse (FileStream -> CadWallParser.Parse, 도면을 한 번만 읽음)
+-> CadWallSegment 목록 (CadWallSegments.CenterAtOrigin)
 -> DwgWallImportSceneApplier
 -> WallObjectFactory로 벽 생성
 -> HandleManager / RoomManager 갱신
@@ -152,8 +152,9 @@ DrawingOverlayImportController
 ### 6.5 저장/로드
 
 ```text
-저장: LhWorkStateBuilder(씬 -> LhWorkStateSceneSnapshot) -> LhWorkStateAssembler -> LhWorkStateDto -> LhJson -> .lhscene
-로드: .lhscene -> LhJson -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
+저장: LhWorkStateBuilder(씬 -> LhWorkStateSceneSnapshot) -> LhWorkStateAssembler -> LhWorkStateDto -> LhWorkStateJson.Write(Stream) -> .lhscene
+로드: .lhscene -> LhWorkStateJson.Read(Stream) -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
+파일 텍스트: LhJsonText (UTF-8 + BOM으로 쓰고, BOM 유무와 관계없이 읽음)
 ```
 
 ### 6.6 Export
@@ -213,7 +214,7 @@ LhSceneExporter
 | 6a | 직렬화: `JsonUtility`와 바이트 단위로 같은 JSON을 쓰고 읽는 `LhJson`(`Core/Serialization`)으로 저장·export를 교체. 저장·export DTO(`LhWorkStateSchema`, `LhSceneSchema`)를 `Core/Persistence`·`Core/Export`로 이동. `LhJsonCompatibilityTests`가 golden·난수 float 26만 개·문자열·null·읽기 규칙을 `JsonUtility`와 비교 | 완료 |
 | 6b | 작업 상태 저장: `LhWorkStateBuilder`는 씬을 `LhWorkStateSceneSnapshot`으로 읽기만 하고, 저장 규칙(벽 선 대표 id, 짧은 벽 제외, 텍스처, opening 정렬, 하자 방 코드)은 `LhWorkStateAssembler`, 저장 다각형 기준 가구 방 보정은 `LhWorkStateFurnitureRooms`가 맡음 | 완료 |
 | 6c | export: 특성 테스트(`LhSceneExportBehaviourTests`, 50개)를 먼저 고정한 뒤, `LhSceneExportBuilder`는 씬을 `LhSceneExportSnapshot`으로 읽기만 하고 규칙은 `LhSceneExportAssembler`·`LhSurfaceMesh`(`Core/Export`)가 맡음. 회전은 `ILhExportRotationMath`로 주입(데스크톱 `UnityExportRotationMath`, 웹용 관리 구현 `LhExportRotationMath`). `LhSceneExportValidator`, `RoomSurfaceOverlapUtility`(방 인덱스 기반), 텍스처 기본값 규칙(`RoomTextureCodes`)도 Core로. 죽은 코드 약 330줄 삭제. 프론트 export 빌더 2,083 -> 357줄 | 완료 |
-| 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
+| 7 | 입력을 경로 대신 `Stream`으로: 특성 테스트(`CadWallImportServiceTests` 46개, `WorkStateFileBytesTests` 6개)를 먼저 고정한 뒤, DWG/DXF 해석을 `Core/Import`(`CadWallParser`, `CadWallSegments`)로 옮기고 `Stream`으로 읽음. `.lhscene`·export 파일 텍스트는 `LhJsonText`·`LhWorkStateJson.Read/Write(Stream)`. 프론트 `CadWallImportService`·저장 컨트롤러·exporter는 경로 확인과 파일 열기만 함. 파일 바이트(UTF-8 BOM)는 그대로. 도면 오버레이(이미지·PDF)는 데스크톱 전용이라 대상 아님 | 완료 |
 
 ### 프론트와 백엔드
 
