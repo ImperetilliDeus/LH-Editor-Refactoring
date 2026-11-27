@@ -465,52 +465,28 @@ public partial class WallOpeningPlacementManager
             return false;
         }
 
-        Vector3 leftStart;
-        Vector3 leftEnd;
-        Vector3 rightStart;
-        Vector3 rightEnd;
-        int leftStartVertexId;
-        int rightEndVertexId;
-        bool suppressLeftStartHandle;
-        bool suppressRightEndHandle;
-        bool leftStartSplitPoint;
-        bool rightEndSplitPoint;
+        OpeningRepartitionSpans spans = OpeningContainerSplitPlanner.ResolveRepartitionSpans(
+            container.Data,
+            draggingStart,
+            splitPoint,
+            adjacentOuterPoint,
+            adjacentOuterVertexId,
+            suppressAdjacentOuterHandle,
+            adjacentOuterSplitPoint);
 
-        if (draggingStart)
-        {
-            leftStart = adjacentOuterPoint;
-            leftEnd = splitPoint;
-            rightStart = splitPoint;
-            rightEnd = container.WallEnd;
-            leftStartVertexId = adjacentOuterVertexId;
-            rightEndVertexId = container.OuterEndVertexId;
-            suppressLeftStartHandle = suppressAdjacentOuterHandle;
-            suppressRightEndHandle = container.SuppressOuterEndHandle;
-            leftStartSplitPoint = adjacentOuterSplitPoint;
-            rightEndSplitPoint = container.OuterEndSplitPoint;
-        }
-        else
-        {
-            leftStart = container.WallStart;
-            leftEnd = splitPoint;
-            rightStart = splitPoint;
-            rightEnd = adjacentOuterPoint;
-            leftStartVertexId = container.OuterStartVertexId;
-            rightEndVertexId = adjacentOuterVertexId;
-            suppressLeftStartHandle = container.SuppressOuterStartHandle;
-            suppressRightEndHandle = suppressAdjacentOuterHandle;
-            leftStartSplitPoint = container.OuterStartSplitPoint;
-            rightEndSplitPoint = adjacentOuterSplitPoint;
-        }
-
-        if (!TryPartitionStartSnapshotOpeningsForSplit(
-                containerStartSnapshot,
-                leftStart,
-                rightEnd,
+        List<OpeningData> leftOpenings = new List<OpeningData>();
+        List<OpeningData> rightOpenings = new List<OpeningData>();
+        if (!OpeningContainerSplitPlanner.TryPartitionForRepartition(
+                containerStartSnapshot.wallStart,
+                containerStartSnapshot.wallEnd,
+                containerStartSnapshot.openings,
+                spans.leftStart,
+                spans.rightEnd,
                 splitPoint,
                 draggingStart,
-                out List<OpeningData> leftOpenings,
-                out List<OpeningData> rightOpenings))
+                MinimumWallSegmentLength,
+                leftOpenings,
+                rightOpenings))
         {
             return false;
         }
@@ -522,26 +498,26 @@ public partial class WallOpeningPlacementManager
         CreateSplitContainerLayout(
             containerStartSnapshot,
             containerStartSnapshot.layoutName + "_A",
-            leftStart,
-            leftEnd,
-            leftStartVertexId,
+            spans.leftStart,
+            spans.leftEnd,
+            spans.leftStartVertexId,
             splitVertexId,
-            suppressLeftStartHandle,
+            spans.suppressLeftStartHandle,
             false,
-            leftStartSplitPoint,
+            spans.leftStartSplitPoint,
             true,
             leftOpenings);
         CreateSplitContainerLayout(
             containerStartSnapshot,
             containerStartSnapshot.layoutName + "_B",
-            rightStart,
-            rightEnd,
+            spans.rightStart,
+            spans.rightEnd,
             splitVertexId,
-            rightEndVertexId,
+            spans.rightEndVertexId,
             false,
-            suppressRightEndHandle,
+            spans.suppressRightEndHandle,
             true,
-            rightEndSplitPoint,
+            spans.rightEndSplitPoint,
             rightOpenings);
 
         RoomTopologyEvents.RequestRefreshAll();
@@ -587,71 +563,6 @@ public partial class WallOpeningPlacementManager
         }
 
         return false;
-    }
-
-    private static bool TryPartitionStartSnapshotOpeningsForSplit(
-        OpeningLayoutSnapshot containerStartSnapshot,
-        Vector3 combinedStart,
-        Vector3 combinedEnd,
-        Vector3 splitPoint,
-        bool draggingStart,
-        out List<OpeningData> leftOpenings,
-        out List<OpeningData> rightOpenings)
-    {
-        leftOpenings = new List<OpeningData>();
-        rightOpenings = new List<OpeningData>();
-
-        Vector3 combinedDirection = combinedEnd - combinedStart;
-        combinedDirection.y = 0f;
-        float combinedLength = combinedDirection.magnitude;
-        if (combinedLength <= MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
-        combinedDirection /= combinedLength;
-        float splitDistance = Vector3.Dot(splitPoint - combinedStart, combinedDirection);
-        if (splitDistance <= MinimumWallSegmentLength || splitDistance >= combinedLength - MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
-        Vector3 sourceDirection = containerStartSnapshot.wallEnd - containerStartSnapshot.wallStart;
-        sourceDirection.y = 0f;
-        float sourceLength = sourceDirection.magnitude;
-        if (sourceLength <= MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
-        sourceDirection /= sourceLength;
-
-        bool movedOpeningAcrossSplit = false;
-        for (int i = 0; i < containerStartSnapshot.openings.Length; i++)
-        {
-            OpeningData openingSnapshot = containerStartSnapshot.openings[i];
-            Vector3 openingWorldPoint = containerStartSnapshot.wallStart + sourceDirection * openingSnapshot.centerDistance;
-            float openingDistance = Vector3.Dot(openingWorldPoint - combinedStart, combinedDirection);
-            if (LinearSpan.Covers(splitDistance, openingDistance, openingSnapshot.width, 0.0001f))
-            {
-                return false;
-            }
-
-            OpeningData nextSnapshot = openingSnapshot;
-            if (openingDistance < splitDistance)
-            {
-                nextSnapshot.centerDistance = openingDistance;
-                leftOpenings.Add(nextSnapshot);
-                movedOpeningAcrossSplit |= draggingStart;
-                continue;
-            }
-
-            nextSnapshot.centerDistance = openingDistance - splitDistance;
-            rightOpenings.Add(nextSnapshot);
-            movedOpeningAcrossSplit |= !draggingStart;
-        }
-
-        return movedOpeningAcrossSplit;
     }
 
     private void CreateSplitContainerLayout(

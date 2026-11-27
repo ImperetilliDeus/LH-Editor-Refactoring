@@ -283,109 +283,15 @@ public partial class WallOpeningPlacementManager
             return false;
         }
 
-        if (!TryResolveOuterSplitDragTarget(container, draggedVertexId, out bool draggingStart))
-        {
-            return false;
-        }
-
         CollectOpenings(container, cachedOpenings);
-        if (cachedOpenings.Count == 0)
-        {
-            return true;
-        }
-
-        // Outer split points only need to keep the minimum segment length away from the far end and the openings.
-        float clearance = MinimumWallSegmentLength;
-
-        if (!TryResolveOuterSplitMinimumLengthPoint(
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
+        return OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
+            container.Data,
+            cachedOpeningData,
+            draggedVertexId,
             desiredPoint,
-            container.WallStart,
-            container.WallEnd,
-            draggingStart,
-            clearance,
-            out constrainedPoint))
-        {
-            constrainedPoint = desiredPoint;
-        }
-
-        constrainedPoint = ApplyOuterSplitDistanceConstraints(
-            container,
-            constrainedPoint,
-            desiredPoint.y,
-            cachedOpenings,
-            clearance);
-        return true;
-    }
-
-    private static Vector3 ApplyOuterSplitDistanceConstraints(
-        WallOpeningContainer container,
-        Vector3 constrainedPoint,
-        float desiredY,
-        IReadOnlyList<WallOpening> openings,
-        float clearance)
-    {
-        Vector3 wallDirection = container.WallDirection;
-        float desiredDistance = Vector3.Dot(constrainedPoint - container.WallStart, wallDirection);
-        desiredDistance = MoveOuterSplitDistanceOutsideOpeningSpan(
-            desiredDistance,
-            openings,
-            clearance);
-
-        Vector3 result = container.WallStart + wallDirection * desiredDistance;
-        result.y = desiredY;
-        return result;
-    }
-
-    private static bool TryResolveOuterSplitDragTarget(
-        WallOpeningContainer container,
-        int draggedVertexId,
-        out bool draggingStart)
-    {
-        draggingStart = draggedVertexId == container.OuterStartVertexId;
-        return draggingStart || draggedVertexId == container.OuterEndVertexId;
-    }
-
-    private static bool TryResolveOuterSplitMinimumLengthPoint(
-        Vector3 desiredPoint,
-        Vector3 wallStart,
-        Vector3 wallEnd,
-        bool draggingStart,
-        float minimumRequiredLength,
-        out Vector3 constrainedPoint)
-    {
-        return SegmentXZ.TryPushFromAnchorToMinimumLength(
-            desiredPoint,
-            draggingStart ? wallEnd : wallStart,
-            draggingStart ? wallStart - wallEnd : wallEnd - wallStart,
-            minimumRequiredLength,
+            MinimumWallSegmentLength,
             out constrainedPoint);
-    }
-
-    private static float MoveOuterSplitDistanceOutsideOpeningSpan(
-        float desiredDistance,
-        IReadOnlyList<WallOpening> openings,
-        float clearance)
-    {
-        if (openings == null)
-        {
-            return desiredDistance;
-        }
-
-        for (int i = 0; i < openings.Count; i++)
-        {
-            WallOpening opening = openings[i];
-            if (opening == null)
-            {
-                continue;
-            }
-
-            if (LinearSpan.Covers(desiredDistance, opening.CenterDistance, opening.Width, clearance))
-            {
-                return LinearSpan.PushOutside(desiredDistance, opening.CenterDistance, opening.Width, clearance);
-            }
-        }
-
-        return desiredDistance;
     }
 
 }
