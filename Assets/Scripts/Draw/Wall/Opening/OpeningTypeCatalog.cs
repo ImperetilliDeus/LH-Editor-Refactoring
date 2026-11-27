@@ -26,7 +26,7 @@ public enum OpeningCollisionPolicy
 [System.Serializable]
 public class OpeningTypeCatalogItem
 {
-    [SerializeField] private WallOpeningPlacementManager.OpeningPlacementType openingType;
+    [SerializeField] private OpeningPlacementType openingType;
     [SerializeField] private string typeKey;
     [SerializeField] private string displayName;
     [SerializeField] private GameObject modelPrefab;
@@ -50,7 +50,7 @@ public class OpeningTypeCatalogItem
     [SerializeField] private bool useDefaultBottomOffset;
     [SerializeField] private float defaultBottomOffset;
 
-    public WallOpeningPlacementManager.OpeningPlacementType OpeningType => openingType;
+    public OpeningPlacementType OpeningType => openingType;
     public string TypeKey => typeKey;
     public string DisplayName => displayName;
     public GameObject ModelPrefab => modelPrefab;

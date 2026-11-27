@@ -164,7 +164,7 @@ public class WallOpeningMarkerUI : MonoBehaviour
 
         LayerUtility.ApplyLayer(
             target,
-            ownerOpening != null && ownerOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+            ownerOpening != null && ownerOpening.Type == OpeningPlacementType.Door
                 ? LayerUtility.DoorUILayerName
                 : LayerUtility.WindowUILayerName,
             true);
@@ -250,7 +250,7 @@ public class WallOpeningMarkerUI : MonoBehaviour
 
     private Color GetMarkerColor()
     {
-        return ownerOpening != null && ownerOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        return ownerOpening != null && ownerOpening.Type == OpeningPlacementType.Door
             ? DoorMarkerColor
             : WindowMarkerColor;
     }

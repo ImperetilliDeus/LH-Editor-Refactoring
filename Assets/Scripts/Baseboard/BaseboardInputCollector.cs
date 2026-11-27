@@ -87,7 +87,7 @@ public static class BaseboardInputCollector
             return false;
         }
 
-        if (WallOpeningPlacementManager.OpeningPlacementType.Door == opening.Type)
+        if (OpeningPlacementType.Door == opening.Type)
         {
             return true;
         }

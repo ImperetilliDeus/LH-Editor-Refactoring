@@ -368,10 +368,10 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
 
     private void UpdateViewerPrefabPreset(OpeningTypeCatalogItem item, string prefabGuid, long localId)
     {
-        string presetAssetPath = item.OpeningType == WallOpeningPlacementManager.OpeningPlacementType.Door
+        string presetAssetPath = item.OpeningType == OpeningPlacementType.Door
             ? ViewerDoorPresetPath
             : ViewerWindowPresetPath;
-        string presetName = item.OpeningType == WallOpeningPlacementManager.OpeningPlacementType.Door
+        string presetName = item.OpeningType == OpeningPlacementType.Door
             ? "Door"
             : "Window";
         string absolutePresetPath = ToAbsoluteViewerPath(presetAssetPath);

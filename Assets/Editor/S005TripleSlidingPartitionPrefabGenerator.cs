@@ -242,7 +242,7 @@ public static class S005TripleSlidingPartitionPrefabGenerator
             item = items.GetArrayElementAtIndex(index);
         }
 
-        item.FindPropertyRelative("openingType").enumValueIndex = (int)WallOpeningPlacementManager.OpeningPlacementType.Door;
+        item.FindPropertyRelative("openingType").enumValueIndex = (int)OpeningPlacementType.Door;
         item.FindPropertyRelative("typeKey").stringValue = Code;
         item.FindPropertyRelative("displayName").stringValue = "3연동 슬라이딩 중문";
         item.FindPropertyRelative("modelPrefab").objectReferenceValue = prefab;

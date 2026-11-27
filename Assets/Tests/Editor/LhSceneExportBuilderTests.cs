@@ -395,7 +395,7 @@ public class LhSceneExportBuilderTests
         openingObject = new GameObject("WindowOpening");
         Type openingType = GetAssemblyType("WallOpening");
         Type placementManagerType = GetAssemblyType("WallOpeningPlacementManager");
-        Type enumType = placementManagerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type enumType = GetAssemblyType("OpeningPlacementType");
         Component opening = openingObject.AddComponent(openingType);
         object windowType = Enum.Parse(enumType, "Window");
 

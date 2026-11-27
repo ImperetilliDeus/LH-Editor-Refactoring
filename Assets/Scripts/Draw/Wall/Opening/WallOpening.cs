@@ -5,7 +5,7 @@ public class WallOpening : MonoBehaviour
     private const float MinimumModelBoundsSize = 0.0001f;
     private static readonly Quaternion ModelToOpeningRotation = Quaternion.Euler(0f, -90f, 0f);
 
-    [SerializeField] private WallOpeningPlacementManager.OpeningPlacementType type;
+    [SerializeField] private OpeningPlacementType type;
     [SerializeField] private string doorTypeKey;
     [SerializeField] private string windowTypeKey;
     [SerializeField] private bool doorOpensRight;
@@ -29,7 +29,7 @@ public class WallOpening : MonoBehaviour
     private GameObject activeModelPrefab;
     private bool facingFlipped;
 
-    public WallOpeningPlacementManager.OpeningPlacementType Type => type;
+    public OpeningPlacementType Type => type;
     public string DoorTypeKey => doorTypeKey;
     public string WindowTypeKey => windowTypeKey;
     public bool DoorOpensRight => doorOpensRight;
@@ -46,7 +46,7 @@ public class WallOpening : MonoBehaviour
     public void Initialize(
         WallOpeningPlacementManager manager,
         WallOpeningContainer ownerContainer,
-        WallOpeningPlacementManager.OpeningPlacementType openingType,
+        OpeningPlacementType openingType,
         string openingDoorTypeKey,
         string openingWindowTypeKey,
         bool openingDoorOpensRight,
@@ -60,14 +60,14 @@ public class WallOpening : MonoBehaviour
         placementManager = manager;
         container = ownerContainer;
         type = openingType;
-        doorTypeKey = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door
+        doorTypeKey = openingType == OpeningPlacementType.Door
             ? openingDoorTypeKey ?? string.Empty
             : string.Empty;
-        windowTypeKey = openingType == WallOpeningPlacementManager.OpeningPlacementType.Window
+        windowTypeKey = openingType == OpeningPlacementType.Window
             ? openingWindowTypeKey ?? string.Empty
             : string.Empty;
-        doorOpensRight = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door && openingDoorOpensRight;
-        doorVerticalFlip = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door && openingDoorVerticalFlip;
+        doorOpensRight = openingType == OpeningPlacementType.Door && openingDoorOpensRight;
+        doorVerticalFlip = openingType == OpeningPlacementType.Door && openingDoorVerticalFlip;
         centerDistance = openingCenterDistance;
         width = openingWidth;
         height = openingHeight;
@@ -102,26 +102,26 @@ public class WallOpening : MonoBehaviour
 
     public void SetDoorTypeKey(string value)
     {
-        doorTypeKey = type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        doorTypeKey = type == OpeningPlacementType.Door
             ? value ?? string.Empty
             : string.Empty;
     }
 
     public void SetWindowTypeKey(string value)
     {
-        windowTypeKey = type == WallOpeningPlacementManager.OpeningPlacementType.Window
+        windowTypeKey = type == OpeningPlacementType.Window
             ? value ?? string.Empty
             : string.Empty;
     }
 
     public void SetDoorOpensRight(bool value)
     {
-        doorOpensRight = type == WallOpeningPlacementManager.OpeningPlacementType.Door && value;
+        doorOpensRight = type == OpeningPlacementType.Door && value;
     }
 
     public void SetDoorVerticalFlip(bool value)
     {
-        doorVerticalFlip = type == WallOpeningPlacementManager.OpeningPlacementType.Door && value;
+        doorVerticalFlip = type == OpeningPlacementType.Door && value;
     }
 
     public void SetFacingMode(OpeningFacingMode value)
@@ -252,7 +252,7 @@ public class WallOpening : MonoBehaviour
         }
         LayerUtility.ApplyLayer(
             modelRoot.gameObject,
-            type == WallOpeningPlacementManager.OpeningPlacementType.Door
+            type == OpeningPlacementType.Door
                 ? LayerUtility.DoorLayerName
                 : LayerUtility.WindowLayerName,
             true);

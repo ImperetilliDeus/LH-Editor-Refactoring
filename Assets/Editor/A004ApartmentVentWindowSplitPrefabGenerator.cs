@@ -259,7 +259,7 @@ public static class A004ApartmentVentWindowSplitPrefabGenerator
             item = items.GetArrayElementAtIndex(index);
         }
 
-        item.FindPropertyRelative("openingType").enumValueIndex = (int)WallOpeningPlacementManager.OpeningPlacementType.Window;
+        item.FindPropertyRelative("openingType").enumValueIndex = (int)OpeningPlacementType.Window;
         item.FindPropertyRelative("typeKey").stringValue = Code;
         item.FindPropertyRelative("displayName").stringValue = "아파트 환기창(상하 분할형)";
         item.FindPropertyRelative("modelPrefab").objectReferenceValue = prefab;

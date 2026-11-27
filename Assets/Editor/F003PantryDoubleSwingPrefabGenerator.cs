@@ -223,7 +223,7 @@ public static class F003PantryDoubleSwingPrefabGenerator
             item = items.GetArrayElementAtIndex(index);
         }
 
-        item.FindPropertyRelative("openingType").enumValueIndex = (int)WallOpeningPlacementManager.OpeningPlacementType.Door;
+        item.FindPropertyRelative("openingType").enumValueIndex = (int)OpeningPlacementType.Door;
         item.FindPropertyRelative("typeKey").stringValue = Code;
         item.FindPropertyRelative("displayName").stringValue = "팬트리 양개문";
         item.FindPropertyRelative("modelPrefab").objectReferenceValue = prefab;

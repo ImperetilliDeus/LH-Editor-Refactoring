@@ -238,7 +238,7 @@ public static class A002ApartmentVentWindowPrefabGenerator
             item = items.GetArrayElementAtIndex(index);
         }
 
-        item.FindPropertyRelative("openingType").enumValueIndex = (int)WallOpeningPlacementManager.OpeningPlacementType.Window;
+        item.FindPropertyRelative("openingType").enumValueIndex = (int)OpeningPlacementType.Window;
         item.FindPropertyRelative("typeKey").stringValue = Code;
         item.FindPropertyRelative("displayName").stringValue = "아파트 환기창";
         item.FindPropertyRelative("modelPrefab").objectReferenceValue = prefab;

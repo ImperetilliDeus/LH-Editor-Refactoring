@@ -272,7 +272,7 @@ public static class S004ElevationSplitWindowPrefabGenerator
             item = items.GetArrayElementAtIndex(index);
         }
 
-        item.FindPropertyRelative("openingType").enumValueIndex = (int)WallOpeningPlacementManager.OpeningPlacementType.Window;
+        item.FindPropertyRelative("openingType").enumValueIndex = (int)OpeningPlacementType.Window;
         item.FindPropertyRelative("typeKey").stringValue = Code;
         item.FindPropertyRelative("displayName").stringValue = "입면분할창";
         item.FindPropertyRelative("modelPrefab").objectReferenceValue = prefab;

@@ -34,7 +34,7 @@ internal sealed class WallOpeningPresentationController
         DoorOpeningUIController doorUIController,
         WindowOpeningUIController windowUIController,
         WallOpening selectedOpening,
-        WallOpeningPlacementManager.OpeningPlacementType doorType,
+        OpeningPlacementType doorType,
         bool visible)
     {
         if (selectedOpening == null)
@@ -54,7 +54,7 @@ internal sealed class WallOpeningPresentationController
         DoorOpeningUIController doorUIController,
         WindowOpeningUIController windowUIController,
         WallOpening selectedOpening,
-        WallOpeningPlacementManager.OpeningPlacementType doorType)
+        OpeningPlacementType doorType)
     {
         if (selectedOpening == null)
         {

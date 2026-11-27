@@ -168,7 +168,7 @@ public static class LhWorkStateBuilder
             return string.Empty;
         }
 
-        return opening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        return opening.Type == OpeningPlacementType.Door
             ? opening.DoorTypeKey ?? string.Empty
             : opening.WindowTypeKey ?? string.Empty;
     }

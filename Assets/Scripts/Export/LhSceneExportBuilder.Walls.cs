@@ -279,10 +279,10 @@ namespace LH.Export
                 angle = angle,
                 scale = scale,
                 hasInterior = attachedOpening != null,
-                door = attachedOpening != null && attachedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+                door = attachedOpening != null && attachedOpening.Type == OpeningPlacementType.Door
                     ? BuildDoor(attachedOpening, exportRootPosition, exportRootRotation, exportRootScale, legacyExact)
                     : null,
-                window = attachedOpening != null && attachedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Window
+                window = attachedOpening != null && attachedOpening.Type == OpeningPlacementType.Window
                     ? BuildWindow(attachedOpening, exportRootPosition, exportRootRotation, exportRootScale, legacyExact)
                     : null,
             });
@@ -445,10 +445,10 @@ namespace LH.Export
                 angle = angle,
                 scale = scale,
                 hasInterior = hasInterior,
-                door = attachedOpening != null && attachedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+                door = attachedOpening != null && attachedOpening.Type == OpeningPlacementType.Door
                     ? BuildDoor(attachedOpening, exportRootPosition, exportRootRotation, exportRootScale, legacyExact)
                     : null,
-                window = attachedOpening != null && attachedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Window
+                window = attachedOpening != null && attachedOpening.Type == OpeningPlacementType.Window
                     ? BuildWindow(attachedOpening, exportRootPosition, exportRootRotation, exportRootScale, legacyExact)
                     : null,
                 };
@@ -718,7 +718,7 @@ namespace LH.Export
                 return false;
             }
 
-            string key = opening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+            string key = opening.Type == OpeningPlacementType.Door
                 ? opening.DoorTypeKey
                 : opening.WindowTypeKey;
             if (string.IsNullOrWhiteSpace(key))

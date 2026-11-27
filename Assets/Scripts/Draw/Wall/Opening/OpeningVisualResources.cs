@@ -29,9 +29,9 @@ internal sealed class OpeningVisualResources
         return cachedCubeMesh;
     }
 
-    public Material GetOpeningMaterial(WallOpeningPlacementManager.OpeningPlacementType type)
+    public Material GetOpeningMaterial(OpeningPlacementType type)
     {
-        Material cached = type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        Material cached = type == OpeningPlacementType.Door
             ? cachedDoorMaterial
             : cachedWindowMaterial;
         if (cached != null)
@@ -51,7 +51,7 @@ internal sealed class OpeningVisualResources
         }
 
         Material material = new Material(shader);
-        material.color = type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        material.color = type == OpeningPlacementType.Door
             ? new Color(0.5f, 0.28f, 0.12f, 0.75f)
             : new Color(0.35f, 0.75f, 1f, 0.55f);
         material.SetFloat("_Surface", 1f);
@@ -62,7 +62,7 @@ internal sealed class OpeningVisualResources
         material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
 
-        if (type == WallOpeningPlacementManager.OpeningPlacementType.Door)
+        if (type == OpeningPlacementType.Door)
         {
             cachedDoorMaterial = material;
         }

@@ -39,7 +39,7 @@ public struct WallStateSnapshot
 
 public struct OpeningStateSnapshot
 {
-    public WallOpeningPlacementManager.OpeningPlacementType type;
+    public OpeningPlacementType type;
     public string doorTypeKey;
     public string windowTypeKey;
     public bool doorOpensRight;

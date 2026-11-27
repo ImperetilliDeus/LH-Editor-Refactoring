@@ -5,7 +5,7 @@ internal static class OpeningTypeResolver
 {
     public static bool TryFindDefinition(
         OpeningTypeCatalog catalog,
-        WallOpeningPlacementManager.OpeningPlacementType openingType,
+        OpeningPlacementType openingType,
         string typeKey,
         out OpeningTypeCatalogItem definition)
     {
@@ -47,7 +47,7 @@ internal static class OpeningTypeResolver
             return string.Empty;
         }
 
-        return opening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door
+        return opening.Type == OpeningPlacementType.Door
             ? opening.DoorTypeKey
             : opening.WindowTypeKey;
     }

@@ -127,12 +127,12 @@ public class DoorOpeningUIController : MonoBehaviour
             return;
         }
 
-        bool isDoorSelected = selectedOpening != null && selectedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door;
+        bool isDoorSelected = selectedOpening != null && selectedOpening.Type == OpeningPlacementType.Door;
         float width = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Width) : defaultWidth;
         float height = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Height) : defaultHeight;
         float depth = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Depth) : defaultDepth;
         float bottomOffset = isDoorSelected
-            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, WallOpeningPlacementManager.OpeningPlacementType.Door)
+            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, OpeningPlacementType.Door)
             : defaultBottomOffset;
 
         SetInputFieldValue(widthInputField, width, force, isDoorSelected);
@@ -371,7 +371,7 @@ public class DoorOpeningUIController : MonoBehaviour
 
     private void HandleFlipFacingClicked()
     {
-        placementManager?.FlipSelectedOpeningFacing(WallOpeningPlacementManager.OpeningPlacementType.Door);
+        placementManager?.FlipSelectedOpeningFacing(OpeningPlacementType.Door);
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

@@ -107,7 +107,7 @@ public class WallOpeningPlacementManagerTests
         Type wallType = GetAssemblyType("Wall");
         Type wallDataType = GetAssemblyType("WallData");
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         GameObject wallRoot = CreateGameObject("WallRoot");
@@ -180,7 +180,7 @@ public class WallOpeningPlacementManagerTests
         Type containerType = GetAssemblyType("WallOpeningContainer");
         Type openingType = GetAssemblyType("WallOpening");
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         GameObject wallRoot = CreateGameObject("WallRoot");
@@ -263,7 +263,7 @@ public class WallOpeningPlacementManagerTests
         Type wallType = GetAssemblyType("Wall");
         Type wallDataType = GetAssemblyType("WallData");
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         GameObject wallRoot = CreateGameObject("WallRoot");
@@ -360,7 +360,7 @@ public class WallOpeningPlacementManagerTests
         Type openingType = GetAssemblyType("WallOpening");
         Type wallType = GetAssemblyType("Wall");
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
@@ -445,7 +445,7 @@ public class WallOpeningPlacementManagerTests
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");
         Type catalogItemType = GetAssemblyType("OpeningTypeCatalogItem");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
@@ -533,7 +533,7 @@ public class WallOpeningPlacementManagerTests
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");
         Type catalogItemType = GetAssemblyType("OpeningTypeCatalogItem");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
@@ -621,7 +621,7 @@ public class WallOpeningPlacementManagerTests
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");
         Type catalogItemType = GetAssemblyType("OpeningTypeCatalogItem");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
@@ -703,7 +703,7 @@ public class WallOpeningPlacementManagerTests
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");
         Type catalogItemType = GetAssemblyType("OpeningTypeCatalogItem");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);
@@ -786,7 +786,7 @@ public class WallOpeningPlacementManagerTests
         Type containerType = GetAssemblyType("WallOpeningContainer");
         Type openingType = GetAssemblyType("WallOpening");
         Type roomManagerType = GetAssemblyType("RoomManager");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component roomManager = CreateComponent("RoomManager", roomManagerType);
@@ -865,7 +865,7 @@ public class WallOpeningPlacementManagerTests
         Type wallVisualStateType = GetAssemblyType("WallVisualState");
         Type catalogType = GetAssemblyType("OpeningTypeCatalog");
         Type catalogItemType = GetAssemblyType("OpeningTypeCatalogItem");
-        Type openingPlacementType = managerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type openingPlacementType = GetAssemblyType("OpeningPlacementType");
 
         Component manager = CreateComponent("OpeningManager", managerType);
         Component container = AddComponent(CreateGameObject("OpeningContainer"), containerType);

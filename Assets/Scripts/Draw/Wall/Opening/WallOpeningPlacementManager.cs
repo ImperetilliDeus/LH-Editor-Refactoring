@@ -4,12 +4,6 @@ using UnityEngine.UI;
 
 public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInputHandler
 {
-    public enum OpeningPlacementType
-    {
-        Door,
-        Window,
-    }
-
     private struct WallGeometryData
     {
         public Vector3 wallStart;

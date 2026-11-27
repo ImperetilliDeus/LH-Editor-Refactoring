@@ -449,12 +449,12 @@ public static class LhWorkStateLoader
             return;
         }
 
-        WallOpeningPlacementManager.OpeningPlacementType openingType = ResolveOpeningType(openingDto.type);
-        GameObject openingObject = new GameObject(openingType == WallOpeningPlacementManager.OpeningPlacementType.Door ? "Door" : "Window");
+        OpeningPlacementType openingType = ResolveOpeningType(openingDto.type);
+        GameObject openingObject = new GameObject(openingType == OpeningPlacementType.Door ? "Door" : "Window");
         openingObject.transform.SetParent(container.transform, false);
         LayerUtility.ApplyLayer(
             openingObject,
-            openingType == WallOpeningPlacementManager.OpeningPlacementType.Door
+            openingType == OpeningPlacementType.Door
                 ? LayerUtility.DoorLayerName
                 : LayerUtility.WindowLayerName,
             false);
@@ -479,7 +479,7 @@ public static class LhWorkStateLoader
     }
 
     private static string ResolveOpeningTypeKey(
-        WallOpeningPlacementManager.OpeningPlacementType openingType,
+        OpeningPlacementType openingType,
         LhWorkOpeningDto openingDto,
         bool doorKey)
     {
@@ -488,14 +488,14 @@ public static class LhWorkStateLoader
             return string.Empty;
         }
 
-        if (doorKey && openingType == WallOpeningPlacementManager.OpeningPlacementType.Door)
+        if (doorKey && openingType == OpeningPlacementType.Door)
         {
             return !string.IsNullOrWhiteSpace(openingDto.prefabKey)
                 ? openingDto.prefabKey
                 : openingDto.doorTypeKey ?? string.Empty;
         }
 
-        if (!doorKey && openingType == WallOpeningPlacementManager.OpeningPlacementType.Window)
+        if (!doorKey && openingType == OpeningPlacementType.Window)
         {
             return !string.IsNullOrWhiteSpace(openingDto.prefabKey)
                 ? openingDto.prefabKey
@@ -553,11 +553,11 @@ public static class LhWorkStateLoader
         return firstVisibleWall != null ? firstVisibleWall : walls[0];
     }
 
-    private static WallOpeningPlacementManager.OpeningPlacementType ResolveOpeningType(string value)
+    private static OpeningPlacementType ResolveOpeningType(string value)
     {
-        return string.Equals(value, WallOpeningPlacementManager.OpeningPlacementType.Window.ToString(), System.StringComparison.Ordinal)
-            ? WallOpeningPlacementManager.OpeningPlacementType.Window
-            : WallOpeningPlacementManager.OpeningPlacementType.Door;
+        return string.Equals(value, OpeningPlacementType.Window.ToString(), System.StringComparison.Ordinal)
+            ? OpeningPlacementType.Window
+            : OpeningPlacementType.Door;
     }
 
     private static Dictionary<string, Room> RestoreRooms(

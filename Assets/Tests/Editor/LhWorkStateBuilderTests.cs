@@ -411,7 +411,7 @@ public class LhWorkStateBuilderTests
     {
         Type openingType = GetAssemblyType("WallOpening");
         Type placementManagerType = GetAssemblyType("WallOpeningPlacementManager");
-        Type enumType = placementManagerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type enumType = GetAssemblyType("OpeningPlacementType");
         Assert.That(enumType, Is.Not.Null);
         GameObject openingObject = new GameObject("Opening");
         openingObject.transform.SetParent(parent, false);

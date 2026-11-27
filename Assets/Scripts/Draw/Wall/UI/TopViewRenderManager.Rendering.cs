@@ -293,7 +293,7 @@ public partial class TopViewRenderManager
         bool isSelected = wallOpeningPlacementManager != null && wallOpeningPlacementManager.SelectedOpening == opening;
         Color baseColor;
         Color selectedColor;
-        if (opening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door)
+        if (opening.Type == OpeningPlacementType.Door)
         {
             baseColor = doorColor;
             selectedColor = selectedDoorColor;
