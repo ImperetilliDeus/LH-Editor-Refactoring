@@ -254,9 +254,10 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
+        Vector3 segmentMidpoint = (selectedSegment.Data.startPoint + selectedSegment.Data.endPoint) * 0.5f;
         if (!OpeningContainerSplitPlanner.TryGetSplitDistance(
-                container,
-                selectedSegment,
+                container.Data,
+                segmentMidpoint,
                 MinimumWallSegmentLength,
                 out float splitDistance))
         {
@@ -274,7 +275,7 @@ public partial class WallOpeningPlacementManager
         }
 
         if (!OpeningContainerSplitPlanner.TryGetSplitDistance(
-                container,
+                container.Data,
                 worldPoint,
                 MinimumWallSegmentLength,
                 out float splitDistance))
@@ -289,8 +290,9 @@ public partial class WallOpeningPlacementManager
     {
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
 
-        if (OpeningContainerSplitPlanner.SplitDistanceOverlapsOpeningSpan(cachedOpenings, splitDistance))
+        if (OpeningContainerSplitPlanner.SplitDistanceOverlapsOpeningSpan(cachedOpeningData, splitDistance))
         {
             Debug.LogWarning("Wall split point overlaps an opening span.", logContext);
             return;
@@ -300,7 +302,7 @@ public partial class WallOpeningPlacementManager
         List<OpeningData> leftOpenings = new List<OpeningData>();
         List<OpeningData> rightOpenings = new List<OpeningData>();
         OpeningContainerSplitPlanner.PartitionOpeningsForSplit(
-            cachedOpenings,
+            cachedOpeningData,
             splitDistance,
             leftOpenings,
             rightOpenings);

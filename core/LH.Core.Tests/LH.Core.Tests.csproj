@@ -18,6 +18,7 @@
     <Compile Include="../../Assets/Tests/Editor/BaseboardLayoutXZTests.cs" Link="Editor/BaseboardLayoutXZTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/RoomBoundaryGraphTests.cs" Link="Editor/RoomBoundaryGraphTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/ParametricOpeningRulesTests.cs" Link="Editor/ParametricOpeningRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/OpeningLayoutRulesTests.cs" Link="Editor/OpeningLayoutRulesTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

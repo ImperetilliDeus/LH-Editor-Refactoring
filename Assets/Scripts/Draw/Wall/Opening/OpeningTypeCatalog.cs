@@ -67,6 +67,7 @@ public class OpeningTypeCatalogItem
     public bool UsesBlenderLocalAxes => usesBlenderLocalAxes;
     public Vector3 MinSize => minSize;
     public Vector3 MaxSize => maxSize;
+    public OpeningSizeLimits SizeLimits => new OpeningSizeLimits(minSize, maxSize);
     public OpeningModelLayoutKind ModelLayoutKind => modelLayoutKind;
     public OpeningCollisionPolicy CollisionPolicy => collisionPolicy;
     public bool Selectable => selectable;
@@ -79,32 +80,16 @@ public class OpeningTypeCatalogItem
 
     public float ClampWidth(float value)
     {
-        return ClampAxis(value, minSize.x, maxSize.x);
+        return SizeLimits.ClampWidth(value);
     }
 
     public float ClampHeight(float value)
     {
-        return ClampAxis(value, minSize.y, maxSize.y);
+        return SizeLimits.ClampHeight(value);
     }
 
     public float ClampDepth(float value)
     {
-        return ClampAxis(value, minSize.z, maxSize.z);
-    }
-
-    private static float ClampAxis(float value, float min, float max)
-    {
-        float result = value;
-        if (min > 0f)
-        {
-            result = Mathf.Max(result, min);
-        }
-
-        if (max > 0f)
-        {
-            result = Mathf.Min(result, max);
-        }
-
-        return result;
+        return SizeLimits.ClampDepth(value);
     }
 }

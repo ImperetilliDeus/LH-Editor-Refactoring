@@ -82,7 +82,7 @@ public class WallOpeningPlacementManagerTests
 
         object[] arguments =
         {
-            container,
+            containerType.GetProperty("Data").GetValue(container),
             new Vector3(5.25f, 0f, 4f),
             0.01f,
             null,
@@ -90,7 +90,7 @@ public class WallOpeningPlacementManagerTests
 
         MethodInfo method = plannerType.GetMethod(
             "TryGetSplitDistance",
-            new[] { containerType, typeof(Vector3), typeof(float), typeof(float).MakeByRefType() });
+            new[] { GetAssemblyType("OpeningContainerData"), typeof(Vector3), typeof(float), typeof(float).MakeByRefType() });
         Assert.That(method, Is.Not.Null);
 
         object invoked = method.Invoke(null, arguments);

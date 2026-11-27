@@ -195,9 +195,10 @@ public partial class WallOpeningPlacementManager
         float minimumSideWall = Mathf.Max(MillimetersToUnits(minimumSideWallMillimeters), MinimumWallSegmentLength);
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
         return OpeningLayoutService.TryResolveNewOpeningSpan(
-            container,
-            cachedOpenings,
+            container.Data,
+            cachedOpeningData,
             desiredWidth,
             minimumSideWall,
             MinimumWallSegmentLength,

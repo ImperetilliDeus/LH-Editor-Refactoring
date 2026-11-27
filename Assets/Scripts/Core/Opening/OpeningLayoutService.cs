@@ -1,29 +1,25 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-internal static class OpeningLayoutService
+// Keeps openings on a wall line apart and inside the wall. Openings are given as data; excludeIndex marks the
+// opening being edited (or -1) so it does not push against itself.
+public static class OpeningLayoutService
 {
     public static float ClampCenterDistance(
-        WallOpeningContainer container,
-        WallOpening targetOpening,
-        IReadOnlyList<WallOpening> openings,
+        OpeningContainerData container,
+        IReadOnlyList<OpeningData> openings,
+        int excludeIndex,
+        float targetWidth,
         float desiredDistance,
-        float minimumSideWall,
-        float overrideWidth = -1f)
+        float minimumSideWall)
     {
-        if (container == null)
-        {
-            return desiredDistance;
-        }
-
-        float targetWidth = overrideWidth > 0f ? overrideWidth : (targetOpening != null ? targetOpening.Width : 0f);
         float halfWidth = targetWidth * 0.5f;
         float minDistance = minimumSideWall + halfWidth;
         float maxDistance = container.WallLength - minimumSideWall - halfWidth;
 
         ApplyCenterDistanceNeighborLimits(
             openings,
-            targetOpening,
+            excludeIndex,
             desiredDistance,
             minimumSideWall,
             halfWidth,
@@ -41,8 +37,8 @@ internal static class OpeningLayoutService
     }
 
     private static void ApplyCenterDistanceNeighborLimits(
-        IReadOnlyList<WallOpening> openings,
-        WallOpening targetOpening,
+        IReadOnlyList<OpeningData> openings,
+        int excludeIndex,
         float desiredDistance,
         float minimumSideWall,
         float halfWidth,
@@ -53,59 +49,63 @@ internal static class OpeningLayoutService
         {
             for (int i = 0; i < openings.Count; i++)
             {
-                WallOpening opening = openings[i];
-                if (opening == null || opening == targetOpening)
+                if (i == excludeIndex)
                 {
                     continue;
                 }
 
-                float clearance = minimumSideWall + halfWidth + opening.Width * 0.5f;
-                if (opening.CenterDistance <= desiredDistance)
+                OpeningData opening = openings[i];
+                float clearance = minimumSideWall + halfWidth + opening.width * 0.5f;
+                if (opening.centerDistance <= desiredDistance)
                 {
-                    minDistance = Mathf.Max(minDistance, opening.CenterDistance + clearance);
+                    minDistance = Mathf.Max(minDistance, opening.centerDistance + clearance);
                 }
                 else
                 {
-                    maxDistance = Mathf.Min(maxDistance, opening.CenterDistance - clearance);
+                    maxDistance = Mathf.Min(maxDistance, opening.centerDistance - clearance);
                 }
             }
         }
     }
 
     public static float ClampWidth(
-        WallOpeningContainer container,
-        WallOpening targetOpening,
-        IReadOnlyList<WallOpening> openings,
+        OpeningContainerData container,
+        IReadOnlyList<OpeningData> openings,
+        int excludeIndex,
+        float targetCenterDistance,
         float desiredWidth,
         float minimumSideWall,
         float minimumWallSegmentLength,
-        OpeningTypeCatalogItem definition)
+        OpeningSizeLimits? limits)
     {
-        if (container == null || targetOpening == null)
-        {
-            return desiredWidth;
-        }
-
         float leftLimit = minimumSideWall;
         float rightLimit = container.WallLength - minimumSideWall;
 
         ApplyWidthNeighborLimits(
             openings,
-            targetOpening,
+            excludeIndex,
+            targetCenterDistance,
             minimumSideWall,
             ref leftLimit,
             ref rightLimit);
 
         float maxWidth = Mathf.Max(minimumWallSegmentLength, Mathf.Min(
-            (targetOpening.CenterDistance - leftLimit) * 2f,
-            (rightLimit - targetOpening.CenterDistance) * 2f));
+            (targetCenterDistance - leftLimit) * 2f,
+            (rightLimit - targetCenterDistance) * 2f));
         float clampedWidth = Mathf.Clamp(desiredWidth, minimumWallSegmentLength, maxWidth);
-        return ApplyWidthDefinitionConstraint(clampedWidth, minimumWallSegmentLength, maxWidth, definition);
+        if (!limits.HasValue)
+        {
+            return clampedWidth;
+        }
+
+        clampedWidth = limits.Value.ClampWidth(clampedWidth);
+        return Mathf.Clamp(clampedWidth, minimumWallSegmentLength, maxWidth);
     }
 
     private static void ApplyWidthNeighborLimits(
-        IReadOnlyList<WallOpening> openings,
-        WallOpening targetOpening,
+        IReadOnlyList<OpeningData> openings,
+        int excludeIndex,
+        float targetCenterDistance,
         float minimumSideWall,
         ref float leftLimit,
         ref float rightLimit)
@@ -114,83 +114,49 @@ internal static class OpeningLayoutService
         {
             for (int i = 0; i < openings.Count; i++)
             {
-                WallOpening opening = openings[i];
-                if (opening == null || opening == targetOpening)
+                if (i == excludeIndex)
                 {
                     continue;
                 }
 
-                float neighborHalfWidth = opening.Width * 0.5f;
-                if (opening.CenterDistance < targetOpening.CenterDistance)
+                OpeningData opening = openings[i];
+                float neighborHalfWidth = opening.width * 0.5f;
+                if (opening.centerDistance < targetCenterDistance)
                 {
-                    leftLimit = Mathf.Max(leftLimit, opening.CenterDistance + neighborHalfWidth + minimumSideWall);
+                    leftLimit = Mathf.Max(leftLimit, opening.centerDistance + neighborHalfWidth + minimumSideWall);
                 }
                 else
                 {
-                    rightLimit = Mathf.Min(rightLimit, opening.CenterDistance - neighborHalfWidth - minimumSideWall);
+                    rightLimit = Mathf.Min(rightLimit, opening.centerDistance - neighborHalfWidth - minimumSideWall);
                 }
             }
         }
     }
 
     public static float ClampHeight(
-        WallOpeningContainer container,
+        OpeningContainerData container,
         float desiredHeight,
         float bottomY,
         float minimumWallSegmentLength,
-        OpeningTypeCatalogItem definition)
+        OpeningSizeLimits? limits)
     {
-        if (container == null)
-        {
-            return desiredHeight;
-        }
-
         float maxHeight = Mathf.Max(
             minimumWallSegmentLength,
             container.WallTopY - bottomY);
         float clampedHeight = Mathf.Clamp(desiredHeight, minimumWallSegmentLength, maxHeight);
-        return ApplyHeightDefinitionConstraint(clampedHeight, minimumWallSegmentLength, maxHeight, definition);
-    }
-
-    private static float ApplyWidthDefinitionConstraint(
-        float clampedWidth,
-        float minimumWallSegmentLength,
-        float maxWidth,
-        OpeningTypeCatalogItem definition)
-    {
-        if (definition == null)
-        {
-            return clampedWidth;
-        }
-
-        clampedWidth = definition.ClampWidth(clampedWidth);
-        return Mathf.Clamp(clampedWidth, minimumWallSegmentLength, maxWidth);
-    }
-
-    private static float ApplyHeightDefinitionConstraint(
-        float clampedHeight,
-        float minimumWallSegmentLength,
-        float maxHeight,
-        OpeningTypeCatalogItem definition)
-    {
-        if (definition == null)
+        if (!limits.HasValue)
         {
             return clampedHeight;
         }
 
-        clampedHeight = definition.ClampHeight(clampedHeight);
+        clampedHeight = limits.Value.ClampHeight(clampedHeight);
         return Mathf.Clamp(clampedHeight, minimumWallSegmentLength, maxHeight);
     }
 
-    public static float ClampBottomY(WallOpeningContainer container, WallOpening targetOpening, float desiredBottomY)
+    public static float ClampBottomY(OpeningContainerData container, float targetHeight, float desiredBottomY)
     {
-        if (container == null || targetOpening == null)
-        {
-            return desiredBottomY;
-        }
-
         float minBottomY = container.WallBottomY;
-        float maxBottomY = container.WallTopY - targetOpening.Height;
+        float maxBottomY = container.WallTopY - targetHeight;
         if (maxBottomY < minBottomY)
         {
             maxBottomY = minBottomY;
@@ -199,9 +165,10 @@ internal static class OpeningLayoutService
         return Mathf.Clamp(desiredBottomY, minBottomY, maxBottomY);
     }
 
+    // Picks the free gap closest to the wall's middle. sortedOpenings must be ordered by centerDistance.
     public static bool TryResolveNewOpeningSpan(
-        WallOpeningContainer container,
-        IReadOnlyList<WallOpening> sortedOpenings,
+        OpeningContainerData container,
+        IReadOnlyList<OpeningData> sortedOpenings,
         float desiredWidth,
         float minimumSideWall,
         float minimumWallSegmentLength,
@@ -210,11 +177,6 @@ internal static class OpeningLayoutService
     {
         centerDistance = 0f;
         resolvedWidth = 0f;
-        if (container == null)
-        {
-            return false;
-        }
-
         float wallLength = container.WallLength;
         if (wallLength <= minimumSideWall * 2f + minimumWallSegmentLength)
         {
@@ -231,16 +193,9 @@ internal static class OpeningLayoutService
 
         for (int i = 0; i <= openingCount; i++)
         {
-            if (!TryResolveOpeningGapRightLimit(
-                    sortedOpenings,
-                    i,
-                    openingCount,
-                    wallLength,
-                    minimumSideWall,
-                    out float rightLimit))
-            {
-                continue;
-            }
+            float rightLimit = i < openingCount
+                ? sortedOpenings[i].centerDistance - sortedOpenings[i].width * 0.5f - minimumSideWall
+                : wallLength - minimumSideWall;
 
             float availableWidth = rightLimit - leftLimit;
             if (availableWidth >= minimumWallSegmentLength)
@@ -255,7 +210,10 @@ internal static class OpeningLayoutService
                     ref foundGap);
             }
 
-            UpdateOpeningGapLeftLimit(sortedOpenings, i, openingCount, minimumSideWall, ref leftLimit);
+            if (i < openingCount)
+            {
+                leftLimit = sortedOpenings[i].centerDistance + sortedOpenings[i].width * 0.5f + minimumSideWall;
+            }
         }
 
         if (!foundGap)
@@ -267,51 +225,6 @@ internal static class OpeningLayoutService
         resolvedWidth = Mathf.Min(Mathf.Max(desiredWidth, minimumWallSegmentLength), maxWidth);
         centerDistance = (bestLeftLimit + bestRightLimit) * 0.5f;
         return resolvedWidth >= minimumWallSegmentLength;
-    }
-
-    private static bool TryResolveOpeningGapRightLimit(
-        IReadOnlyList<WallOpening> sortedOpenings,
-        int index,
-        int openingCount,
-        float wallLength,
-        float minimumSideWall,
-        out float rightLimit)
-    {
-        rightLimit = wallLength - minimumSideWall;
-        if (index >= openingCount)
-        {
-            return true;
-        }
-
-        WallOpening nextOpening = sortedOpenings[index];
-        if (nextOpening == null)
-        {
-            return false;
-        }
-
-        rightLimit = nextOpening.CenterDistance - nextOpening.Width * 0.5f - minimumSideWall;
-        return true;
-    }
-
-    private static void UpdateOpeningGapLeftLimit(
-        IReadOnlyList<WallOpening> sortedOpenings,
-        int index,
-        int openingCount,
-        float minimumSideWall,
-        ref float leftLimit)
-    {
-        if (index >= openingCount)
-        {
-            return;
-        }
-
-        WallOpening previousOpening = sortedOpenings[index];
-        if (previousOpening == null)
-        {
-            return;
-        }
-
-        leftLimit = previousOpening.CenterDistance + previousOpening.Width * 0.5f + minimumSideWall;
     }
 
     private static void TryUpdateBestOpeningGap(
