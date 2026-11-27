@@ -707,7 +707,8 @@ public partial class HandleManager
                     isDraggingStart,
                     oldStart,
                     oldEnd);
-                if (newLength < minimumContainerLength)
+                // The constraint pushes the point onto the limit; float error there must not reject it.
+                if (newLength < minimumContainerLength - SplitPointLengthTolerance)
                 {
                     return false;
                 }
@@ -813,7 +814,9 @@ public partial class HandleManager
         Vector3 oldEnd)
     {
         return OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId)
-            ? minimumWallLength
+            ? OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(
+                baseline.openings,
+                minimumWallLength + GeometryTolerance.WallPieceLayoutMargin)
             : GetMinimumContainerLengthForEndpointDrag(baseline, isDraggingStart, oldStart, oldEnd);
     }
 

@@ -98,6 +98,21 @@ public static class OpeningContainerEndpointDrag
         return requiredLength;
     }
 
+    // Shortest container that still holds every opening with a wall of at least wallLength before, between and
+    // after them. A split point dragged along the line may carry openings over to the neighbour, so it is not held
+    // to the openings' positions, only to this.
+    public static float MinimumLengthToHoldOpenings(IReadOnlyList<OpeningData> openings, float wallLength)
+    {
+        int count = openings != null ? openings.Count : 0;
+        float requiredLength = wallLength * (count + 1);
+        for (int i = 0; i < count; i++)
+        {
+            requiredLength += openings[i].width;
+        }
+
+        return requiredLength;
+    }
+
     // True when the other outer end is a split point, so the drag continues along the straight split line.
     public static bool ContinuesThroughOppositeSplitPoint(OpeningContainerData container, int draggedVertexId)
     {

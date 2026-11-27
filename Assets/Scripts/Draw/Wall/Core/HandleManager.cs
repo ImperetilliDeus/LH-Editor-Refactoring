@@ -32,6 +32,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
 
     [Header("Drag")]
     [SerializeField] private float minimumWallLength = 0.01f;
+    private const float SplitPointLengthTolerance = 0.0001f;
     [FormerlySerializedAs("dragStartThresholdPixels")]
     [SerializeField]
     [InspectorName("Ŭ�� ��� ���� (px)")]

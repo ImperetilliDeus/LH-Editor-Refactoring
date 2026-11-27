@@ -521,35 +521,28 @@ public class HandleManagerDragTests
     // ---- Split point between two containers ----
 
     [Test]
-    public void SplitPointBetweenTwoContainers_PreviewFailure_RebuildsOneContainerAndKeepsDraggingGroupLinked()
+    public void SplitPointBetweenTwoContainers_DragPastTheRoomForTheOpening_StopsWhereItStillFits()
     {
         CreateTwoContainers(out Component first, out Component second);
-        Component[] firstWallsBefore = WallsOf(first);
         Component[] secondWallsBefore = WallsOf(second);
 
         object startGroup = BeginDrag(12);
         Assert.That(startGroup, Is.SameAs(GetGroup(12)));
 
-        // Shrinking the first container to 1.5 leaves no room for its 2-wide opening, so the lightweight preview
-        // is rejected (the opening would start before the wall) and the container is rebuilt.
+        // The first container must keep its 2-wide opening with a wall of 0.01 (plus the 0.001 layout margin) on
+        // each side, so it stops at 2.022.
         DragTo(new Vector3(1.5f, 0f, 0f));
 
-        AssertXZ(Read<Vector3>(first, "WallEnd"), 1.5f, 0f);
-        AssertXZ(Read<Vector3>(second, "WallStart"), 1.5f, 0f);
-        Component[] firstWallsAfter = WallsOf(first);
-        Assert.That(firstWallsAfter, Has.Length.EqualTo(3));
-        foreach (Component oldWall in firstWallsBefore)
-        {
-            Assert.That(oldWall == null || !oldWall.transform.IsChildOf(first.transform), Is.True, "First container should have been rebuilt.");
-        }
-
-        // The second container's preview still succeeds, so its segments are reused.
+        AssertXZ(Read<Vector3>(first, "WallEnd"), 2.022f, 0f);
+        AssertXZ(Read<Vector3>(second, "WallStart"), 2.022f, 0f);
+        AssertSegmentsRunForward(first);
+        AssertSegmentsRunForward(second);
+        Assert.That(WallsOf(first), Has.Length.EqualTo(3));
         CollectionAssert.AreEquivalent(secondWallsBefore, WallsOf(second));
 
-        // The other container's wall keeps the vertex group alive through the rebuild, so no relinking is needed.
         Assert.That(GetField(handleManager, "draggingGroup"), Is.SameAs(GetGroup(12)));
         Assert.That(GetGroup(12), Is.SameAs(startGroup));
-        AssertXZ(GroupPoint(GetGroup(12)), 1.5f, 0f);
+        AssertXZ(GroupPoint(GetGroup(12)), 2.022f, 0f);
 
         // 7 is clear of the opening the drag started with (4..6), so the point is not pushed.
         DragTo(new Vector3(7f, 0f, 0f));
@@ -563,7 +556,7 @@ public class HandleManagerDragTests
     }
 
     [Test]
-    public void SplitPointBetweenTwoContainers_ReleaseAfterPreviewFailure_FinishesBothContainers()
+    public void SplitPointBetweenTwoContainers_ReleaseAfterReachingTheLimit_FinishesBothContainers()
     {
         CreateTwoContainers(out Component first, out Component second);
 
@@ -590,6 +583,50 @@ public class HandleManagerDragTests
         Assert.That(GroupCount(), Is.EqualTo(3));
         Assert.That(GroupEndpointCount(GetGroup(12)), Is.EqualTo(2));
         AssertXZ(GroupPoint(GetGroup(12)), 7f, 0f);
+    }
+
+    [Test]
+    public void SplitPointBetweenTwoContainers_ShrinkingTheSecond_KeepsItsSegmentsForward()
+    {
+        CreateTwoContainers(out Component first, out Component second);
+
+        BeginDrag(12);
+        DragTo(new Vector3(18.5f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(first, "WallEnd"), 17.978f, 0f);
+        AssertXZ(Read<Vector3>(second, "WallStart"), 17.978f, 0f);
+        AssertSegmentsRunForward(first);
+        AssertSegmentsRunForward(second);
+
+        EndDrag();
+
+        AssertXZ(Read<Vector3>(second, "WallStart"), 17.978f, 0f);
+        AssertXZ(Read<Vector3>(second, "WallEnd"), 20f, 0f);
+        AssertSegmentsRunForward(first);
+        AssertSegmentsRunForward(second);
+    }
+
+    [Test]
+    public void SplitPointBetweenTwoContainers_WithoutSideWallMinimum_KeepsAPieceBesideThePushedOpening()
+    {
+        CreateTwoContainers(out Component first, out Component second);
+        // The editor scene allows openings right at the wall end.
+        SetField(openingManager, "minimumSideWallMillimeters", 0f);
+
+        BeginDrag(12);
+        DragTo(new Vector3(3f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(first, "WallEnd"), 3f, 0f);
+        // Pushed back from the end only as far as a 0.011 wall piece needs.
+        Assert.That(OpeningCenter(first), Is.EqualTo(1.989f).Within(Tolerance));
+        Assert.That(WallsOf(first), Has.Length.EqualTo(3));
+        AssertSegmentsRunForward(first);
+
+        // Release may carry the crossed opening over to the second container; either way no piece is reversed.
+        EndDrag();
+
+        AssertSegmentsRunForward(first);
+        AssertSegmentsRunForward(second);
     }
 
     // ---- Fixture helpers ----
@@ -861,6 +898,16 @@ public class HandleManagerDragTests
     private static Component[] WallsOf(Component container)
     {
         return container.GetComponentsInChildren(WallType, true);
+    }
+
+    // Every segment must run the same way as its container; a reversed one means the rebuild lost the layout.
+    private static void AssertSegmentsRunForward(Component container)
+    {
+        Vector3 direction = Read<Vector3>(container, "WallEnd") - Read<Vector3>(container, "WallStart");
+        foreach (Component wall in WallsOf(container))
+        {
+            Assert.That(Vector3.Dot(EndOf(wall) - StartOf(wall), direction), Is.GreaterThan(0f), wall.name);
+        }
     }
 
     private static Component[] OpeningsOf(Component container)

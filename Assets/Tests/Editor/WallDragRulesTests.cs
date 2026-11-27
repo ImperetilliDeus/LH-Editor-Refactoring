@@ -506,6 +506,19 @@ public class WallDragRulesTests
         Assert.That(length, Is.EqualTo(8.6f).Within(Tolerance));
     }
 
+    [Test]
+    public void MinimumLengthToHoldOpenings_AddsAWallAroundEveryOpening()
+    {
+        var openings = new[] { MakeOpening(8f, 1f), MakeOpening(2f, 2f) };
+
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(openings, MinimumWall),
+            Is.EqualTo(3.3f).Within(Tolerance));
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(null, MinimumWall),
+            Is.EqualTo(MinimumWall).Within(Tolerance));
+    }
+
     private static OpeningData MakeOpening(float centerDistance, float width)
     {
         return new OpeningData { centerDistance = centerDistance, width = width };

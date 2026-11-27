@@ -159,7 +159,7 @@ public partial class WallOpeningPlacementManager
         bool movedEnd,
         bool translated)
     {
-        // A list of its own: ClampOpeningCenterDistance refills cachedOpenings in hierarchy order on every call.
+        // A list of its own: ClampOpeningCenterAfterSpanChange refills cachedOpenings in hierarchy order on every call.
         CollectOpenings(container, spanChangeOpenings);
         spanChangeOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
 
@@ -178,8 +178,24 @@ public partial class WallOpeningPlacementManager
                 movedEnd,
                 translated);
 
-            opening.SetCenterDistance(ClampOpeningCenterDistance(container, opening, nextCenterDistance, opening.Width));
+            opening.SetCenterDistance(ClampOpeningCenterAfterSpanChange(container, opening, nextCenterDistance));
         }
+    }
+
+    // Like ClampOpeningCenterDistance, but keeps at least a minimum wall piece beside every opening even when the
+    // side wall rule allows none: a piece of length zero cannot be placed, and the container would be rebuilt
+    // without it.
+    private float ClampOpeningCenterAfterSpanChange(WallOpeningContainer container, WallOpening opening, float desiredDistance)
+    {
+        CollectOpenings(container, cachedOpenings);
+        int targetIndex = CollectOpeningData(cachedOpenings, opening, cachedOpeningData);
+        return OpeningLayoutService.ClampCenterDistance(
+            container.Data,
+            cachedOpeningData,
+            targetIndex,
+            opening.Width,
+            desiredDistance,
+            Mathf.Max(MinimumSideWallUnits, MinimumWallSegmentLength + GeometryTolerance.WallPieceLayoutMargin));
     }
 
     private static void RestoreContainerSpanDragSnapshotSettings(
