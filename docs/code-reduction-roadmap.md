@@ -281,3 +281,5 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - 하자 패널에서 위치 드롭다운이 없을 때 배치된 가구의 위치 코드가 빈 문자열이 됨. 패널 항목 키가 `displayName`보다 프리팹 이름을 먼저 씀.
 - `NormalizeDefectCodeJson`이 `resultData`의 역슬래시를 모두 지움(값 안의 정상 역슬래시도 사라짐).
 - `FurnitureDefectPanelController`의 `Awake`/`Start`, `FurnitureMenuController`의 `Awake`/`OnEnable`이 초기화를 두 번 함.
+- 저장 시 방이 참조할 수 있는 벽 id: 길이가 0.05 미만인 벽 선(컨테이너)이라도 그 안의 세그먼트가 0.05 이상이면 세그먼트 id가 벽 선의 저장 id로 등록됨. 벽 선 자신의 영구 id는 등록되지 않음. 같은 id의 독립 벽이 둘이면 나중 벽이 이김(`LhWorkStateAssemblerTests`).
+- `JsonUtility`는 일부 숫자(소수 10번째 자리에서 끝나는 값)의 마지막 자리를 프로세스 상태에 따라 다르게 씀. 6a에서 `LhJson`으로 바꾸면서 항상 같은 값을 쓰게 됨. 값의 의미는 같아 동작 변경은 아니지만, 이전에 저장한 파일을 다시 저장하면 그런 숫자의 마지막 자리가 바뀔 수 있음.

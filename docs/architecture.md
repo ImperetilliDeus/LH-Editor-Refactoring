@@ -152,8 +152,8 @@ DrawingOverlayImportController
 ### 6.5 저장/로드
 
 ```text
-저장: LhWorkStateBuilder -> LhWorkStateDto -> JsonUtility -> .lhscene
-로드: .lhscene -> JsonUtility -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
+저장: LhWorkStateBuilder(씬 -> LhWorkStateSceneSnapshot) -> LhWorkStateAssembler -> LhWorkStateDto -> LhJson -> .lhscene
+로드: .lhscene -> LhJson -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
 ```
 
 ### 6.6 Export
@@ -164,7 +164,7 @@ LhSceneExporter
 -> RoomManager.RefreshAllRooms
 -> LhSceneExportBuilder
 -> LH.Schema DTO
--> JsonUtility
+-> LhJson
 -> JSON 파일
 ```
 
@@ -209,7 +209,9 @@ LhSceneExporter
 | 4c-4 | `WallOpeningPlacementManager`의 순수 판단을 백엔드로: 인접 벽과의 재분배 분할·끝점 선택과 바깥 분할점 제약(`OpeningContainerSplitPlanner`), 새 문·창 크기(`OpeningNewSizeRules`, 카탈로그 값은 `OpeningSizeDefinition`), 방향 판정(`OpeningFacing.ResolveFlipped`), 벽 중점 거리(`SegmentXZ.MidpointDistanceAlong`). 오브젝트 생성·파괴·레이캐스트·UI·핸들 갱신은 프론트. partial을 협력 클래스로 쪼개는 구조 분해는 하지 않음 | 완료 |
 | 4c-5 | `HandleManager`: 드래그 특성 테스트(`HandleManagerDragTests`, 19개)를 먼저 고정한 뒤 순수 판단을 백엔드로. 점 검사(`PointXZ`, `SegmentXZ.ConstrainToInterior`), 분할 벽 사슬 요소와 분할점 이동 구간(`LinearChainElementData`, `LinearSplitChainPlanner`), 컨테이너 끝 드래그(`OpeningContainerEndpointDrag`). 가까운 꼭짓점 찾기 3벌을 하나로. 핸들 UI·입력·씬 순회·적용은 프론트 | 완료 |
 | 5 | 가구: 특성 테스트(`FurnitureBehaviourTests`)를 먼저 고정한 뒤, 하자 코드 규칙(`FurnitureDefects`, 저장·로드·export·패널·배치의 복사본 통합), 카탈로그 규칙(`FurnitureCatalogRules`), 배치 계산(`FurniturePlacementMath`), 방 바닥 다각형·포함 규칙(`FurnitureRoomMembership`)을 `Core/Furniture`로. 하자 코드 모델과 `FurnitureDefectCatalogEntry`도 Core로 이동. 레이캐스트·물리·UI·상태 머신은 프론트 | 완료 |
-| 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
+| 6a | 직렬화: `JsonUtility`와 바이트 단위로 같은 JSON을 쓰고 읽는 `LhJson`(`Core/Serialization`)으로 저장·export를 교체. 저장·export DTO(`LhWorkStateSchema`, `LhSceneSchema`)를 `Core/Persistence`·`Core/Export`로 이동. `LhJsonCompatibilityTests`가 golden·난수 float 26만 개·문자열·null·읽기 규칙을 `JsonUtility`와 비교 | 완료 |
+| 6b | 작업 상태 저장: `LhWorkStateBuilder`는 씬을 `LhWorkStateSceneSnapshot`으로 읽기만 하고, 저장 규칙(벽 선 대표 id, 짧은 벽 제외, 텍스처, opening 정렬, 하자 방 코드)은 `LhWorkStateAssembler`, 저장 다각형 기준 가구 방 보정은 `LhWorkStateFurnitureRooms`가 맡음 | 완료 |
+| 6c | export 빌더(`LhSceneExportBuilder`)를 씬 스냅샷 기반으로. 회전(`Quaternion`) 계산 방식, 이름에서 읽는 벽 id, 계층 관계, 카탈로그·기본 텍스처 주입, 죽은 코드 정리를 별도 Plan에서 정함 | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
 
 ### 프론트와 백엔드
@@ -242,4 +244,5 @@ LhSceneExporter
 ### 코어 이식 시 주의
 
 - 경계값 float 비교는 Unity(Mono)와 .NET에서 결과가 다를 수 있습니다. 예: 폭이 최소 길이와 정확히 같은 opening의 `e <= s + 0.01` 비교가 .NET에서는 참, Unity에서는 거짓이었습니다. 웹(wasm)에서 같은 코어를 쓸 때 정확히 경계인 입력은 데스크톱과 다르게 판정될 수 있으니, 경계 동작에 의존하는 테스트를 두지 않습니다.
+- `JsonUtility`의 숫자 표기는 RapidJSON 구버전 Grisu2입니다. 소수 10번째 자리에서 끝나는 값은 마지막 자리 보정에서 표 범위 밖 메모리를 읽기 때문에, 같은 값도 그 프로세스에서 앞서 무엇을 직렬화했느냐에 따라 마지막 자리가 1 다르게 나옵니다(같은 float로 읽힘). `LhJson`(`JsonNumberFormat`)은 새 Unity 프로세스가 쓰는 값을 항상 똑같이 씁니다. Unity가 쓴 약 80만 개 값과 golden의 모든 숫자로 확인했습니다. 그래서 `LhJsonCompatibilityTests`는 이 경우에만 마지막 자리 1 차이를 허용합니다.
 - `draggingGroup` 재연결 의심(4c-5에서 확인): 흔한 사슬 드래그와 컨테이너 두 개 사이 분할점 드래그에서는 재현되지 않았습니다(`HandleManagerDragTests`가 고정). 이웃 벽 끝점이 그룹을 살려 두기 때문입니다. 드래그 중에 외부에서 `RefreshRegisteredWalls`로 그룹을 모두 다시 만드는 경우만 남은 위험이며, 놓을 때 id로 다시 연결되므로 최종 상태는 정상입니다.
