@@ -63,7 +63,7 @@ public static class TripleSlidingPartitionOpeningLayout
                 i < barCount,
                 new Vector3(panelX, TripleSlidingPartitionGeometry.BarY(height, i, barCount), panelZ),
                 barSize,
-                resetRotation: true);
+                rotation: ParametricPartRotation.Identity);
         }
     }
 }

@@ -31,7 +31,20 @@ public sealed partial class ParametricOpeningModel
 
             part.Transform.localPosition = placement.position;
             part.Transform.localScale = ResolveScaleForSize(part, placement.size);
-            part.Transform.localRotation = placement.resetRotation ? Quaternion.identity : part.LocalRotation;
+            part.Transform.localRotation = ResolvePlacementRotation(placement, part);
+        }
+    }
+
+    private static Quaternion ResolvePlacementRotation(ParametricPartPlacement placement, PartState part)
+    {
+        switch (placement.rotation)
+        {
+            case ParametricPartRotation.Identity:
+                return Quaternion.identity;
+            case ParametricPartRotation.Euler:
+                return Quaternion.Euler(placement.eulerAngles);
+            default:
+                return part.LocalRotation;
         }
     }
 
