@@ -205,7 +205,7 @@ LhSceneExporter
 | 4b | opening 데이터 모델(`OpeningData`)과 벽 선 데이터(`OpeningContainerData`) 도입, opening 종류 enum(`OpeningPlacementType`) 독립, 레이아웃·분할 계산(`OpeningLayoutService`, `OpeningContainerSplitPlanner`, `OpeningSizeLimits`)을 백엔드로 | 완료 |
 | 4c-1 | 벽 선을 문·창 주위 세그먼트로 나누는 계획(`OpeningSegmentPlanner`)을 백엔드로. 재구성과 드래그 미리보기가 같은 계산을 씀 | 완료 |
 | 4c-2 | 문·창 모델 부품 배치를 데이터(`ParametricPartPlacement` 목록)로: 흰 문 3종, 현관문, 흰 두 짝 창, 환기창 2형, 팬트리, 입면 분할 창, 3연동 미닫이 | 완료 |
-| 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림(`ApplyPart`)의 배치 데이터화 (실행 중 복제 포함) | 예정 |
+| 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림의 계산을 백엔드로(`ParametricPartSnapshot`, `ParametricPartStretch`, `ApartmentVent*OpeningLayout`, `RailingBarLayout`). 부품 복제·캐시·Transform 쓰기·재질은 프론트 | 완료 |
 | 4c-4 | `WallOpeningPlacementManager` 분해 (순수 판단을 plain 클래스로) | 예정 |
 | 4c-5 | `HandleManager` 분해. 드래그·체인·병합 경로에 테스트가 없으므로 특성 테스트를 먼저 작성 | 예정 |
 | 5 | 가구 | 예정 |
