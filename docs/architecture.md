@@ -30,7 +30,7 @@ flowchart LR
 | 모듈 | 경로 | 책임 |
 |---|---|---|
 | 입력 | `Assets/Scripts/Input` | Unity Input System, 포인터/키보드 상태, UI hit 여부를 `EditorInputFrame`으로 변환합니다. |
-| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 백엔드입니다. `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차), `Wall`(`WallData`), `Room`(`RoomData`, 방 기하·검증, 방 그래프)을 담습니다. |
+| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 백엔드입니다. `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차), `Wall`(`WallData`), `Room`(`RoomData`, 방 기하·검증, 방 그래프), `Opening`(문·창 프로필 키와 판별, 앞면 방향, 난간 배치, 부품 늘림·크기 규칙, 모델별 배치 `*Geometry`)을 담습니다. |
 | 공용 | `Assets/Scripts/Common` | asmdef `LH.Common`. Unity 전용 `Platform`(`NativeFileDialog`: Editor 파일 패널과 Windows 빌드용 PowerShell 대화상자)을 기능 간에 공유합니다. |
 | 모드 | `ModeManager.cs` | `EditorMode` 전환, 모드 버튼 바인딩, legacy room mode 정규화를 담당합니다. |
 | 벽 편집 | `Assets/Scripts/Draw/Wall` | 벽 생성/선택/삭제, 스냅, 핸들(벽 이동의 유일한 경로), opening, Top view 렌더링을 담당합니다. 벽 선택은 `DetailEdit` 단일 선택입니다. Undo/Redo는 제거되었습니다. 핸들 이미지 뷰는 `Draw/Wall/View/VertexHandleViews`(`HandleManager` 소유), opening 마커 갱신 판단은 `Draw/Wall/View/OpeningMarkerViews`(`WallOpeningPlacementManager` 소유)가 맡습니다. |
@@ -201,7 +201,9 @@ LhSceneExporter
 | 1 | 기준 출력(golden) 테스트 | 완료 |
 | 2 | 코어 asmdef(`LH.Core`)와 Unity 밖 빌드(`core/`), Unity 호환 shim | 완료 |
 | 3 | 방 + 벽 데이터: `WallData`, `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`)를 백엔드로 | 완료 |
-| 4 | 벽·opening: opening 데이터 모델, `WallOpeningPlacementManager`·`ParametricOpeningModel`의 규칙과 Transform 적용 분리 | 예정 |
+| 4a | 벽·opening 1차: 죽은 코드 제거, 동일 중복 통합(`SegmentXZ.ClosestPoint`, `ParametricOpeningProfiles`), 이미 순수한 opening 규칙을 `Core/Opening`으로 이동 | 완료 |
+| 4b | opening 데이터 모델과 벽 선 데이터 도입, opening 종류 enum 독립, 레이아웃·분할 계산(`OpeningLayoutService`, `OpeningContainerSplitPlanner`)을 백엔드로 | 예정 |
+| 4c | 세그먼트 배치와 모델 부품 배치를 결과 데이터로 돌려주는 구조로 변경, `WallOpeningPlacementManager`·`HandleManager` 분해 | 예정 |
 | 5 | 가구 | 예정 |
 | 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |

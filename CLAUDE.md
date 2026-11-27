@@ -20,7 +20,7 @@
 |---|---|
 | `Assets/Scenes/SampleScene.unity` | 주 편집 씬 |
 | `Assets/Scripts/ModeManager.cs` | 편집 모드 상태(`EditorMode`)만 관리 |
-| `Assets/Scripts/Core` | Unity 밖에서도 빌드되는 백엔드 (asmdef `LH.Core`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수. `Wall`: `WallData`. `Room`: `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`) |
+| `Assets/Scripts/Core` | Unity 밖에서도 빌드되는 백엔드 (asmdef `LH.Core`, 테스트가 직접 참조). `Geometry`: 다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차 상수. `Wall`: `WallData`. `Room`: `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`). `Opening`: 문·창 프로필 키·판별(`ParametricOpeningProfiles`), 앞면 방향(`OpeningFacing`), 난간 배치, 부품 늘림·크기 규칙, 모델별 배치(`*Geometry`) |
 | `Assets/Scripts/Common` | Unity 전용 공용 계층 (asmdef `LH.Common`). `Platform`: 파일 열기·저장 대화상자(`NativeFileDialog`) |
 | `Assets/Scripts/Input` | Unity Input System 입력을 편집 입력 프레임으로 변환 |
 | `Assets/Scripts/Draw/Wall` | 벽 작성·편집, 핸들, 스냅, opening(문·창) |

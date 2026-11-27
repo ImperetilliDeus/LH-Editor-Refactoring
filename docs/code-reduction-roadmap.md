@@ -32,6 +32,23 @@
 - `RoomCreateManager.CancelRectangleDrag`, `SetRectangleCreationMode`, `SetPolygonCreationMode`, `SetCreationShapeMode`
 - 읽는 곳이 없던 `WallData.openings`와 빈 `WallOpeningData`
 
+### 1-4. 벽·opening 1차 정리 (2026-11 완료)
+
+프론트/백엔드 분리 4a단계에서 같은 기준(코드·테스트·씬/프리팹/에셋 전체 텍스트 검색으로 참조 0건)으로 지웠다.
+
+- `SnapManager`: 쓰이지 않는 `GetSnappedHandlePoint` 3~6인자 오버로드, `GetSnappedHandleDragPoint(Vector3)`, `TryGetClosestWallSegmentSnapPoint`
+- `HandleManager.RefreshHandleVisuals`, `HandleGeometryUtility.ResolveContainerEndpoint`, `WallMeshReferenceUtility.ApplyDefaultMeshIfMissing`, `Wall.HasValidVertexIds`
+- `WallSelectionManager`의 선택 proxy 판단·대표 벽 메서드(호출처가 이들끼리뿐), `ApplyMaterialToSelectedWalls(Material)` 1인자 오버로드
+- `WallPropertyInputManager`의 `…FromCurrentInput` 3개, 한 번도 켜지지 않던 `WallSelectionUIProxy` 임시 스타일
+- `ParametricOpeningModel.ApplyOpeningSize(Vector3, Vector3, bool)`, `PartState.OriginalActive`
+
+같은 본문의 중복은 하나로 모았다.
+
+- 선분 위 최근접점(`SnapManager`, `RoomHandleManager`) → `SegmentXZ.ClosestPoint`
+- 문·창 프로필 판별과 `ContainsAny`(모델, 부품 늘림 규칙, 재질 규칙, 부품 크기 규칙 3종) → `ParametricOpeningProfiles`
+
+주의: 씬 안 프리팹 인스턴스의 이벤트 연결은 `m_MethodName:` 줄이 아니라 `value: <메서드 이름>` 줄로 저장된다. `WallPropertyInputManager.ApplySelectedWall…FromInput` 3개가 이렇게 연결돼 있어 남겼다. 미사용 판정은 씬·프리팹 전체 텍스트로 한다.
+
 ## 2. 가장 먼저 합칠 후보
 
 ### 2-1. DWG import popup 분해 구조 (완료)
@@ -200,7 +217,7 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - 벽 세그먼트 생성 3벌(`CreateWallSegment`, `WallOpeningGeometryFactory.CreateStandaloneWallSegment`, `CreateRestoredWall`) 통합
 - `OpeningStateSnapshot` 생성 2벌, "보이는 벽" 필터 5벌, 벽 중점 투영 5벌 통합
 - opening 생성 코드를 `LayoutSnapshots.cs`에서 분리
-- `SnapManager`·`RoomHandleManager`의 점-선분 함수를 `SegmentXZ`로 통합
+- `SnapManager`·`RoomHandleManager`의 점-선분 함수를 `SegmentXZ`로 통합 (2026-11 완료, `SegmentXZ.ClosestPoint`)
 - 카메라 상태 캐시 중복(`HandleManager`, `TopViewRenderManager`, `OpeningMarkerViews`) 통합
 - 쓰이지 않는 직렬화 필드 `roomManager` 제거 (씬 저장 필요)
 
