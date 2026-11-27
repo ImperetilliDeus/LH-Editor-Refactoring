@@ -39,6 +39,13 @@ public partial class WallOpeningPlacementManager
         markerViews.RefreshAll();
     }
 
+    // An opening carried past the wall end during a split point drag stays where it was, under the container itself.
+    private void PlaceOpeningOutsideWall(WallOpeningContainer container, WallOpening opening)
+    {
+        UpdateOpeningFacing(container, opening);
+        OpeningVisualTransformBuilder.Apply(container, opening, null);
+    }
+
     private void UpdateOpeningVisual(WallOpeningContainer container, WallOpening opening, int index, Transform segmentRoot)
     {
         UpdateOpeningFacing(container, opening);

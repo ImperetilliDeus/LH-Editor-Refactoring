@@ -154,6 +154,15 @@ public class OpeningSegmentPlannerTests
         Assert.That(endPiece, Is.False);
     }
 
+    [Test]
+    public void LiesOutsideWall_OnlyForAnOpeningWhollyPastAnEnd()
+    {
+        Assert.That(OpeningSegmentPlanner.LiesOutsideWall(MakeOpening(-1.5f, 2f), 10f), Is.True);
+        Assert.That(OpeningSegmentPlanner.LiesOutsideWall(MakeOpening(11.5f, 2f), 10f), Is.True);
+        Assert.That(OpeningSegmentPlanner.LiesOutsideWall(MakeOpening(0.5f, 2f), 10f), Is.False);
+        Assert.That(OpeningSegmentPlanner.LiesOutsideWall(MakeOpening(5f, 2f), 10f), Is.False);
+    }
+
     private static void AssertSegment(
         OpeningWallSegmentPlan plan,
         float startX,

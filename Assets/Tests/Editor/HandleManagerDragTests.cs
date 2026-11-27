@@ -484,10 +484,13 @@ public class HandleManagerDragTests
         BeginDrag(11);
         DragTo(new Vector3(6.5f, 0f, 0f));
 
-        // Mid-drag the opening is squeezed into the shrunken container (3.5 long, so center 1.75).
         AssertXZ(EndOf(plain), 6.5f, 0f);
         AssertXZ(Read<Vector3>(container, "WallStart"), 6.5f, 0f);
-        Assert.That(OpeningCenter(container), Is.EqualTo(1.75f).Within(Tolerance));
+        // The point passed the opening, which goes over to the plain wall on release, so it stays at x = 5 meanwhile.
+        Assert.That(OpeningCenter(container), Is.EqualTo(-1.5f).Within(Tolerance));
+        Assert.That(OpeningsOf(container)[0].transform.position.x, Is.EqualTo(5f).Within(Tolerance));
+        Assert.That(WallsOf(container), Has.Length.EqualTo(1));
+        AssertSegmentsRunForward(container);
 
         EndDrag();
 
@@ -627,6 +630,40 @@ public class HandleManagerDragTests
 
         AssertSegmentsRunForward(first);
         AssertSegmentsRunForward(second);
+    }
+
+    [Test]
+    public void SplitPointNextToContainer_DragPastOpeningAndBack_ReturnsTheOpeningToTheWall()
+    {
+        CreateOpeningManager();
+        CreateWall(new Vector3(-4f, 0f, 0f), new Vector3(0f, 0f, 0f), 21, 11, false, true);
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, true, false, 5f, 2f);
+
+        BeginDrag(11);
+        DragTo(new Vector3(6.5f, 0f, 0f));
+        DragTo(new Vector3(2f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(container, "WallStart"), 2f, 0f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(3f).Within(Tolerance));
+        Assert.That(OpeningsOf(container)[0].transform.position.x, Is.EqualTo(5f).Within(Tolerance));
+        Assert.That(WallsOf(container), Has.Length.EqualTo(3));
+        AssertSegmentsRunForward(container);
+    }
+
+    [Test]
+    public void SplitPointNextToContainer_PastEveryOpening_NeedsNoRoomForThem()
+    {
+        CreateOpeningManager();
+        Component plain = CreateWall(new Vector3(-4f, 0f, 0f), new Vector3(0f, 0f, 0f), 21, 11, false, true);
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, true, false, 5f, 2f);
+
+        BeginDrag(11);
+        DragTo(new Vector3(9.5f, 0f, 0f));
+
+        AssertXZ(EndOf(plain), 9.5f, 0f);
+        AssertXZ(Read<Vector3>(container, "WallStart"), 9.5f, 0f);
+        Assert.That(OpeningsOf(container)[0].transform.position.x, Is.EqualTo(5f).Within(Tolerance));
+        AssertSegmentsRunForward(container);
     }
 
     // ---- Fixture helpers ----

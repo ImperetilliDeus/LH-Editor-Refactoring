@@ -113,6 +113,39 @@ public static class OpeningContainerEndpointDrag
         return requiredLength;
     }
 
+    // MinimumLengthToHoldOpenings for only the openings still on the container's side of the dragged split point,
+    // splitDistance along the drag-start span. With a plain wall beyond the split point, the openings it has passed
+    // go over to that wall when the drag ends and need no room here.
+    public static float MinimumLengthToHoldOpeningsPast(
+        IReadOnlyList<OpeningData> openings,
+        float splitDistance,
+        bool isDraggingStart,
+        float wallLength)
+    {
+        int count = 0;
+        float widths = 0f;
+        int openingCount = openings != null ? openings.Count : 0;
+        for (int i = 0; i < openingCount; i++)
+        {
+            if (IsPassedBySplitPoint(openings[i].centerDistance, splitDistance, isDraggingStart))
+            {
+                continue;
+            }
+
+            count++;
+            widths += openings[i].width;
+        }
+
+        return widths + wallLength * (count + 1);
+    }
+
+    // The rule the repartition on release uses: an opening whose center the dragged outer end has gone past moves
+    // over to the wall beyond it.
+    public static bool IsPassedBySplitPoint(float centerDistance, float splitDistance, bool isDraggingStart)
+    {
+        return isDraggingStart ? centerDistance < splitDistance : centerDistance > splitDistance;
+    }
+
     // True when the other outer end is a split point, so the drag continues along the straight split line.
     public static bool ContinuesThroughOppositeSplitPoint(OpeningContainerData container, int draggedVertexId)
     {

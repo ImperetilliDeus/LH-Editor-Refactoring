@@ -519,6 +519,23 @@ public class WallDragRulesTests
             Is.EqualTo(MinimumWall).Within(Tolerance));
     }
 
+    [Test]
+    public void MinimumLengthToHoldOpeningsPast_LeavesOutTheOpeningsTheSplitPointPassed()
+    {
+        var openings = new[] { MakeOpening(8f, 1f), MakeOpening(2f, 2f) };
+
+        // Dragging the start to 5 passes the opening at 2; dragging the end to 5 passes the one at 8.
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthToHoldOpeningsPast(openings, 5f, true, MinimumWall),
+            Is.EqualTo(1.2f).Within(Tolerance));
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthToHoldOpeningsPast(openings, 5f, false, MinimumWall),
+            Is.EqualTo(2.2f).Within(Tolerance));
+        Assert.That(
+            OpeningContainerEndpointDrag.MinimumLengthToHoldOpeningsPast(openings, 9f, true, MinimumWall),
+            Is.EqualTo(MinimumWall).Within(Tolerance));
+    }
+
     private static OpeningData MakeOpening(float centerDistance, float width)
     {
         return new OpeningData { centerDistance = centerDistance, width = width };
