@@ -206,7 +206,7 @@ LhSceneExporter
 | 4c-1 | 벽 선을 문·창 주위 세그먼트로 나누는 계획(`OpeningSegmentPlanner`)을 백엔드로. 재구성과 드래그 미리보기가 같은 계산을 씀 | 완료 |
 | 4c-2 | 문·창 모델 부품 배치를 데이터(`ParametricPartPlacement` 목록)로: 흰 문 3종, 현관문, 흰 두 짝 창, 환기창 2형, 팬트리, 입면 분할 창, 3연동 미닫이 | 완료 |
 | 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림의 계산을 백엔드로(`ParametricPartSnapshot`, `ParametricPartStretch`, `ApartmentVent*OpeningLayout`, `RailingBarLayout`). 부품 복제·캐시·Transform 쓰기·재질은 프론트 | 완료 |
-| 4c-4 | `WallOpeningPlacementManager` 분해 (순수 판단을 plain 클래스로) | 예정 |
+| 4c-4 | `WallOpeningPlacementManager`의 순수 판단을 백엔드로: 인접 벽과의 재분배 분할·끝점 선택과 바깥 분할점 제약(`OpeningContainerSplitPlanner`), 새 문·창 크기(`OpeningNewSizeRules`, 카탈로그 값은 `OpeningSizeDefinition`), 방향 판정(`OpeningFacing.ResolveFlipped`), 벽 중점 거리(`SegmentXZ.MidpointDistanceAlong`). 오브젝트 생성·파괴·레이캐스트·UI·핸들 갱신은 프론트. partial을 협력 클래스로 쪼개는 구조 분해는 하지 않음 | 완료 |
 | 4c-5 | `HandleManager` 분해. 드래그·체인·병합 경로에 테스트가 없으므로 특성 테스트를 먼저 작성 | 예정 |
 | 5 | 가구 | 예정 |
 | 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
