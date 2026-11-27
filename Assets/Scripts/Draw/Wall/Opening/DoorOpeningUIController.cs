@@ -12,9 +12,6 @@ public class DoorOpeningUIController : MonoBehaviour
     [SerializeField] private InputField depthInputField;
     [SerializeField] private InputField bottomOffsetInputField;
     [SerializeField] private TMP_Dropdown typeDropdown;
-    [SerializeField] private Button leftSwingButton;
-    [SerializeField] private Button rightSwingButton;
-    [SerializeField] private Toggle verticalFlipToggle;
     [SerializeField] private Button flipFacingButton;
 
     private WallOpeningPlacementManager placementManager;
@@ -96,25 +93,6 @@ public class DoorOpeningUIController : MonoBehaviour
             SetInputFieldValue(depthInputField, defaultDepth, force, false);
             SetInputFieldValue(bottomOffsetInputField, defaultBottomOffset, force, false);
 
-            if (leftSwingButton != null)
-            {
-                leftSwingButton.interactable = false;
-            }
-
-            if (rightSwingButton != null)
-            {
-                rightSwingButton.interactable = false;
-            }
-
-            if (verticalFlipToggle != null)
-            {
-                verticalFlipToggle.interactable = false;
-                if (force || verticalFlipToggle.isOn)
-                {
-                    verticalFlipToggle.SetIsOnWithoutNotify(false);
-                }
-            }
-
             if (typeDropdown != null)
             {
                 typeDropdown.interactable = false;
@@ -139,25 +117,6 @@ public class DoorOpeningUIController : MonoBehaviour
         SetInputFieldValue(heightInputField, height, force, isDoorSelected);
         SetInputFieldValue(depthInputField, depth, force, isDoorSelected);
         SetInputFieldValue(bottomOffsetInputField, bottomOffset, force, isDoorSelected);
-
-        if (leftSwingButton != null)
-        {
-            leftSwingButton.interactable = false;
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.interactable = false;
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.interactable = false;
-            if (force || verticalFlipToggle.isOn)
-            {
-                verticalFlipToggle.SetIsOnWithoutNotify(false);
-            }
-        }
 
         if (typeDropdown != null)
         {
@@ -260,21 +219,6 @@ public class DoorOpeningUIController : MonoBehaviour
             typeDropdown.onValueChanged.AddListener(HandleTypeChanged);
         }
 
-        if (leftSwingButton != null)
-        {
-            leftSwingButton.onClick.AddListener(HandleLeftSwingClicked);
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.onClick.AddListener(HandleRightSwingClicked);
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.onValueChanged.AddListener(HandleVerticalFlipChanged);
-        }
-
         if (flipFacingButton != null)
         {
             flipFacingButton.onClick.AddListener(HandleFlipFacingClicked);
@@ -308,21 +252,6 @@ public class DoorOpeningUIController : MonoBehaviour
             typeDropdown.onValueChanged.RemoveListener(HandleTypeChanged);
         }
 
-        if (leftSwingButton != null)
-        {
-            leftSwingButton.onClick.RemoveListener(HandleLeftSwingClicked);
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.onClick.RemoveListener(HandleRightSwingClicked);
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.onValueChanged.RemoveListener(HandleVerticalFlipChanged);
-        }
-
         if (flipFacingButton != null)
         {
             flipFacingButton.onClick.RemoveListener(HandleFlipFacingClicked);
@@ -352,21 +281,6 @@ public class DoorOpeningUIController : MonoBehaviour
     private void HandleTypeChanged(int optionIndex)
     {
         placementManager?.ApplySelectedDoorTypeFromDropdown(optionIndex);
-    }
-
-    private void HandleLeftSwingClicked()
-    {
-        placementManager?.ApplySelectedDoorSwingDirection(false);
-    }
-
-    private void HandleRightSwingClicked()
-    {
-        placementManager?.ApplySelectedDoorSwingDirection(true);
-    }
-
-    private void HandleVerticalFlipChanged(bool value)
-    {
-        placementManager?.ApplySelectedDoorVerticalFlip(value);
     }
 
     private void HandleFlipFacingClicked()

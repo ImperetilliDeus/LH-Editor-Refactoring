@@ -175,14 +175,6 @@ public partial class WallOpeningPlacementManager
             key => SelectedOpening.SetDoorTypeKey(key));
     }
 
-    public void ApplySelectedDoorSwingDirection(bool opensRight)
-    {
-    }
-
-    public void ApplySelectedDoorVerticalFlip(bool verticalFlip)
-    {
-    }
-
     public void ApplySelectedWindowTypeFromDropdown(int optionIndex)
     {
         ApplySelectedOpeningTypeFromDropdown(
