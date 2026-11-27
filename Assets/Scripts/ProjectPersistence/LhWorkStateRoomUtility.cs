@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Room-polygon helpers shared by the work-state builder and loader, operating on saved DTOs.
+// Room-polygon helpers shared by the work-state builder and loader, operating on saved DTOs. The rules live in
+// LhWorkStateFurnitureRooms; this adds the room-type catalog lookup and the log line.
 internal static class LhWorkStateRoomUtility
 {
     public static void NormalizeFurnitureRoomsBySavedPolygons(LhWorkStateDto state, string logTag)
@@ -11,105 +12,20 @@ internal static class LhWorkStateRoomUtility
             return;
         }
 
-        int roomNameFixes = 0;
-        int defectCodeFixes = 0;
-        int unresolvedFurniture = 0;
-        for (int i = 0; i < state.furniture.Count; i++)
-        {
-            LhWorkFurnitureDto furniture = state.furniture[i];
-            if (furniture == null || !furniture.isPlaced)
-            {
-                continue;
-            }
-
-            LhWorkRoomDto room = ResolveFurnitureRoomDto(furniture.position.ToVector3(), furniture.roomName, state.rooms);
-            if (room == null)
-            {
-                unresolvedFurniture++;
-                continue;
-            }
-
-            string roomName = room.name ?? string.Empty;
-            if (!string.Equals(furniture.roomName ?? string.Empty, roomName, System.StringComparison.Ordinal))
-            {
-                roomNameFixes++;
-                furniture.roomName = roomName;
-            }
-
-            string roomCode = ResolveRoomCode(room);
-            if (string.IsNullOrWhiteSpace(roomCode) || furniture.defects == null)
-            {
-                continue;
-            }
-
-            for (int defectIndex = 0; defectIndex < furniture.defects.Count; defectIndex++)
-            {
-                LhWorkFurnitureDefectDto defect = furniture.defects[defectIndex];
-                if (defect != null)
-                {
-                    if (!string.Equals(defect.mntnCd ?? string.Empty, roomCode, System.StringComparison.Ordinal))
-                    {
-                        defectCodeFixes++;
-                        defect.mntnCd = roomCode;
-                    }
-                }
-            }
-        }
-
+        LhWorkStateFurnitureRoomFixes fixes = LhWorkStateFurnitureRooms.Normalize(state, ResolveRoomCode);
         Debug.Log(
             $"[{logTag}] furniture room normalization complete: " +
-            $"furniture={state.furniture.Count}, roomNameFixes={roomNameFixes}, " +
-            $"defectCodeFixes={defectCodeFixes}, unresolvedFurniture={unresolvedFurniture}");
+            $"furniture={state.furniture.Count}, roomNameFixes={fixes.RoomNameFixes}, " +
+            $"defectCodeFixes={fixes.DefectCodeFixes}, unresolvedFurniture={fixes.UnresolvedFurniture}");
     }
 
-    // Same rule as FurnitureRoomResolver, applied to saved data: the saved room wins while it still contains
-    // the furniture, otherwise the first containing room. Saved furniture has no bounds, so only the position is tested.
     public static LhWorkRoomDto ResolveFurnitureRoomDto(Vector3 position, string currentRoomName, IReadOnlyList<LhWorkRoomDto> rooms)
     {
-        if (!string.IsNullOrEmpty(currentRoomName))
-        {
-            for (int i = 0; i < rooms.Count; i++)
-            {
-                LhWorkRoomDto room = rooms[i];
-                if (room != null &&
-                    string.Equals(room.name ?? string.Empty, currentRoomName, System.StringComparison.Ordinal) &&
-                    IsPointInsidePolygonXZ(position, room.boundaryVertices))
-                {
-                    return room;
-                }
-            }
-        }
-
-        for (int i = 0; i < rooms.Count; i++)
-        {
-            LhWorkRoomDto room = rooms[i];
-            if (room != null && IsPointInsidePolygonXZ(position, room.boundaryVertices))
-            {
-                return room;
-            }
-        }
-
-        return null;
+        return LhWorkStateFurnitureRooms.ResolveRoom(position, currentRoomName, rooms);
     }
 
     public static string ResolveRoomCode(LhWorkRoomDto room)
     {
         return room != null ? RoomCodeResolver.Resolve(room.roomCode, room.roomTypeKey) : string.Empty;
-    }
-
-    private static bool IsPointInsidePolygonXZ(Vector3 point, IReadOnlyList<LhWorkVector3Dto> vertices)
-    {
-        if (vertices == null || vertices.Count < 3)
-        {
-            return false;
-        }
-
-        List<Vector3> polygon = new List<Vector3>(vertices.Count);
-        for (int i = 0; i < vertices.Count; i++)
-        {
-            polygon.Add(vertices[i].ToVector3());
-        }
-
-        return PolygonXZ.ContainsPoint(point, polygon);
     }
 }

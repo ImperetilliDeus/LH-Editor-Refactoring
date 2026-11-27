@@ -1,32 +1,30 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Reads the scene into a LhWorkStateSceneSnapshot and lets LhWorkStateAssembler build the saved state. Two side
+// effects of saving stay here: reading Wall.Data gives a wall without an id a new one, and placed furniture is
+// moved to the room it now stands in.
 public static class LhWorkStateBuilder
 {
-    private const float MinimumExportedRoomWallReferenceLength = 0.05f;
-
-    private static readonly List<Wall> CachedWalls = new List<Wall>();
-
     public static LhWorkStateDto Build(Transform wallRoot, RoomManager roomManager, Transform furnitureRoot)
     {
-        Dictionary<string, string> normalizedWallIdsBySourceId = new Dictionary<string, string>(System.StringComparer.Ordinal);
-        LhWorkStateDto state = LhWorkStateDto.CreateEmpty();
-        state.walls = BuildWalls(wallRoot, normalizedWallIdsBySourceId);
-        state.rooms = BuildRooms(roomManager, normalizedWallIdsBySourceId);
-        state.furniture = BuildFurniture(furnitureRoot, roomManager);
+        var snapshot = new LhWorkStateSceneSnapshot();
+        CollectWalls(wallRoot, snapshot.Walls);
+        CollectRooms(roomManager, snapshot.Rooms);
+        CollectFurniture(furnitureRoot, roomManager, snapshot.Furniture);
+        LhWorkStateDto state = LhWorkStateAssembler.Build(snapshot);
         LhWorkStateRoomUtility.NormalizeFurnitureRoomsBySavedPolygons(state, "LhWorkStateBuilder");
         return state;
     }
 
-    private static List<LhWorkWallDto> BuildWalls(Transform wallRoot, Dictionary<string, string> normalizedWallIdsBySourceId)
+    private static void CollectWalls(Transform wallRoot, List<LhWorkStateWallSource> results)
     {
-        List<LhWorkWallDto> results = new List<LhWorkWallDto>();
-        HashSet<Transform> exportedRoots = new HashSet<Transform>();
-
-        WallHierarchyUtility.CollectWalls(wallRoot, CachedWalls, true);
-        for (int i = 0; i < CachedWalls.Count; i++)
+        var walls = new List<Wall>();
+        var collectedRoots = new HashSet<Transform>();
+        WallHierarchyUtility.CollectWalls(wallRoot, walls, true);
+        for (int i = 0; i < walls.Count; i++)
         {
-            Wall wall = CachedWalls[i];
+            Wall wall = walls[i];
             if (wall == null)
             {
                 continue;
@@ -34,193 +32,80 @@ public static class LhWorkStateBuilder
 
             WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
             Transform root = container != null ? container.transform : wall.transform;
-            if (root == null || !exportedRoots.Add(root) || IsPreviewWall(root))
+            if (root == null || !collectedRoots.Add(root) || IsPreviewWall(root))
             {
                 continue;
             }
 
-            if (container != null)
-            {
-                string collapsedId = GetCollapsedContainerId(container);
-                RegisterContainerWallIds(container, collapsedId, normalizedWallIdsBySourceId);
-                results.Add(BuildContainerWall(container, collapsedId));
-            }
-            else
-            {
-                RegisterWallId(wall, GetWallId(wall), normalizedWallIdsBySourceId);
-                results.Add(BuildStandaloneWall(wall));
-            }
+            results.Add(container != null ? ReadContainer(container) : ReadWall(wall));
         }
-
-        return results;
     }
 
-    private static LhWorkWallDto BuildStandaloneWall(Wall wall)
+    private static LhWorkStateWallSource ReadWall(Wall wall)
     {
-        WallData data = wall.Data;
-        return new LhWorkWallDto
+        return new LhWorkStateWallSource
         {
-            id = data != null ? data.id ?? string.Empty : string.Empty,
-            name = wall.name ?? string.Empty,
-            start = LhWorkVector3Dto.FromVector3(data != null ? data.startPoint : Vector3.zero),
-            end = LhWorkVector3Dto.FromVector3(data != null ? data.endPoint : Vector3.zero),
-            thickness = data != null ? data.thickness : 0f,
-            height = data != null ? data.height : 0f,
-            centerY = data != null ? data.centerY : 0f,
-            textureCode = data != null ? data.TextureCode ?? string.Empty : string.Empty,
-            startVertexId = wall.StartVertexId,
-            endVertexId = wall.EndVertexId,
-            suppressStartHandle = wall.SuppressStartHandle,
-            suppressEndHandle = wall.SuppressEndHandle,
-            startSplitPoint = wall.IsStartSplitPoint,
-            endSplitPoint = wall.IsEndSplitPoint,
-            openings = new List<LhWorkOpeningDto>(),
+            Name = wall.name ?? string.Empty,
+            Wall = wall.Data,
+            StartVertexId = wall.StartVertexId,
+            EndVertexId = wall.EndVertexId,
+            SuppressStartHandle = wall.SuppressStartHandle,
+            SuppressEndHandle = wall.SuppressEndHandle,
+            StartSplitPoint = wall.IsStartSplitPoint,
+            EndSplitPoint = wall.IsEndSplitPoint,
         };
     }
 
-    private static LhWorkWallDto BuildContainerWall(WallOpeningContainer container, string collapsedId)
+    private static LhWorkStateWallSource ReadContainer(WallOpeningContainer container)
     {
-        string textureCode = ResolveContainerTextureCode(container);
-        return new LhWorkWallDto
+        var source = new LhWorkStateWallSource
         {
-            id = collapsedId ?? string.Empty,
-            name = container.name ?? string.Empty,
-            start = LhWorkVector3Dto.FromVector3(container.WallStart),
-            end = LhWorkVector3Dto.FromVector3(container.WallEnd),
-            thickness = container.WallThickness,
-            height = container.WallHeight,
-            centerY = container.CenterY,
-            textureCode = textureCode,
-            startVertexId = container.OuterStartVertexId,
-            endVertexId = container.OuterEndVertexId,
-            suppressStartHandle = container.SuppressOuterStartHandle,
-            suppressEndHandle = container.SuppressOuterEndHandle,
-            startSplitPoint = container.OuterStartSplitPoint,
-            endSplitPoint = container.OuterEndSplitPoint,
-            openings = BuildOpenings(container),
+            Name = container.name ?? string.Empty,
+            IsContainer = true,
+            Container = container.Data,
         };
-    }
 
-    private static string ResolveContainerTextureCode(WallOpeningContainer container)
-    {
-        if (container == null)
+        Wall[] segments = container.GetComponentsInChildren<Wall>(true);
+        for (int i = 0; i < segments.Length; i++)
         {
-            return string.Empty;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        for (int i = 0; i < walls.Length; i++)
-        {
-            Wall wall = walls[i];
-            if (wall == null || wall.Data == null || string.IsNullOrWhiteSpace(wall.Data.TextureCode))
-            {
-                continue;
-            }
-
-            return wall.Data.TextureCode;
-        }
-
-        return string.Empty;
-    }
-
-    private static List<LhWorkOpeningDto> BuildOpenings(WallOpeningContainer container)
-    {
-        List<LhWorkOpeningDto> results = new List<LhWorkOpeningDto>();
-        if (container == null)
-        {
-            return results;
+            source.SegmentWalls.Add(segments[i] != null ? segments[i].Data : null);
         }
 
         WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
         for (int i = 0; i < openings.Length; i++)
         {
-            WallOpening opening = openings[i];
-            if (opening == null)
+            if (openings[i] != null)
             {
-                continue;
+                source.Openings.Add(openings[i].Data);
             }
-
-            results.Add(new LhWorkOpeningDto
-            {
-                type = opening.Type.ToString(),
-                doorTypeKey = opening.DoorTypeKey ?? string.Empty,
-                windowTypeKey = opening.WindowTypeKey ?? string.Empty,
-                prefabKey = ResolveOpeningPrefabKey(opening),
-                doorOpensRight = opening.DoorOpensRight,
-                doorVerticalFlip = opening.DoorVerticalFlip,
-                facingMode = (int)opening.FacingMode,
-                centerDistance = opening.CenterDistance,
-                width = opening.Width,
-                height = opening.Height,
-                depth = opening.Depth,
-                bottomY = opening.BottomY,
-            });
         }
 
-        results.Sort((left, right) => left.centerDistance.CompareTo(right.centerDistance));
-        return results;
+        return source;
     }
 
-    private static string ResolveOpeningPrefabKey(WallOpening opening)
+    private static void CollectRooms(RoomManager roomManager, List<LhWorkStateRoomSource> results)
     {
-        if (opening == null)
-        {
-            return string.Empty;
-        }
-
-        return opening.Type == OpeningPlacementType.Door
-            ? opening.DoorTypeKey ?? string.Empty
-            : opening.WindowTypeKey ?? string.Empty;
-    }
-
-    private static List<LhWorkRoomDto> BuildRooms(RoomManager roomManager, Dictionary<string, string> normalizedWallIdsBySourceId)
-    {
-        List<LhWorkRoomDto> results = new List<LhWorkRoomDto>();
         if (roomManager == null)
         {
-            return results;
+            return;
         }
 
         List<Room> rooms = roomManager.GetAllRooms();
         for (int i = 0; i < rooms.Count; i++)
         {
             Room room = rooms[i];
-            if (room == null)
+            if (room != null)
             {
-                continue;
+                results.Add(new LhWorkStateRoomSource { Data = room.Data, ObjectName = room.name ?? string.Empty });
             }
-
-            RoomData data = room.Data;
-            results.Add(new LhWorkRoomDto
-            {
-                name = !string.IsNullOrEmpty(room.RoomName) ? room.RoomName : room.name ?? string.Empty,
-                roomTypeKey = room.RoomTypeKey ?? string.Empty,
-                roomCode = room.RoomCode ?? string.Empty,
-                roomNativeCode = room.RoomNativeCode ?? string.Empty,
-                floorTextureCode = room.FloorTextureCode ?? string.Empty,
-                ceilingTextureCode = room.CeilingTextureCode ?? string.Empty,
-                isManualRoom = room.IsManualRoom,
-                placementOffset = LhWorkVector3Dto.FromVector3(data != null ? data.PlacementOffset : Vector3.zero),
-                boundaryVertices = ToVectorDtos(room.BoundaryVertices),
-                wallIds = NormalizeWallIds(data != null ? data.WallIds : null, normalizedWallIdsBySourceId),
-                manualWallSelectionEnabled = data != null && data.ManualWallSelectionEnabled,
-                manualWallIds = NormalizeWallIds(data != null ? data.ManualWallIds : null, normalizedWallIdsBySourceId),
-                baseboardMode = data != null ? (int)data.BaseboardMode : (int)BaseboardMode.Auto,
-                baseboardExcludedWallIds = NormalizeWallIds(
-                    data != null ? data.BaseboardExcludedWallIds : null,
-                    normalizedWallIdsBySourceId),
-            });
         }
-
-        return results;
     }
 
-    private static List<LhWorkFurnitureDto> BuildFurniture(Transform furnitureRoot, RoomManager roomManager)
+    private static void CollectFurniture(Transform furnitureRoot, RoomManager roomManager, List<LhWorkStateFurnitureSource> results)
     {
-        List<LhWorkFurnitureDto> results = new List<LhWorkFurnitureDto>();
         if (furnitureRoot == null)
         {
-            return results;
+            return;
         }
 
         FurnitureInstance[] instances = furnitureRoot.GetComponentsInChildren<FurnitureInstance>(true);
@@ -238,58 +123,34 @@ public static class LhWorkStateBuilder
                 instance.SetCurrentRoom(currentRoom);
             }
 
-            results.Add(new LhWorkFurnitureDto
+            var source = new LhWorkStateFurnitureSource
             {
-                catalogCode = instance.CatalogCode ?? string.Empty,
-                exportCode = instance.ExportCode ?? string.Empty,
-                nativeCode = instance.NativeCode ?? string.Empty,
-                name = instance.name ?? string.Empty,
-                furnishLocationCode = instance.FurnishLocationCode ?? string.Empty,
-                position = LhWorkVector3Dto.FromVector3(instance.transform.position),
-                eulerAngles = LhWorkVector3Dto.FromVector3(instance.transform.eulerAngles),
-                localScale = LhWorkVector3Dto.FromVector3(instance.transform.localScale),
-                isPlaced = instance.IsPlaced,
-                roomName = currentRoom != null
-                    ? (!string.IsNullOrEmpty(currentRoom.RoomName) ? currentRoom.RoomName : currentRoom.name ?? string.Empty)
-                    : string.Empty,
-                defects = BuildFurnitureDefects(instance, currentRoom),
-            });
-        }
+                CatalogCode = instance.CatalogCode ?? string.Empty,
+                ExportCode = instance.ExportCode ?? string.Empty,
+                NativeCode = instance.NativeCode ?? string.Empty,
+                Name = instance.name ?? string.Empty,
+                FurnishLocationCode = instance.FurnishLocationCode ?? string.Empty,
+                Position = instance.transform.position,
+                EulerAngles = instance.transform.eulerAngles,
+                LocalScale = instance.transform.localScale,
+                IsPlaced = instance.IsPlaced,
+                RoomName = currentRoom != null ? LhWorkStateAssembler.RoomDisplayName(currentRoom.RoomName, currentRoom.name) : string.Empty,
+                RoomCode = RoomCodeResolver.Resolve(currentRoom),
+            };
 
-        return results;
-    }
-
-    private static List<LhWorkFurnitureDefectDto> BuildFurnitureDefects(FurnitureInstance instance, Room room)
-    {
-        List<LhWorkFurnitureDefectDto> results = new List<LhWorkFurnitureDefectDto>();
-        IReadOnlyList<FurnitureDefectCatalogEntry> defects = instance != null ? instance.ExportDefects : null;
-        if (defects == null)
-        {
-            return results;
-        }
-
-        for (int i = 0; i < defects.Count; i++)
-        {
-            FurnitureDefectCatalogEntry defect = defects[i];
-            if (defect == null)
+            if (instance.ExportDefects != null)
             {
-                continue;
+                source.Defects.AddRange(instance.ExportDefects);
             }
 
-            results.Add(new LhWorkFurnitureDefectDto
-            {
-                mntnCd = FurnitureDefects.ExportMntnCd(RoomCodeResolver.Resolve(room), defect.mntnCd),
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
+            results.Add(source);
         }
-
-        return results;
     }
 
+    // The furniture may stand in a room the manager does not list yet, so active scene rooms are candidates too.
     private static List<Room> CollectRoomCandidates(RoomManager roomManager)
     {
-        List<Room> results = new List<Room>();
+        var results = new List<Room>();
         if (roomManager != null)
         {
             List<Room> managerRooms = roomManager.GetAllRooms();
@@ -313,155 +174,14 @@ public static class LhWorkStateBuilder
 
     private static void AddUniqueRoom(List<Room> rooms, Room room)
     {
-        if (rooms == null || room == null || rooms.Contains(room))
+        if (room != null && !rooms.Contains(room))
         {
-            return;
+            rooms.Add(room);
         }
-
-        rooms.Add(room);
-    }
-
-    private static List<LhWorkVector3Dto> ToVectorDtos(IReadOnlyList<Vector3> values)
-    {
-        List<LhWorkVector3Dto> results = new List<LhWorkVector3Dto>();
-        if (values == null)
-        {
-            return results;
-        }
-
-        for (int i = 0; i < values.Count; i++)
-        {
-            results.Add(LhWorkVector3Dto.FromVector3(values[i]));
-        }
-
-        return results;
-    }
-
-    private static List<string> NormalizeWallIds(IReadOnlyList<string> values, Dictionary<string, string> normalizedWallIdsBySourceId)
-    {
-        List<string> results = new List<string>();
-        if (values == null)
-        {
-            return results;
-        }
-
-        HashSet<string> seenIds = new HashSet<string>(System.StringComparer.Ordinal);
-        for (int i = 0; i < values.Count; i++)
-        {
-            string sourceId = values[i] ?? string.Empty;
-            if (normalizedWallIdsBySourceId == null ||
-                !normalizedWallIdsBySourceId.TryGetValue(sourceId, out string normalizedId))
-            {
-                continue;
-            }
-
-            if (seenIds.Add(normalizedId))
-            {
-                results.Add(normalizedId);
-            }
-        }
-
-        return results;
-    }
-
-    private static string GetCollapsedContainerId(WallOpeningContainer container)
-    {
-        if (container == null)
-        {
-            return string.Empty;
-        }
-
-        if (!string.IsNullOrWhiteSpace(container.PersistentWallId))
-        {
-            return container.PersistentWallId;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        for (int i = 0; i < walls.Length; i++)
-        {
-            string id = GetWallId(walls[i]);
-            if (!string.IsNullOrEmpty(id))
-            {
-                return id;
-            }
-        }
-
-        return container.name ?? string.Empty;
-    }
-
-    private static void RegisterContainerWallIds(
-        WallOpeningContainer container,
-        string collapsedId,
-        Dictionary<string, string> normalizedWallIdsBySourceId)
-    {
-        if (container == null || normalizedWallIdsBySourceId == null)
-        {
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(container.PersistentWallId) && HasExportableRoomWallReferenceLength(container))
-        {
-            normalizedWallIdsBySourceId[container.PersistentWallId] = collapsedId ?? string.Empty;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        for (int i = 0; i < walls.Length; i++)
-        {
-            RegisterWallId(walls[i], collapsedId, normalizedWallIdsBySourceId);
-        }
-    }
-
-    private static void RegisterWallId(
-        Wall wall,
-        string normalizedId,
-        Dictionary<string, string> normalizedWallIdsBySourceId)
-    {
-        if (wall == null || normalizedWallIdsBySourceId == null || !HasExportableRoomWallReferenceLength(wall))
-        {
-            return;
-        }
-
-        string sourceId = GetWallId(wall);
-        if (string.IsNullOrEmpty(sourceId))
-        {
-            return;
-        }
-
-        normalizedWallIdsBySourceId[sourceId] = normalizedId ?? string.Empty;
-    }
-
-    private static string GetWallId(Wall wall)
-    {
-        return wall != null && wall.Data != null ? wall.Data.id ?? string.Empty : string.Empty;
-    }
-
-    private static bool HasExportableRoomWallReferenceLength(Wall wall)
-    {
-        if (wall == null || wall.Data == null)
-        {
-            return false;
-        }
-
-        Vector3 delta = wall.Data.endPoint - wall.Data.startPoint;
-        delta.y = 0f;
-        return delta.magnitude >= MinimumExportedRoomWallReferenceLength;
-    }
-
-    private static bool HasExportableRoomWallReferenceLength(WallOpeningContainer container)
-    {
-        if (container == null)
-        {
-            return false;
-        }
-
-        Vector3 delta = container.WallEnd - container.WallStart;
-        delta.y = 0f;
-        return delta.magnitude >= MinimumExportedRoomWallReferenceLength;
     }
 
     private static bool IsPreviewWall(Transform root)
     {
-        return root != null &&
-               string.Equals(root.name, "WallPreview", System.StringComparison.OrdinalIgnoreCase);
+        return string.Equals(root.name, "WallPreview", System.StringComparison.OrdinalIgnoreCase);
     }
 }
