@@ -269,6 +269,8 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 
 1차 묶음(2026-11-27)으로 해결: opening 벽 텍스처 소실과 불러오기 재질 미적용, CAD 블록 삽입 변환·숨김·제외 레이어, 꼭짓점 병합 시 좌표 미이동(컨테이너 끝 병합이 되돌아가던 문제 포함). 불러올 때 바닥·천장 재질은 `RoomVisualizer`가 코드로 찾아 입히므로 문제가 없었다.
 
+2차 묶음(2026-11-27)으로 해결: 가구 방 판정을 배치·저장·불러오기·export에서 한 규칙(방 꼭짓점 다각형에 가구 바닥 크기 전체 또는 중심점, 현재 방 유지)으로 통일하고 저장 때의 중심점 재보정을 뺐다. 하자 패널의 빈 위치 코드와 항목 키 순서, 하자 코드 응답의 역슬래시 삭제도 고쳤다.
+
 - 문·창 패널의 빈 버튼(`SetDoorOpensRight`, `SetDoorVerticalFlip` 미연결), 방 자동 매칭 축소.
 - 숨긴 파라메트릭 부품이 마지막 Transform을 유지함.
 - 문·창이 있는 벽의 바깥 분할점을 끌면 결과 점이 항상 벽 선 위로 붙음. 여러 opening 구간에 걸치면 처음 하나에서만 밀어냄(`OpeningPlacementRulesTests`).
@@ -277,9 +279,8 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - opening을 크게 건너뛰는 분할점 드래그는 막지 않고 opening을 함께 끌고 감.
 - `RepositionOpeningsAfterContainerSpanChange`가 순회 중인 `cachedOpenings`를 `ClampOpeningCenterDistance`가 다시 채움. opening이 두 개 이상이면 기준 스냅샷 순서와 어긋날 수 있음(테스트 없음).
 - 컨테이너 끝 드래그는 매 프레임 새 스냅샷을 기준으로 누적되고, 분할점 드래그는 드래그 시작 스냅샷을 기준으로 함. 같은 손동작이라도 두 경로의 결과가 다를 수 있음.
-- 가구의 방 포함 판정이 세 곳에서 다름: 배치는 방의 `PlacementOffset`을 더한 다각형, 저장·export(`FurnitureRoomResolver`)는 offset 없는 다각형(bounds 또는 중심점), 저장 데이터 보정(`LhWorkStateRoomUtility`)은 중심점만 봄. offset이 0이 아닌 방에서는 배치한 방과 저장·export 시 방이 달라질 수 있음(`FurnitureBehaviourTests`).
-- 하자 패널에서 위치 드롭다운이 없을 때 배치된 가구의 위치 코드가 빈 문자열이 됨. 패널 항목 키가 `displayName`보다 프리팹 이름을 먼저 씀.
-- `NormalizeDefectCodeJson`이 `resultData`의 역슬래시를 모두 지움(값 안의 정상 역슬래시도 사라짐).
+- 하자 패널에서 위치 코드가 비어 있거나 목록에 없는 배치 가구를 선택하면, 패널이 위치 코드를 첫 옵션 "2"로 바꿔 저장한다(테스트 없음).
+- 하자 코드 응답에서 `resultData`가 문자열이 아니라 배열·객체로 오면 빈 목록이 된다(실제 사례 없음).
 - `FurnitureDefectPanelController`의 `Awake`/`Start`, `FurnitureMenuController`의 `Awake`/`OnEnable`이 초기화를 두 번 함.
 - 저장 시 방이 참조할 수 있는 벽 id: 길이가 0.05 미만인 벽 선(컨테이너)이라도 그 안의 세그먼트가 0.05 이상이면 세그먼트 id가 벽 선의 저장 id로 등록됨. 벽 선 자신의 영구 id는 등록되지 않음. 같은 id의 독립 벽이 둘이면 나중 벽이 이김(`LhWorkStateAssemblerTests`).
 - export(`LhSceneExportBehaviourTests`·`LhSceneExportAssemblerTests`에 고정):
