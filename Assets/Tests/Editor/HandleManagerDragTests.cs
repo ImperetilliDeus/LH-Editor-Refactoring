@@ -133,10 +133,30 @@ public class HandleManagerDragTests
         Assert.That(GroupEndpointCount(GetGroup(2)), Is.EqualTo(2));
         Assert.That(Read<bool>(handleManager, "IsDraggingHandle"), Is.False);
 
-        // The merge only re-ids the wall; it does not move the dropped endpoint onto the target vertex.
-        AssertXZ(StartOf(second), 4.05f, 0f);
+        // The dropped endpoint lands exactly on the vertex it merged into, so the walls really touch.
+        AssertXZ(StartOf(second), 4f, 0f);
         AssertXZ(EndOf(first), 4f, 0f);
-        AssertXZ(GroupPoint(GetGroup(2)), 4.025f, 0f);
+        AssertXZ(GroupPoint(GetGroup(2)), 4f, 0f);
+    }
+
+    [Test]
+    public void ContainerOuterEnd_ReleasedNearAnotherVertex_MovesOntoItAndKeepsTheMerge()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, false, false, 5f, 2f);
+        Component wall = CreateWall(new Vector3(12f, 0f, 0f), new Vector3(12f, 0f, 4f), 21, 22);
+
+        BeginDrag(12);
+        DragTo(new Vector3(11.95f, 0f, 0.05f));
+        EndDrag();
+
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 12f, 0f);
+        Assert.That(Read<int>(container, "OuterEndVertexId"), Is.EqualTo(21));
+        AssertXZ(EndOf(FindWallByEndVertex(container, 21)), 12f, 0f);
+        Assert.That(Read<int>(wall, "StartVertexId"), Is.EqualTo(21));
+        Assert.That(GetGroup(12), Is.Null);
+        Assert.That(GroupEndpointCount(GetGroup(21)), Is.EqualTo(2));
+        Assert.That(OpeningCenter(container), Is.EqualTo(5f).Within(Tolerance));
     }
 
     [Test]

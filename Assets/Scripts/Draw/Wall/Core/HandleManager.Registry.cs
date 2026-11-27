@@ -233,6 +233,17 @@ public partial class HandleManager
         int oldVertexId = source.vertexId;
         int newVertexId = target.vertexId;
 
+        // Land exactly on the target vertex so the walls really touch, not just share an id.
+        if (TryGetEndpointPoint(target, out Vector3 targetPoint))
+        {
+            ApplyVertexDrag(source, targetPoint);
+            if (draggingGroup != null && draggingGroup.vertexId == oldVertexId)
+            {
+                // A container drag may rebuild its segments and relink the dragging group.
+                source = draggingGroup;
+            }
+        }
+
         for (int i = 0; i < source.endpoints.Count; i++)
         {
             EndpointRef endpointRef = source.endpoints[i];
@@ -251,6 +262,16 @@ public partial class HandleManager
             {
                 wall.EndVertexId = newVertexId;
             }
+
+            // The container's outer ids drive the next segment rebuild; without this the merge is undone.
+            WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
+            if (container != null &&
+                (container.OuterStartVertexId == oldVertexId || container.OuterEndVertexId == oldVertexId))
+            {
+                container.SetOuterVertexIds(
+                    container.OuterStartVertexId == oldVertexId ? newVertexId : container.OuterStartVertexId,
+                    container.OuterEndVertexId == oldVertexId ? newVertexId : container.OuterEndVertexId);
+            }
         }
 
         RemoveGroupById(oldVertexId);
@@ -261,6 +282,29 @@ public partial class HandleManager
         }
 
         return source;
+    }
+
+    // A real wall endpoint of the group. The group's worldPoint is an average and would leave both walls off.
+    private static bool TryGetEndpointPoint(VertexGroup group, out Vector3 point)
+    {
+        for (int i = 0; i < group.endpoints.Count; i++)
+        {
+            EndpointRef endpointRef = group.endpoints[i];
+            Wall wall = endpointRef?.entry?.wallComponent;
+            if (wall == null)
+            {
+                continue;
+            }
+
+            point = endpointRef.isStart ? wall.Data.startPoint : wall.Data.endPoint;
+            if (PointXZ.IsFinite(point))
+            {
+                return true;
+            }
+        }
+
+        point = default;
+        return false;
     }
 
     // Closest group within the threshold; on equal distance the later group wins.
