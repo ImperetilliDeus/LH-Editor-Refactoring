@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using static ParametricOpeningProfiles;
 
 internal static class ParametricOpeningMaterialRules
 {
@@ -268,40 +269,6 @@ internal static class ParametricOpeningMaterialRules
 
         material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         return material;
-    }
-
-    private static bool IsDoorProfile(string activeProfileKey)
-    {
-        return string.Equals(activeProfileKey, ParametricOpeningProfileKeys.EntranceDoorLockset, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.SingleEntranceDoor, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.EntranceDoorSidePanel, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteGlassFrameDoor, StringComparison.Ordinal) ||
-               (!string.IsNullOrEmpty(activeProfileKey) && activeProfileKey.Contains("DOOR"));
-    }
-
-    private static bool IsWhiteDoorProfile(string activeProfileKey)
-    {
-        return !string.IsNullOrWhiteSpace(activeProfileKey) &&
-               activeProfileKey.IndexOf("WHITE_", StringComparison.Ordinal) >= 0;
-    }
-
-    private static bool ContainsAny(string value, params string[] patterns)
-    {
-        if (string.IsNullOrEmpty(value) || patterns == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < patterns.Length; i++)
-        {
-            if (!string.IsNullOrEmpty(patterns[i]) &&
-                value.IndexOf(patterns[i], StringComparison.Ordinal) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
 

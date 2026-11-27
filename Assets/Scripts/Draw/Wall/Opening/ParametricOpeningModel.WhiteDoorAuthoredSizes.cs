@@ -1,4 +1,5 @@
 using UnityEngine;
+using static ParametricOpeningProfiles;
 
 internal static class WhiteDoorOpeningPartSizes
 {
@@ -179,23 +180,5 @@ internal static class WhiteDoorOpeningPartSizes
         }
 
         return Vector3.one * minimumSize;
-    }
-
-    private static bool ContainsAny(string value, params string[] patterns)
-    {
-        if (string.IsNullOrEmpty(value) || patterns == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < patterns.Length; i++)
-        {
-            if (!string.IsNullOrEmpty(patterns[i]) && value.Contains(patterns[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

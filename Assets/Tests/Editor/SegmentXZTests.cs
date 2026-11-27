@@ -25,6 +25,36 @@ public class SegmentXZTests
     }
 
     [Test]
+    public void ClosestPoint_ProjectsInsideTheSegmentAndKeepsThePointHeight()
+    {
+        Vector3 closest = SegmentXZ.ClosestPoint(new Vector3(2f, 7f, 3f), new Vector3(0f, 1f, 0f), new Vector3(4f, 1f, 0f));
+
+        Assert.That(closest.x, Is.EqualTo(2f).Within(Tolerance));
+        Assert.That(closest.y, Is.EqualTo(7f).Within(Tolerance));
+        Assert.That(closest.z, Is.EqualTo(0f).Within(Tolerance));
+    }
+
+    [Test]
+    public void ClosestPoint_ClampsToTheNearerEnd()
+    {
+        Vector3 start = new Vector3(0f, 0f, 0f);
+        Vector3 end = new Vector3(0f, 0f, 4f);
+
+        Assert.That(SegmentXZ.ClosestPoint(new Vector3(1f, 0f, -3f), start, end), Is.EqualTo(start));
+        Assert.That(SegmentXZ.ClosestPoint(new Vector3(-1f, 0f, 9f), start, end), Is.EqualTo(end));
+    }
+
+    [Test]
+    public void ClosestPoint_TreatsZeroLengthSegmentAsItsStart()
+    {
+        Vector3 point = new Vector3(1f, 0f, 1f);
+
+        Vector3 closest = SegmentXZ.ClosestPoint(new Vector3(5f, 2f, 5f), point, point);
+
+        Assert.That(closest, Is.EqualTo(new Vector3(1f, 2f, 1f)));
+    }
+
+    [Test]
     public void TryProjectInteriorPoint_ProjectsOntoSegmentAndKeepsStartHeight()
     {
         bool ok = SegmentXZ.TryProjectInteriorPoint(

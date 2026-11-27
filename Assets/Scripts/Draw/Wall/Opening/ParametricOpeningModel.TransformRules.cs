@@ -1,4 +1,5 @@
 using System;
+using static ParametricOpeningProfiles;
 
 internal enum AxisAnchor
 {
@@ -292,51 +293,5 @@ internal static class ParametricOpeningPartTransformRules
         }
 
         return AxisAnchor.Center;
-    }
-
-    private static bool IsDoorProfile(string activeProfileKey)
-    {
-        return string.Equals(activeProfileKey, ParametricOpeningProfileKeys.EntranceDoorLockset, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.SingleEntranceDoor, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.EntranceDoorSidePanel, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteGlassFrameDoor, StringComparison.Ordinal) ||
-               (!string.IsNullOrEmpty(activeProfileKey) && activeProfileKey.Contains("DOOR"));
-    }
-
-    private static bool IsSingleEntranceDoorProfile(string activeProfileKey)
-    {
-        return string.Equals(activeProfileKey, ParametricOpeningProfileKeys.SingleEntranceDoor, StringComparison.Ordinal);
-    }
-
-    private static bool IsEntranceDoorSidePanelProfile(string activeProfileKey)
-    {
-        return string.Equals(activeProfileKey, ParametricOpeningProfileKeys.EntranceDoorSidePanel, StringComparison.Ordinal);
-    }
-
-    private static bool IsWindowProfile(string activeProfileKey)
-    {
-        return string.Equals(activeProfileKey, ParametricOpeningProfileKeys.BalconyRailingWindow, StringComparison.Ordinal) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteTwoPanelWindow, StringComparison.Ordinal) ||
-               (!string.IsNullOrEmpty(activeProfileKey) &&
-                (activeProfileKey.Contains("WINDOW") || activeProfileKey.Contains("BALCONY")));
-    }
-
-    private static bool ContainsAny(string value, params string[] patterns)
-    {
-        if (string.IsNullOrEmpty(value) || patterns == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < patterns.Length; i++)
-        {
-            if (!string.IsNullOrEmpty(patterns[i]) &&
-                value.IndexOf(patterns[i], StringComparison.Ordinal) >= 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

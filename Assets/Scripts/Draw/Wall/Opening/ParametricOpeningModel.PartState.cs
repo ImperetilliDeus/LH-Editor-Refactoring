@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using static ParametricOpeningProfiles;
 
 public sealed partial class ParametricOpeningModel
 {

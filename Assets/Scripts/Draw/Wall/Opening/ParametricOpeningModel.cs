@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using static ParametricOpeningProfiles;
 
 public sealed partial class ParametricOpeningModel : MonoBehaviour
 {

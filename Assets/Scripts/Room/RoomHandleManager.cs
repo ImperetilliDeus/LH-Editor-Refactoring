@@ -840,7 +840,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         for (int i = 0; i < segments.Count; i++)
         {
             SnapManager.WallSnapSegment segment = segments[i];
-            Vector3 candidate = GetClosestPointOnSegmentXZ(worldPoint, segment.start, segment.end);
+            Vector3 candidate = SegmentXZ.ClosestPoint(worldPoint, segment.start, segment.end);
             float dx = worldPoint.x - candidate.x;
             float dz = worldPoint.z - candidate.z;
             float distanceSqr = dx * dx + dz * dz;
@@ -866,24 +866,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         return true;
-    }
-
-    private static Vector3 GetClosestPointOnSegmentXZ(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
-    {
-        Vector2 p = new Vector2(point.x, point.z);
-        Vector2 a = new Vector2(segmentStart.x, segmentStart.z);
-        Vector2 b = new Vector2(segmentEnd.x, segmentEnd.z);
-        Vector2 ab = b - a;
-        float abSqrMagnitude = ab.sqrMagnitude;
-        if (abSqrMagnitude <= 0.0000001f)
-        {
-            return new Vector3(segmentStart.x, point.y, segmentStart.z);
-        }
-
-        float t = Vector2.Dot(p - a, ab) / abSqrMagnitude;
-        t = Mathf.Clamp01(t);
-        Vector2 projected = a + ab * t;
-        return new Vector3(projected.x, point.y, projected.y);
     }
 
     private bool HasCameraStateChanged()

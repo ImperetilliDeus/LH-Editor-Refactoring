@@ -24,6 +24,26 @@ public static class SegmentXZ
         return closestOffset.sqrMagnitude;
     }
 
+    // Closest point to point on the segment in XZ, clamped to the ends. The result keeps point.y; a segment shorter
+    // than about 3e-4 is treated as its start point.
+    public static Vector3 ClosestPoint(Vector3 point, Vector3 startPoint, Vector3 endPoint)
+    {
+        Vector2 p = new Vector2(point.x, point.z);
+        Vector2 a = new Vector2(startPoint.x, startPoint.z);
+        Vector2 b = new Vector2(endPoint.x, endPoint.z);
+        Vector2 ab = b - a;
+        float abSqrMagnitude = ab.sqrMagnitude;
+        if (abSqrMagnitude <= 0.0000001f)
+        {
+            return new Vector3(startPoint.x, point.y, startPoint.z);
+        }
+
+        float t = Vector2.Dot(p - a, ab) / abSqrMagnitude;
+        t = Mathf.Clamp01(t);
+        Vector2 projected = a + ab * t;
+        return new Vector3(projected.x, point.y, projected.y);
+    }
+
     // Projects point onto the segment and succeeds only when the projection stays more than minimumEndDistance
     // away from both ends. The result keeps startPoint.y.
     public static bool TryProjectInteriorPoint(
