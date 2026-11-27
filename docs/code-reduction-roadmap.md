@@ -213,7 +213,7 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 
 남은 후보 (2차):
 
-- 컨테이너 레이아웃 루프 중복: `BuildContainerPreviewSegments`와 `WallOpeningLayoutRebuildController.RebuildContainer`
+- 컨테이너 레이아웃 루프 중복: `BuildContainerPreviewSegments`와 `WallOpeningLayoutRebuildController.RebuildContainer` (2026-11 완료: 둘 다 `OpeningSegmentPlanner` 사용, 차이는 미리보기 규칙으로만 남김)
 - 벽 세그먼트 생성 3벌(`CreateWallSegment`, `WallOpeningGeometryFactory.CreateStandaloneWallSegment`, `CreateRestoredWall`) 통합
 - `OpeningStateSnapshot` 생성 2벌 통합 (2026-11 완료: `OpeningData`로 승격, `opening.Data`로 대체)
 - "보이는 벽" 필터 5벌, 벽 중점 투영 5벌 통합

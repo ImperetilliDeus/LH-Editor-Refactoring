@@ -203,7 +203,11 @@ LhSceneExporter
 | 3 | 방 + 벽 데이터: `WallData`, `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`)를 백엔드로 | 완료 |
 | 4a | 벽·opening 1차: 죽은 코드 제거, 동일 중복 통합(`SegmentXZ.ClosestPoint`, `ParametricOpeningProfiles`), 이미 순수한 opening 규칙을 `Core/Opening`으로 이동 | 완료 |
 | 4b | opening 데이터 모델(`OpeningData`)과 벽 선 데이터(`OpeningContainerData`) 도입, opening 종류 enum(`OpeningPlacementType`) 독립, 레이아웃·분할 계산(`OpeningLayoutService`, `OpeningContainerSplitPlanner`, `OpeningSizeLimits`)을 백엔드로 | 완료 |
-| 4c | 세그먼트 배치와 모델 부품 배치를 결과 데이터로 돌려주는 구조로 변경, `WallOpeningPlacementManager`·`HandleManager` 분해 | 예정 |
+| 4c-1 | 벽 선을 문·창 주위 세그먼트로 나누는 계획(`OpeningSegmentPlanner`)을 백엔드로. 재구성과 드래그 미리보기가 같은 계산을 씀 | 완료 |
+| 4c-2 | 문·창 모델 부품 배치를 데이터(`ParametricPartPlacement` 목록)로: 흰 문 3종, 현관문, 흰 두 짝 창, 환기창 2형, 팬트리, 입면 분할 창, 3연동 미닫이 | 완료 |
+| 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림(`ApplyPart`)의 배치 데이터화 (실행 중 복제 포함) | 예정 |
+| 4c-4 | `WallOpeningPlacementManager` 분해 (순수 판단을 plain 클래스로) | 예정 |
+| 4c-5 | `HandleManager` 분해. 드래그·체인·병합 경로에 테스트가 없으므로 특성 테스트를 먼저 작성 | 예정 |
 | 5 | 가구 | 예정 |
 | 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
@@ -232,3 +236,10 @@ LhSceneExporter
 
 - 로드할 때 벽 이름을 `wall01`부터 빈 번호 없이 다시 매깁니다.
 - opening이 있는 벽의 텍스처 코드는 저장·로드를 거치면 빈 값이 됩니다. `RebuildOpeningContainer`가 만든 세그먼트 벽이 텍스처 코드를 물려받지 않기 때문입니다. 결함이며, 고치면 기대 파일도 함께 갱신합니다.
+
+`ParametricOpeningLayoutGoldenTests`는 카탈로그의 문·창 모델 11종을 한 인스턴스에서 다섯 크기로 차례로 바꾸며 모든 부품의 표시 여부·위치·회전·스케일을 `Fixtures/Golden/parametric-<종류>.txt`와 비교합니다. 숨겨진 부품은 마지막으로 보였을 때의 위치를 그대로 가지므로, 같은 크기로 돌아와도 숨김 부품 값은 처음과 다를 수 있습니다(화면 결과는 같음).
+
+### 코어 이식 시 주의
+
+- 경계값 float 비교는 Unity(Mono)와 .NET에서 결과가 다를 수 있습니다. 예: 폭이 최소 길이와 정확히 같은 opening의 `e <= s + 0.01` 비교가 .NET에서는 참, Unity에서는 거짓이었습니다. 웹(wasm)에서 같은 코어를 쓸 때 정확히 경계인 입력은 데스크톱과 다르게 판정될 수 있으니, 경계 동작에 의존하는 테스트를 두지 않습니다.
+- 결함 의심(코드 판독, 실행 확인 안 함): 체인 드래그가 미리보기 실패로 전체 재구성에 떨어지면 `HandleManager.ApplyVertexDrag`의 split-chain 분기가 `draggingGroup`을 새로 만들어진 그룹으로 다시 연결하지 않습니다. 4c-5에서 특성 테스트로 확인합니다.
