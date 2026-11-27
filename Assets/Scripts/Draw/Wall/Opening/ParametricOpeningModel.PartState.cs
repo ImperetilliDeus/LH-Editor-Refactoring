@@ -7,20 +7,13 @@ public sealed partial class ParametricOpeningModel
     private sealed partial class PartState
     {
         public readonly Transform Transform;
-        public readonly Vector3 LocalPosition;
         public readonly Quaternion LocalRotation;
-        public readonly Vector3 LocalScale;
-        public readonly Vector3 Size;
-        public readonly bool StretchX;
-        public readonly bool StretchY;
-        public readonly bool StretchZ;
-        public readonly bool UseAdditiveStretchX;
-        public readonly bool UseAdditiveStretchY;
-        public readonly bool UseAdditiveStretchZ;
-        public readonly bool IsRailingVerticalBar;
-        public readonly AxisAnchor AnchorX;
-        public readonly AxisAnchor AnchorY;
-        public readonly AxisAnchor AnchorZ;
+        public readonly ParametricPartSnapshot Snapshot;
+
+        public Vector3 LocalPosition => Snapshot.localPosition;
+        public Vector3 LocalScale => Snapshot.localScale;
+        public Vector3 Size => Snapshot.size;
+        public bool IsRailingVerticalBar => Snapshot.isRailingVerticalBar;
 
         public PartState(
             Transform transform,
@@ -29,21 +22,28 @@ public sealed partial class ParametricOpeningModel
             bool activeUsesBlenderLocalAxes)
         {
             Transform = transform;
-            LocalPosition = transform.localPosition;
             LocalRotation = transform.localRotation;
-            LocalScale = transform.localScale;
-            Size = ResolveAuthoredPartSize(transform, referenceSize, activeProfileKey);
-            StretchX = ParametricOpeningPartTransformRules.ShouldStretchX(transform.name, activeProfileKey);
-            StretchY = ParametricOpeningPartTransformRules.ShouldStretchY(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
-            StretchZ = ParametricOpeningPartTransformRules.ShouldStretchZ(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
+            bool stretchX = ParametricOpeningPartTransformRules.ShouldStretchX(transform.name, activeProfileKey);
+            bool stretchY = ParametricOpeningPartTransformRules.ShouldStretchY(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
+            bool stretchZ = ParametricOpeningPartTransformRules.ShouldStretchZ(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
             bool isDoorProfile = IsDoorProfile(activeProfileKey);
-            UseAdditiveStretchX = isDoorProfile && StretchX;
-            UseAdditiveStretchY = isDoorProfile && StretchY;
-            UseAdditiveStretchZ = isDoorProfile && StretchZ;
-            IsRailingVerticalBar = transform.name.Contains("Railing_Vertical_Bar");
-            AnchorX = ParametricOpeningPartTransformRules.ResolveXAnchor(transform.name, activeProfileKey);
-            AnchorY = ParametricOpeningPartTransformRules.ResolveYAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
-            AnchorZ = ParametricOpeningPartTransformRules.ResolveZAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
+            Snapshot = new ParametricPartSnapshot
+            {
+                name = transform.name,
+                localPosition = transform.localPosition,
+                localScale = transform.localScale,
+                size = ResolveAuthoredPartSize(transform, referenceSize, activeProfileKey),
+                stretchX = stretchX,
+                stretchY = stretchY,
+                stretchZ = stretchZ,
+                additiveStretchX = isDoorProfile && stretchX,
+                additiveStretchY = isDoorProfile && stretchY,
+                additiveStretchZ = isDoorProfile && stretchZ,
+                isRailingVerticalBar = transform.name.Contains("Railing_Vertical_Bar"),
+                anchorX = ParametricOpeningPartTransformRules.ResolveXAnchor(transform.name, activeProfileKey),
+                anchorY = ParametricOpeningPartTransformRules.ResolveYAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes),
+                anchorZ = ParametricOpeningPartTransformRules.ResolveZAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes),
+            };
         }
 
         private static Vector3 ResolveAuthoredPartSize(Transform transform, Vector3 referenceSize, string activeProfileKey)
