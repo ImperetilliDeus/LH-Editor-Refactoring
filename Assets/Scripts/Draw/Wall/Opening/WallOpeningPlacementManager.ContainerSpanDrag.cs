@@ -277,7 +277,7 @@ public partial class WallOpeningPlacementManager
         for (int i = 0; i < openingCount; i++)
         {
             WallOpening opening = cachedOpenings[i];
-            OpeningStateSnapshot openingSnapshot = baselineSnapshot.openings[i];
+            OpeningData openingSnapshot = baselineSnapshot.openings[i];
             float nextCenterDistance = LinearSpan.ResolveCenterAfterSpanChange(
                 openingSnapshot.centerDistance,
                 oldLength,

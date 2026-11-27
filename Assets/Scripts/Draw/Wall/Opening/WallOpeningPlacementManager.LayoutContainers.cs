@@ -297,8 +297,8 @@ public partial class WallOpeningPlacementManager
         }
 
         OpeningLayoutSnapshot sourceSnapshot = CaptureLayoutSnapshot(container);
-        List<OpeningStateSnapshot> leftOpenings = new List<OpeningStateSnapshot>();
-        List<OpeningStateSnapshot> rightOpenings = new List<OpeningStateSnapshot>();
+        List<OpeningData> leftOpenings = new List<OpeningData>();
+        List<OpeningData> rightOpenings = new List<OpeningData>();
         OpeningContainerSplitPlanner.PartitionOpeningsForSplit(
             cachedOpenings,
             splitDistance,
@@ -401,8 +401,8 @@ public partial class WallOpeningPlacementManager
         WallOpeningContainer container,
         OpeningLayoutSnapshot sourceSnapshot,
         Vector3 splitPoint,
-        List<OpeningStateSnapshot> leftOpenings,
-        List<OpeningStateSnapshot> rightOpenings,
+        List<OpeningData> leftOpenings,
+        List<OpeningData> rightOpenings,
         List<Wall> createdWalls = null)
     {
         CreateSplitContainerLayout(
@@ -507,8 +507,8 @@ public partial class WallOpeningPlacementManager
                 rightEnd,
                 splitPoint,
                 draggingStart,
-                out List<OpeningStateSnapshot> leftOpenings,
-                out List<OpeningStateSnapshot> rightOpenings))
+                out List<OpeningData> leftOpenings,
+                out List<OpeningData> rightOpenings))
         {
             return false;
         }
@@ -593,11 +593,11 @@ public partial class WallOpeningPlacementManager
         Vector3 combinedEnd,
         Vector3 splitPoint,
         bool draggingStart,
-        out List<OpeningStateSnapshot> leftOpenings,
-        out List<OpeningStateSnapshot> rightOpenings)
+        out List<OpeningData> leftOpenings,
+        out List<OpeningData> rightOpenings)
     {
-        leftOpenings = new List<OpeningStateSnapshot>();
-        rightOpenings = new List<OpeningStateSnapshot>();
+        leftOpenings = new List<OpeningData>();
+        rightOpenings = new List<OpeningData>();
 
         Vector3 combinedDirection = combinedEnd - combinedStart;
         combinedDirection.y = 0f;
@@ -627,7 +627,7 @@ public partial class WallOpeningPlacementManager
         bool movedOpeningAcrossSplit = false;
         for (int i = 0; i < containerStartSnapshot.openings.Length; i++)
         {
-            OpeningStateSnapshot openingSnapshot = containerStartSnapshot.openings[i];
+            OpeningData openingSnapshot = containerStartSnapshot.openings[i];
             Vector3 openingWorldPoint = containerStartSnapshot.wallStart + sourceDirection * openingSnapshot.centerDistance;
             float openingDistance = Vector3.Dot(openingWorldPoint - combinedStart, combinedDirection);
             if (LinearSpan.Covers(splitDistance, openingDistance, openingSnapshot.width, 0.0001f))
@@ -635,7 +635,7 @@ public partial class WallOpeningPlacementManager
                 return false;
             }
 
-            OpeningStateSnapshot nextSnapshot = openingSnapshot;
+            OpeningData nextSnapshot = openingSnapshot;
             if (openingDistance < splitDistance)
             {
                 nextSnapshot.centerDistance = openingDistance;
@@ -663,7 +663,7 @@ public partial class WallOpeningPlacementManager
         bool suppressEndHandle,
         bool startSplitPoint,
         bool endSplitPoint,
-        List<OpeningStateSnapshot> openings,
+        List<OpeningData> openings,
         List<Wall> createdWalls = null)
     {
         float length = Vector3.Distance(startPoint, endPoint);
@@ -715,7 +715,7 @@ public partial class WallOpeningPlacementManager
         bool suppressEndHandle,
         bool startSplitPoint,
         bool endSplitPoint,
-        List<OpeningStateSnapshot> openings,
+        List<OpeningData> openings,
         List<Wall> createdWalls = null)
     {
         WallOpeningContainer nextContainer = CreateSplitOpeningContainer(

@@ -5,17 +5,7 @@ public class WallOpening : MonoBehaviour
     private const float MinimumModelBoundsSize = 0.0001f;
     private static readonly Quaternion ModelToOpeningRotation = Quaternion.Euler(0f, -90f, 0f);
 
-    [SerializeField] private OpeningPlacementType type;
-    [SerializeField] private string doorTypeKey;
-    [SerializeField] private string windowTypeKey;
-    [SerializeField] private bool doorOpensRight;
-    [SerializeField] private bool doorVerticalFlip;
-    [SerializeField] private OpeningFacingMode facingMode;
-    [SerializeField] private float centerDistance;
-    [SerializeField] private float width;
-    [SerializeField] private float height;
-    [SerializeField] private float depth;
-    [SerializeField] private float bottomY;
+    [SerializeField] private OpeningData data;
     [SerializeField] private WallOpeningContainer container;
     [SerializeField] private WallOpeningPlacementManager placementManager;
 
@@ -29,18 +19,19 @@ public class WallOpening : MonoBehaviour
     private GameObject activeModelPrefab;
     private bool facingFlipped;
 
-    public OpeningPlacementType Type => type;
-    public string DoorTypeKey => doorTypeKey;
-    public string WindowTypeKey => windowTypeKey;
-    public bool DoorOpensRight => doorOpensRight;
-    public bool DoorVerticalFlip => doorVerticalFlip;
-    public OpeningFacingMode FacingMode => facingMode;
+    public OpeningData Data => data;
+    public OpeningPlacementType Type => data.type;
+    public string DoorTypeKey => data.doorTypeKey;
+    public string WindowTypeKey => data.windowTypeKey;
+    public bool DoorOpensRight => data.doorOpensRight;
+    public bool DoorVerticalFlip => data.doorVerticalFlip;
+    public OpeningFacingMode FacingMode => data.facingMode;
     public bool IsFacingFlipped => facingFlipped;
-    public float CenterDistance => centerDistance;
-    public float Width => width;
-    public float Height => height;
-    public float Depth => depth;
-    public float BottomY => bottomY;
+    public float CenterDistance => data.centerDistance;
+    public float Width => data.width;
+    public float Height => data.height;
+    public float Depth => data.depth;
+    public float BottomY => data.bottomY;
     public WallOpeningContainer Container => container;
 
     public void Initialize(
@@ -59,74 +50,67 @@ public class WallOpening : MonoBehaviour
     {
         placementManager = manager;
         container = ownerContainer;
-        type = openingType;
-        doorTypeKey = openingType == OpeningPlacementType.Door
-            ? openingDoorTypeKey ?? string.Empty
-            : string.Empty;
-        windowTypeKey = openingType == OpeningPlacementType.Window
-            ? openingWindowTypeKey ?? string.Empty
-            : string.Empty;
-        doorOpensRight = openingType == OpeningPlacementType.Door && openingDoorOpensRight;
-        doorVerticalFlip = openingType == OpeningPlacementType.Door && openingDoorVerticalFlip;
-        centerDistance = openingCenterDistance;
-        width = openingWidth;
-        height = openingHeight;
-        depth = openingDepth;
-        bottomY = openingBottomY;
+        data.Initialize(
+            openingType,
+            openingDoorTypeKey,
+            openingWindowTypeKey,
+            openingDoorOpensRight,
+            openingDoorVerticalFlip,
+            openingCenterDistance,
+            openingWidth,
+            openingHeight,
+            openingDepth,
+            openingBottomY);
     }
 
     public void SetCenterDistance(float value)
     {
-        centerDistance = value;
+        data.centerDistance = value;
     }
 
     public void SetWidth(float value)
     {
-        width = value;
+        data.width = value;
     }
 
     public void SetHeight(float value)
     {
-        height = value;
+        data.height = value;
     }
 
     public void SetDepth(float value)
     {
-        depth = value;
+        data.depth = value;
     }
 
     public void SetBottomY(float value)
     {
-        bottomY = value;
+        data.bottomY = value;
     }
 
     public void SetDoorTypeKey(string value)
     {
-        doorTypeKey = type == OpeningPlacementType.Door
-            ? value ?? string.Empty
-            : string.Empty;
+        data.SetDoorTypeKey(value);
     }
 
     public void SetWindowTypeKey(string value)
     {
-        windowTypeKey = type == OpeningPlacementType.Window
-            ? value ?? string.Empty
-            : string.Empty;
+        data.SetWindowTypeKey(value);
     }
 
     public void SetDoorOpensRight(bool value)
     {
-        doorOpensRight = type == OpeningPlacementType.Door && value;
+        data.SetDoorOpensRight(value);
     }
 
     public void SetDoorVerticalFlip(bool value)
     {
-        doorVerticalFlip = type == OpeningPlacementType.Door && value;
+        data.SetDoorVerticalFlip(value);
     }
 
     public void SetFacingMode(OpeningFacingMode value)
     {
-        facingMode = value;
+        data.facingMode = value;
     }
 
     // Resolved facing applied to the transform; recomputed from facingMode and the surrounding rooms.
@@ -252,7 +236,7 @@ public class WallOpening : MonoBehaviour
         }
         LayerUtility.ApplyLayer(
             modelRoot.gameObject,
-            type == OpeningPlacementType.Door
+            data.type == OpeningPlacementType.Door
                 ? LayerUtility.DoorLayerName
                 : LayerUtility.WindowLayerName,
             true);

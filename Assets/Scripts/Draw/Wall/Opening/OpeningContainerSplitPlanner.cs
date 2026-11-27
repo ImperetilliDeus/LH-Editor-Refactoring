@@ -68,8 +68,8 @@ internal static class OpeningContainerSplitPlanner
     public static void PartitionOpeningsForSplit(
         IReadOnlyList<WallOpening> openings,
         float splitDistance,
-        List<OpeningStateSnapshot> leftOpenings,
-        List<OpeningStateSnapshot> rightOpenings)
+        List<OpeningData> leftOpenings,
+        List<OpeningData> rightOpenings)
     {
         for (int i = 0; i < openings.Count; i++)
         {
@@ -79,20 +79,7 @@ internal static class OpeningContainerSplitPlanner
                 continue;
             }
 
-            OpeningStateSnapshot snapshot = new OpeningStateSnapshot
-            {
-                type = opening.Type,
-                doorTypeKey = opening.DoorTypeKey,
-                windowTypeKey = opening.WindowTypeKey,
-                doorOpensRight = opening.DoorOpensRight,
-                doorVerticalFlip = opening.DoorVerticalFlip,
-                facingMode = opening.FacingMode,
-                centerDistance = opening.CenterDistance,
-                width = opening.Width,
-                height = opening.Height,
-                depth = opening.Depth,
-                bottomY = opening.BottomY,
-            };
+            OpeningData snapshot = opening.Data;
 
             if (opening.CenterDistance < splitDistance)
             {

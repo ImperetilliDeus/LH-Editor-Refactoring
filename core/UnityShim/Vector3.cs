@@ -33,6 +33,8 @@ namespace UnityEngine
 
         public static Vector3 up => new Vector3(0F, 1F, 0F);
 
+        public static Vector3 forward => new Vector3(0F, 0F, 1F);
+
         public static Vector3 left => new Vector3(-1F, 0F, 0F);
 
         public static Vector3 right => new Vector3(1F, 0F, 0F);

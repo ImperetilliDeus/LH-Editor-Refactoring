@@ -230,7 +230,7 @@ public partial class WallOpeningPlacementManager
 
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-        OpeningStateSnapshot[] openingSnapshots = CaptureOpeningSnapshots(cachedOpenings);
+        OpeningData[] openingSnapshots = CaptureOpeningSnapshots(cachedOpenings);
 
         return CreateLayoutSnapshotFromContainer(container, openingSnapshots);
     }
@@ -247,7 +247,7 @@ public partial class WallOpeningPlacementManager
 
     private static OpeningLayoutSnapshot CreateLayoutSnapshotFromContainer(
         WallOpeningContainer container,
-        OpeningStateSnapshot[] openingSnapshots)
+        OpeningData[] openingSnapshots)
     {
         return new OpeningLayoutSnapshot
         {
@@ -269,26 +269,13 @@ public partial class WallOpeningPlacementManager
         };
     }
 
-    private static OpeningStateSnapshot[] CaptureOpeningSnapshots(List<WallOpening> openings)
+    private static OpeningData[] CaptureOpeningSnapshots(List<WallOpening> openings)
     {
-        OpeningStateSnapshot[] openingSnapshots = new OpeningStateSnapshot[openings.Count];
+        OpeningData[] openingSnapshots = new OpeningData[openings.Count];
         for (int i = 0; i < openings.Count; i++)
         {
             WallOpening opening = openings[i];
-            openingSnapshots[i] = new OpeningStateSnapshot
-            {
-                type = opening.Type,
-                doorTypeKey = opening.DoorTypeKey,
-                windowTypeKey = opening.WindowTypeKey,
-                doorOpensRight = opening.DoorOpensRight,
-                doorVerticalFlip = opening.DoorVerticalFlip,
-                facingMode = opening.FacingMode,
-                centerDistance = opening.CenterDistance,
-                width = opening.Width,
-                height = opening.Height,
-                depth = opening.Depth,
-                bottomY = opening.BottomY,
-            };
+            openingSnapshots[i] = opening.Data;
         }
 
         return openingSnapshots;
@@ -360,7 +347,7 @@ public partial class WallOpeningPlacementManager
 
     private void RestoreOpeningsFromSnapshot(
         WallOpeningContainer container,
-        OpeningStateSnapshot[] openingSnapshots,
+        OpeningData[] openingSnapshots,
         int openingCount)
     {
         for (int i = 0; i < openingCount; i++)
@@ -371,7 +358,7 @@ public partial class WallOpeningPlacementManager
 
     private WallOpening CreateOpeningFromSnapshot(
         WallOpeningContainer container,
-        OpeningStateSnapshot openingSnapshot)
+        OpeningData openingSnapshot)
     {
         GameObject openingObject = CreateOpeningObjectFromSnapshot(container, openingSnapshot);
         WallOpening opening = openingObject.AddComponent<WallOpening>();
@@ -394,7 +381,7 @@ public partial class WallOpeningPlacementManager
 
     private static GameObject CreateOpeningObjectFromSnapshot(
         WallOpeningContainer container,
-        OpeningStateSnapshot openingSnapshot)
+        OpeningData openingSnapshot)
     {
         GameObject openingObject = new GameObject(openingSnapshot.type == OpeningPlacementType.Door ? "Door" : "Window");
         openingObject.transform.SetParent(container.transform, false);

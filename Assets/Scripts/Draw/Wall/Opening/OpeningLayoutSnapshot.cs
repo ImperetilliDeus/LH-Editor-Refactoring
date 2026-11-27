@@ -37,21 +37,6 @@ public struct WallStateSnapshot
     }
 }
 
-public struct OpeningStateSnapshot
-{
-    public OpeningPlacementType type;
-    public string doorTypeKey;
-    public string windowTypeKey;
-    public bool doorOpensRight;
-    public bool doorVerticalFlip;
-    public OpeningFacingMode facingMode;
-    public float centerDistance;
-    public float width;
-    public float height;
-    public float depth;
-    public float bottomY;
-}
-
 public struct OpeningLayoutSnapshot
 {
     public bool hasContainer;
@@ -69,5 +54,5 @@ public struct OpeningLayoutSnapshot
     public bool suppressOuterEndHandle;
     public bool outerStartSplitPoint;
     public bool outerEndSplitPoint;
-    public OpeningStateSnapshot[] openings;
+    public OpeningData[] openings;
 }
