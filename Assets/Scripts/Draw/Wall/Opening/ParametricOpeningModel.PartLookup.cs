@@ -6,13 +6,32 @@ public sealed partial class ParametricOpeningModel
 {
     private readonly List<ParametricPartPlacement> placements = new List<ParametricPartPlacement>();
 
-    // Writes the placements in order with the ApplyKnownPart rules.
+    // Writes the placements in order: missing names are skipped, a hidden part is only deactivated, and the
+    // rotation is the part's original one unless the placement resets it.
     private void ApplyPlacements(List<ParametricPartPlacement> partPlacements)
     {
         for (int i = 0; i < partPlacements.Count; i++)
         {
             ParametricPartPlacement placement = partPlacements[i];
-            ApplyKnownPart(placement.name, placement.position, placement.size);
+            PartState part = FindPart(placement.name);
+            if (part == null || part.Transform == null)
+            {
+                continue;
+            }
+
+            if (ParametricPartVisibility.Keep != placement.visibility)
+            {
+                bool active = ParametricPartVisibility.Show == placement.visibility;
+                part.Transform.gameObject.SetActive(active);
+                if (!active)
+                {
+                    continue;
+                }
+            }
+
+            part.Transform.localPosition = placement.position;
+            part.Transform.localScale = ResolveScaleForSize(part, placement.size);
+            part.Transform.localRotation = placement.resetRotation ? Quaternion.identity : part.LocalRotation;
         }
     }
 
