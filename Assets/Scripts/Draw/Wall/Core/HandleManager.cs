@@ -330,7 +330,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        VertexGroup target = FindClosestGroupByPoint(snappedPoint, thresholdSqr);
+        VertexGroup target = FindClosestGroup(snappedPoint, thresholdSqr, null);
         if (target == previewSnappedGroup)
         {
             if (previewSnappedGroup != null)

@@ -11,7 +11,7 @@ internal static class HandleGeometryUtility
 
         Vector3 startPoint = wall.Data.startPoint;
         Vector3 endPoint = wall.Data.endPoint;
-        if (!IsValidWorldPoint(startPoint) || !IsValidWorldPoint(endPoint))
+        if (!PointXZ.IsFinite(startPoint) || !PointXZ.IsFinite(endPoint))
         {
             return false;
         }
@@ -19,18 +19,6 @@ internal static class HandleGeometryUtility
         Vector3 delta = endPoint - startPoint;
         delta.y = 0f;
         return delta.sqrMagnitude >= minimumWallLength * minimumWallLength;
-    }
-
-    public static bool IsValidWorldPoint(Vector3 point)
-    {
-        return IsFinite(point.x) && IsFinite(point.y) && IsFinite(point.z);
-    }
-
-    public static float DistanceSqrXZ(Vector3 a, Vector3 b)
-    {
-        float dx = a.x - b.x;
-        float dz = a.z - b.z;
-        return dx * dx + dz * dz;
     }
 
     public static bool HasPointerMovedBeyondThreshold(
@@ -41,33 +29,6 @@ internal static class HandleGeometryUtility
         float thresholdSqr = thresholdPixels * thresholdPixels;
         float movedSqr = (currentPosition - startPosition).sqrMagnitude;
         return movedSqr >= thresholdSqr;
-    }
-
-    public static Vector3 ConstrainPointToSegment(
-        Vector3 point,
-        Vector3 segmentStart,
-        Vector3 segmentEnd,
-        float minimumDistanceFromEndpoint,
-        float planeHeight)
-    {
-        Vector3 direction = segmentEnd - segmentStart;
-        direction.y = 0f;
-        float length = direction.magnitude;
-        if (length <= GeometryTolerance.PolygonVertexEpsilon)
-        {
-            point = segmentStart;
-            point.y = planeHeight;
-            return point;
-        }
-
-        direction /= length;
-        float minDistance = Mathf.Min(minimumDistanceFromEndpoint, length * 0.5f);
-        float maxDistance = Mathf.Max(minDistance, length - minimumDistanceFromEndpoint);
-        float projectedDistance = Vector3.Dot(point - segmentStart, direction);
-        float clampedDistance = Mathf.Clamp(projectedDistance, minDistance, maxDistance);
-        Vector3 constrainedPoint = segmentStart + direction * clampedDistance;
-        constrainedPoint.y = planeHeight;
-        return constrainedPoint;
     }
 
     public static bool TryProjectPointerToPlane(
@@ -123,8 +84,4 @@ internal static class HandleGeometryUtility
         return distanceFromStart + minimumWallLength;
     }
 
-    private static bool IsFinite(float value)
-    {
-        return !float.IsNaN(value) && !float.IsInfinity(value);
-    }
 }

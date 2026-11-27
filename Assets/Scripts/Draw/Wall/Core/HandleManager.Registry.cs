@@ -40,24 +40,8 @@ public partial class HandleManager
 
     private int FindNearestVertexId(Vector3 point)
     {
-        float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        int foundId = -1;
-        float closestSqr = thresholdSqr;
-
-        for (int i = 0; i < vertexGroups.Count; i++)
-        {
-            VertexGroup group = vertexGroups[i];
-            float distanceSqr = HandleGeometryUtility.DistanceSqrXZ(group.worldPoint, point);
-            if (distanceSqr > closestSqr)
-            {
-                continue;
-            }
-
-            closestSqr = distanceSqr;
-            foundId = group.vertexId;
-        }
-
-        return foundId;
+        VertexGroup group = FindClosestGroup(point, endpointMergeThreshold * endpointMergeThreshold, null);
+        return group != null ? group.vertexId : -1;
     }
 
     private int AllocateVertexId()
@@ -90,7 +74,7 @@ public partial class HandleManager
         }
 
         Vector3 point = isStart ? entry.wallComponent.Data.startPoint : entry.wallComponent.Data.endPoint;
-        if (!HandleGeometryUtility.IsValidWorldPoint(point))
+        if (!PointXZ.IsFinite(point))
         {
             return;
         }
@@ -184,7 +168,7 @@ public partial class HandleManager
             Vector3 point = endpointRef.isStart
                 ? endpointRef.entry.wallComponent.Data.startPoint
                 : endpointRef.entry.wallComponent.Data.endPoint;
-            if (!HandleGeometryUtility.IsValidWorldPoint(point))
+            if (!PointXZ.IsFinite(point))
             {
                 continue;
             }
@@ -217,7 +201,7 @@ public partial class HandleManager
         for (int i = vertexGroups.Count - 1; i >= 0; i--)
         {
             VertexGroup group = vertexGroups[i];
-            if (group != null && group.endpoints.Count > 0 && HandleGeometryUtility.IsValidWorldPoint(group.worldPoint))
+            if (group != null && group.endpoints.Count > 0 && PointXZ.IsFinite(group.worldPoint))
             {
                 continue;
             }
@@ -240,28 +224,7 @@ public partial class HandleManager
             return null;
         }
 
-        float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        VertexGroup target = null;
-        float closestSqr = thresholdSqr;
-
-        for (int i = 0; i < vertexGroups.Count; i++)
-        {
-            VertexGroup candidate = vertexGroups[i];
-            if (candidate == null || candidate == source)
-            {
-                continue;
-            }
-
-            float distanceSqr = HandleGeometryUtility.DistanceSqrXZ(candidate.worldPoint, source.worldPoint);
-            if (distanceSqr > closestSqr)
-            {
-                continue;
-            }
-
-            closestSqr = distanceSqr;
-            target = candidate;
-        }
-
+        VertexGroup target = FindClosestGroup(source.worldPoint, endpointMergeThreshold * endpointMergeThreshold, source);
         if (target == null)
         {
             return source;
@@ -300,7 +263,8 @@ public partial class HandleManager
         return source;
     }
 
-    private VertexGroup FindClosestGroupByPoint(Vector3 point, float thresholdSqr)
+    // Closest group within the threshold; on equal distance the later group wins.
+    private VertexGroup FindClosestGroup(Vector3 point, float thresholdSqr, VertexGroup exclude)
     {
         VertexGroup found = null;
         float closestSqr = thresholdSqr;
@@ -308,12 +272,12 @@ public partial class HandleManager
         for (int i = 0; i < vertexGroups.Count; i++)
         {
             VertexGroup group = vertexGroups[i];
-            if (group == null)
+            if (group == null || group == exclude)
             {
                 continue;
             }
 
-            float distanceSqr = HandleGeometryUtility.DistanceSqrXZ(group.worldPoint, point);
+            float distanceSqr = PointXZ.DistanceSqr(group.worldPoint, point);
             if (distanceSqr > closestSqr)
             {
                 continue;

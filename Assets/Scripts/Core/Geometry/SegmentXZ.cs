@@ -110,4 +110,33 @@ public static class SegmentXZ
         Vector3 midpoint = (startPoint + endPoint) * 0.5f;
         return Vector3.Dot(midpoint - origin, direction);
     }
+
+    // Projects the point onto the segment and keeps it minimumDistanceFromEndpoint away from both ends (at most the
+    // midpoint); y is set to planeHeight. A degenerate segment returns its start.
+    public static Vector3 ConstrainToInterior(
+        Vector3 point,
+        Vector3 segmentStart,
+        Vector3 segmentEnd,
+        float minimumDistanceFromEndpoint,
+        float planeHeight)
+    {
+        Vector3 direction = segmentEnd - segmentStart;
+        direction.y = 0f;
+        float length = direction.magnitude;
+        if (length <= GeometryTolerance.PolygonVertexEpsilon)
+        {
+            point = segmentStart;
+            point.y = planeHeight;
+            return point;
+        }
+
+        direction /= length;
+        float minDistance = Mathf.Min(minimumDistanceFromEndpoint, length * 0.5f);
+        float maxDistance = Mathf.Max(minDistance, length - minimumDistanceFromEndpoint);
+        float projectedDistance = Vector3.Dot(point - segmentStart, direction);
+        float clampedDistance = Mathf.Clamp(projectedDistance, minDistance, maxDistance);
+        Vector3 constrainedPoint = segmentStart + direction * clampedDistance;
+        constrainedPoint.y = planeHeight;
+        return constrainedPoint;
+    }
 }

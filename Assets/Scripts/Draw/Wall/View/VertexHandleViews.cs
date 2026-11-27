@@ -70,7 +70,7 @@ public sealed class VertexHandleViews
     // Shows the handle at worldPoint when allowed and in front of the camera; hides it otherwise.
     public static void Place(RectTransform handleRect, Vector3 worldPoint, bool allowedVisible, Camera camera, Canvas canvas)
     {
-        if (handleRect == null || camera == null || !HandleGeometryUtility.IsValidWorldPoint(worldPoint))
+        if (handleRect == null || camera == null || !PointXZ.IsFinite(worldPoint))
         {
             if (handleRect != null)
             {

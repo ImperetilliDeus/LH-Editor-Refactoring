@@ -54,7 +54,7 @@ public partial class HandleManager
         bool snapped = false;
         if (IsSplitPointGroup(draggingGroup) && TryGetSplitPointDragSegment(draggingGroup, out Vector3 segmentStart, out Vector3 segmentEnd))
         {
-            snappedPoint = HandleGeometryUtility.ConstrainPointToSegment(
+            snappedPoint = SegmentXZ.ConstrainToInterior(
                 dragPoint,
                 segmentStart,
                 segmentEnd,
@@ -338,12 +338,7 @@ public partial class HandleManager
 
         CollectAffectedWallsForGroup(group, affectedWallObjects, affectedWallComponents);
 
-        bool appliedSplitChain = false;
-        Vector3 appliedPoint = newPoint;
-        if (!IsSplitPointGroup(group))
-        {
-            appliedSplitChain = TryApplySplitPointChainEndpointDrag(group.vertexId, affectedWallComponents, newPoint, out appliedPoint);
-        }
+        bool appliedSplitChain = TryApplySplitPointChainEndpointDrag(group.vertexId, affectedWallComponents, newPoint, out Vector3 appliedPoint);
 
         if (!appliedSplitChain)
         {

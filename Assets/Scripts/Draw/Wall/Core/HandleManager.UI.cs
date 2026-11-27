@@ -36,7 +36,7 @@ public partial class HandleManager
                 continue;
             }
 
-            if (group.endpoints.Count == 0 || !HandleGeometryUtility.IsValidWorldPoint(group.worldPoint))
+            if (group.endpoints.Count == 0 || !PointXZ.IsFinite(group.worldPoint))
             {
                 group.handleRect.gameObject.SetActive(false);
                 continue;
