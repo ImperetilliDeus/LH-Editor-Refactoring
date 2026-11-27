@@ -277,3 +277,7 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - opening을 크게 건너뛰는 분할점 드래그는 막지 않고 opening을 함께 끌고 감.
 - `RepositionOpeningsAfterContainerSpanChange`가 순회 중인 `cachedOpenings`를 `ClampOpeningCenterDistance`가 다시 채움. opening이 두 개 이상이면 기준 스냅샷 순서와 어긋날 수 있음(테스트 없음).
 - 컨테이너 끝 드래그는 매 프레임 새 스냅샷을 기준으로 누적되고, 분할점 드래그는 드래그 시작 스냅샷을 기준으로 함. 같은 손동작이라도 두 경로의 결과가 다를 수 있음.
+- 가구의 방 포함 판정이 세 곳에서 다름: 배치는 방의 `PlacementOffset`을 더한 다각형, 저장·export(`FurnitureRoomResolver`)는 offset 없는 다각형(bounds 또는 중심점), 저장 데이터 보정(`LhWorkStateRoomUtility`)은 중심점만 봄. offset이 0이 아닌 방에서는 배치한 방과 저장·export 시 방이 달라질 수 있음(`FurnitureBehaviourTests`).
+- 하자 패널에서 위치 드롭다운이 없을 때 배치된 가구의 위치 코드가 빈 문자열이 됨. 패널 항목 키가 `displayName`보다 프리팹 이름을 먼저 씀.
+- `NormalizeDefectCodeJson`이 `resultData`의 역슬래시를 모두 지움(값 안의 정상 역슬래시도 사라짐).
+- `FurnitureDefectPanelController`의 `Awake`/`Start`, `FurnitureMenuController`의 `Awake`/`OnEnable`이 초기화를 두 번 함.

@@ -208,7 +208,7 @@ LhSceneExporter
 | 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림의 계산을 백엔드로(`ParametricPartSnapshot`, `ParametricPartStretch`, `ApartmentVent*OpeningLayout`, `RailingBarLayout`). 부품 복제·캐시·Transform 쓰기·재질은 프론트 | 완료 |
 | 4c-4 | `WallOpeningPlacementManager`의 순수 판단을 백엔드로: 인접 벽과의 재분배 분할·끝점 선택과 바깥 분할점 제약(`OpeningContainerSplitPlanner`), 새 문·창 크기(`OpeningNewSizeRules`, 카탈로그 값은 `OpeningSizeDefinition`), 방향 판정(`OpeningFacing.ResolveFlipped`), 벽 중점 거리(`SegmentXZ.MidpointDistanceAlong`). 오브젝트 생성·파괴·레이캐스트·UI·핸들 갱신은 프론트. partial을 협력 클래스로 쪼개는 구조 분해는 하지 않음 | 완료 |
 | 4c-5 | `HandleManager`: 드래그 특성 테스트(`HandleManagerDragTests`, 19개)를 먼저 고정한 뒤 순수 판단을 백엔드로. 점 검사(`PointXZ`, `SegmentXZ.ConstrainToInterior`), 분할 벽 사슬 요소와 분할점 이동 구간(`LinearChainElementData`, `LinearSplitChainPlanner`), 컨테이너 끝 드래그(`OpeningContainerEndpointDrag`). 가까운 꼭짓점 찾기 3벌을 하나로. 핸들 UI·입력·씬 순회·적용은 프론트 | 완료 |
-| 5 | 가구 | 예정 |
+| 5 | 가구: 특성 테스트(`FurnitureBehaviourTests`)를 먼저 고정한 뒤, 하자 코드 규칙(`FurnitureDefects`, 저장·로드·export·패널·배치의 복사본 통합), 카탈로그 규칙(`FurnitureCatalogRules`), 배치 계산(`FurniturePlacementMath`), 방 바닥 다각형·포함 규칙(`FurnitureRoomMembership`)을 `Core/Furniture`로. 하자 코드 모델과 `FurnitureDefectCatalogEntry`도 Core로 이동. 레이캐스트·물리·UI·상태 머신은 프론트 | 완료 |
 | 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
 
