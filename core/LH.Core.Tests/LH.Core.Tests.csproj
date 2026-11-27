@@ -7,6 +7,8 @@
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The CodePages 9 package below only declares support for net8.0+; the tests only need it to load ACadSharp. -->
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,6 +35,14 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.3.0" />
     <PackageReference Include="NUnit" Version="3.14.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <!-- ACadSharp is built against version 9; .NET 7 ships version 7 of this assembly. -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="ACadSharp">
+      <HintPath>../../Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>

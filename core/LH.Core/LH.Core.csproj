@@ -14,6 +14,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="ACadSharp">
+      <HintPath>../../Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../UnityShim/LH.UnityShim.csproj" />
   </ItemGroup>
 
