@@ -344,54 +344,14 @@ public class FurnitureBehaviourTests
     }
 
     [Test]
-    public void Placement_TryBuildRoomPlacementFootprint_AddsPlacementOffsetToEveryVertex()
-    {
-        Component manager = NewPlacementManager();
-        Component room = NewRoom("Room", "900", new Vector3(10f, 0.5f, 0f), SquareAt(0f, 4f));
-        List<Vector3> footprint = new List<Vector3>();
-
-        bool result = (bool)Invoke(manager, "TryBuildRoomPlacementFootprint", room, footprint);
-
-        Assert.That(result, Is.True);
-        Assert.That(footprint, Has.Count.EqualTo(4));
-        IReadOnlyList<Vector3> raw = GetProp<IReadOnlyList<Vector3>>(room, "BoundaryVertices");
-        Assert.That(raw, Has.Count.EqualTo(4));
-        for (int i = 0; i < footprint.Count; i++)
-        {
-            Vector3 expected = raw[i] + new Vector3(10f, 0.5f, 0f);
-            Assert.That(footprint[i].x, Is.EqualTo(expected.x).Within(1e-4f));
-            Assert.That(footprint[i].y, Is.EqualTo(expected.y).Within(1e-4f));
-            Assert.That(footprint[i].z, Is.EqualTo(expected.z).Within(1e-4f));
-        }
-    }
-
-    [Test]
-    public void Placement_TryBuildRoomPlacementFootprint_FailsAndClearsListForMissingRoomOrPolygon()
-    {
-        Component manager = NewPlacementManager();
-        Component roomWithoutPolygon = Track(new GameObject("Empty")).AddComponent(RoomType);
-        List<Vector3> footprint = new List<Vector3> { Vector3.one };
-
-        Assert.That((bool)Invoke(manager, "TryBuildRoomPlacementFootprint", roomWithoutPolygon, footprint), Is.False);
-        Assert.That(footprint, Is.Empty);
-
-        footprint.Add(Vector3.one);
-        Assert.That((bool)Invoke(manager, "TryBuildRoomPlacementFootprint", null, footprint), Is.False);
-        Assert.That(footprint, Is.Empty);
-
-        Component room = NewRoom("Room", "900", Vector3.zero, SquareAt(0f, 4f));
-        Assert.That((bool)Invoke(manager, "TryBuildRoomPlacementFootprint", room, null), Is.False);
-    }
-
-    [Test]
-    public void Placement_ResolveRoomAtPosition_TestsPointAgainstOffsetFootprint()
+    public void Placement_ResolveRoomAtPosition_TestsPointAgainstRoomOutlineIgnoringFloorLift()
     {
         Component manager = NewPlacementManager();
         Component room = NewRoom("Room", "900", new Vector3(10f, 0f, 0f), SquareAt(0f, 4f));
         AttachRoomManager(manager, room);
 
-        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(12f, 0f, 2f)), Is.SameAs(room));
-        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(2f, 0f, 2f)), Is.Null);
+        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(2f, 0f, 2f)), Is.SameAs(room));
+        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(12f, 0f, 2f)), Is.Null);
     }
 
     [Test]
@@ -409,21 +369,36 @@ public class FurnitureBehaviourTests
     }
 
     [Test]
-    public void Placement_ResolveRoomForBounds_RequiresWholeFootprintInsideOffsetFootprint()
+    public void Placement_ResolveFurnitureRoom_AcceptsWholeFootprintOrPivotInsideTheOutline()
     {
         Component manager = NewPlacementManager();
         Component room = NewRoom("Room", "900", new Vector3(10f, 0f, 0f), SquareAt(0f, 4f));
         AttachRoomManager(manager, room);
+        object item = NewItem("a", string.Empty, string.Empty);
+        SetField(item, "boundsSize", Vector3.one);
 
-        Assert.That(
-            Invoke(manager, "ResolveRoomForBounds", new Bounds(new Vector3(12f, 0f, 2f), Vector3.one)),
-            Is.SameAs(room));
-        Assert.That(
-            Invoke(manager, "ResolveRoomForBounds", new Bounds(new Vector3(2f, 0f, 2f), Vector3.one)),
-            Is.Null);
-        Assert.That(
-            Invoke(manager, "ResolveRoomForBounds", new Bounds(new Vector3(13.8f, 0f, 2f), Vector3.one)),
-            Is.Null);
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", NewInstance(item, new Vector3(2f, 0f, 2f))), Is.SameAs(room));
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", NewInstance(item, new Vector3(3.8f, 0f, 2f))), Is.SameAs(room), "pivot inside, footprint sticking out");
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", NewInstance(item, new Vector3(12f, 0f, 2f))), Is.Null);
+    }
+
+    [Test]
+    public void Placement_Commit_UsesTheSharedRuleAndFallsBackToThePreviewRoom()
+    {
+        Component manager = NewPlacementManager();
+        Component room = NewRoom("Room", "900", Vector3.zero, SquareAt(0f, 4f));
+        Component previewRoom = NewRoom("Preview", "901", Vector3.zero, SquareAt(20f, 24f));
+        AttachRoomManager(manager, room, previewRoom);
+        object item = NewItem("a", string.Empty, string.Empty);
+        SetField(item, "boundsSize", Vector3.one);
+
+        Component edge = NewInstance(item, new Vector3(3.8f, 0f, 2f));
+        CommitPlacement(manager, edge, previewRoom);
+        Assert.That(GetProp<object>(edge, "CurrentRoom"), Is.SameAs(room), "the pivot is inside Room, so the shared rule picks it");
+
+        Component outside = NewInstance(item, new Vector3(9f, 0f, 9f));
+        CommitPlacement(manager, outside, previewRoom);
+        Assert.That(GetProp<object>(outside, "CurrentRoom"), Is.SameAs(previewRoom), "outside every room the preview's room is kept");
     }
 
     [Test]
@@ -461,10 +436,10 @@ public class FurnitureBehaviourTests
         Assert.That((bool)Invoke(manager, "IsNonBlockingPlacementLabel", labelText), Is.True);
     }
 
-    // Room membership: the three paths disagree about PlacementOffset and bounds
+    // Room membership: placement, save, load and export share one rule on the room outline
 
     [Test]
-    public void RoomMembership_PlacementUsesOffsetPolygonButFurnitureRoomResolverUsesRawVertices()
+    public void RoomMembership_PlacementAndResolverUseTheSameOutline()
     {
         Component manager = NewPlacementManager();
         Component room = NewRoom("Room", "900", new Vector3(10f, 0f, 0f), SquareAt(0f, 4f));
@@ -472,19 +447,19 @@ public class FurnitureBehaviourTests
         IList rooms = NewTypedList(RoomType);
         rooms.Add(room);
 
-        object itemInsideOffsetPolygon = NewItem("a", string.Empty, string.Empty);
-        SetField(itemInsideOffsetPolygon, "boundsSize", Vector3.one * 0.5f);
-        Component insideOffset = NewInstance(itemInsideOffsetPolygon, new Vector3(12f, 0f, 2f));
-        Component insideRaw = NewInstance(itemInsideOffsetPolygon, new Vector3(2f, 0f, 2f));
+        object item = NewItem("a", string.Empty, string.Empty);
+        SetField(item, "boundsSize", Vector3.one * 0.5f);
+        Component shifted = NewInstance(item, new Vector3(12f, 0f, 2f));
+        Component inside = NewInstance(item, new Vector3(2f, 0f, 2f));
 
-        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(12f, 0f, 2f)), Is.SameAs(room));
-        Assert.That(Invoke(manager, "ResolveRoomAtPosition", new Vector3(2f, 0f, 2f)), Is.Null);
-        Assert.That(InvokeStatic(GetAssemblyType("FurnitureRoomResolver"), "Resolve", insideOffset, rooms), Is.Null);
-        Assert.That(InvokeStatic(GetAssemblyType("FurnitureRoomResolver"), "Resolve", insideRaw, rooms), Is.SameAs(room));
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", inside), Is.SameAs(room));
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", shifted), Is.Null);
+        Assert.That(InvokeStatic(GetAssemblyType("FurnitureRoomResolver"), "Resolve", inside, rooms), Is.SameAs(room));
+        Assert.That(InvokeStatic(GetAssemblyType("FurnitureRoomResolver"), "Resolve", shifted, rooms), Is.Null);
     }
 
     [Test]
-    public void RoomMembership_ResolverAcceptsPointInsideRoomWhereStrictBoundsRuleRejects()
+    public void RoomMembership_PlacementAcceptsPivotInsideLikeTheResolver()
     {
         Component manager = NewPlacementManager();
         Component room = NewRoom("Room", "900", Vector3.zero, SquareAt(0f, 4f));
@@ -494,9 +469,8 @@ public class FurnitureBehaviourTests
         object item = NewItem("a", string.Empty, string.Empty);
         SetField(item, "boundsSize", Vector3.one * 2f);
         Component nearEdge = NewInstance(item, new Vector3(3.5f, 0f, 2f));
-        Bounds bounds = (Bounds)Invoke(nearEdge, "CalculateWorldBounds");
 
-        Assert.That(Invoke(manager, "ResolveRoomForBounds", bounds), Is.Null);
+        Assert.That(Invoke(manager, "ResolveFurnitureRoom", nearEdge), Is.SameAs(room));
         Assert.That(InvokeStatic(GetAssemblyType("FurnitureRoomResolver"), "Resolve", nearEdge, rooms), Is.SameAs(room));
     }
 
@@ -1164,6 +1138,15 @@ public class FurnitureBehaviourTests
         Component instance = go.AddComponent(InstanceType);
         Invoke(instance, "Initialize", item);
         return instance;
+    }
+
+    private static void CommitPlacement(Component manager, Component instance, Component previewRoom)
+    {
+        SetField(manager, "activeInstance", instance);
+        SetField(manager, "lastPlacementValidity", true);
+        SetField(manager, "lastPlacementRoom", previewRoom);
+        SetField(manager, "keepPlacingSameItem", false);
+        Invoke(manager, "TryCommitPlacement");
     }
 
     private Component NewPlacementManager()

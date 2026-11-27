@@ -1,28 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Room footprint tests for furniture. The callers differ on purpose (placement adds the room's placement offset,
-// save/export uses the raw boundary, saved-data repair tests the point only); see docs/code-reduction-roadmap.md.
+// Whether a piece of furniture stands in a room: placement, save, load and export all use this on the room's
+// boundary vertices (the placement offset only lifts the floor and is not part of the outline). Saved data has no
+// bounds, so repairing a loaded file tests the point only (LhWorkStateFurnitureRooms).
 public static class FurnitureRoomMembership
 {
-    // Boundary vertices moved by the placement offset. Fails for fewer than three vertices.
-    public static bool TryBuildFootprint(IReadOnlyList<Vector3> vertices, Vector3 placementOffset, List<Vector3> results)
-    {
-        results.Clear();
-        if (vertices == null || vertices.Count < 3)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < vertices.Count; i++)
-        {
-            results.Add(vertices[i] + placementOffset);
-        }
-
-        return results.Count >= 3;
-    }
-
-    // Save/export rule: the whole bounds footprint or the pivot point lies inside.
+    // The whole bounds footprint or the pivot point lies inside.
     public static bool ContainsFurniture(IReadOnlyList<Vector3> footprint, Bounds bounds, Vector3 position)
     {
         return PolygonXZ.ContainsBoundsFootprint(bounds, footprint) || PolygonXZ.ContainsPoint(position, footprint);

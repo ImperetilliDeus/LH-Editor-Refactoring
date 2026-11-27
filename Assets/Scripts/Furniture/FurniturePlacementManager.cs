@@ -43,7 +43,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
     private readonly List<Renderer> previewRenderers = new List<Renderer>();
     private readonly List<Room> cachedRooms = new List<Room>();
-    private readonly List<Vector3> cachedRoomFootprint = new List<Vector3>();
+    private readonly List<Vector3> cachedRoomVertices = new List<Vector3>();
     private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>();
     private MaterialPropertyBlock propertyBlock;
     private RaycastHit[] placementHitsBuffer = new RaycastHit[16];
@@ -56,6 +56,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private string activePlacementLocationCode = string.Empty;
     private float currentYaw;
     private bool lastPlacementValidity;
+    private Room lastPlacementRoom;
     private string lastValidationDebugMessage = string.Empty;
     private float nextValidationDebugLogTime;
     private int furnishLayer = -1;
@@ -255,7 +256,8 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         activeInstance.SetPlaced(true);
-        Room placementRoom = ResolveRoomAtPosition(activeInstance.transform.position);
+        // The same rule save, load and export use; the room the preview showed covers what it cannot decide.
+        Room placementRoom = ResolveFurnitureRoom(activeInstance) ?? lastPlacementRoom;
         activeInstance.SetCurrentRoom(placementRoom);
         ApplyRoomCodeToDefects(activeInstance, placementRoom);
         ClearPreviewTint();
@@ -427,8 +429,9 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         bool hasSurface = TryGetPlacementPoint(out Vector3 placementPoint, out Room placementPointRoom);
         Bounds bounds = activeInstance.CalculateWorldBounds();
-        Room boundsRoom = ResolveRoomForBounds(bounds);
+        Room boundsRoom = ResolveFurnitureRoom(activeInstance);
         Room room = ResolvePlacementRoom(bounds, placementPointRoom, boundsRoom);
+        lastPlacementRoom = room;
         bool overlaps = CheckOverlaps(activeInstance, bounds, out Collider blockingCollider);
         lastPlacementValidity = hasSurface && room != null && !overlaps;
         EmitValidationDebug(hasSurface, placementPoint, placementPointRoom, boundsRoom, room, overlaps, blockingCollider, bounds);
@@ -653,12 +656,12 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                 continue;
             }
 
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
+            if (!room.TryGetOrderedVertices(cachedRoomVertices))
             {
                 continue;
             }
 
-            if (PolygonXZ.ContainsPoint(worldPosition, cachedRoomFootprint))
+            if (PolygonXZ.ContainsPoint(worldPosition, cachedRoomVertices))
             {
                 return room;
             }
@@ -667,56 +670,22 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         return null;
     }
 
-    private Room ResolveRoomForBounds(Bounds bounds)
+    // The room the furniture stands in by the shared rule (FurnitureRoomResolver): its whole footprint or its
+    // pivot inside the room's outline, keeping its current room while that still holds.
+    private Room ResolveFurnitureRoom(FurnitureInstance instance)
     {
-        if (roomManager == null)
+        if (roomManager == null || instance == null)
         {
             return null;
         }
 
         roomManager.GetAllRooms(cachedRooms);
-        for (int i = 0; i < cachedRooms.Count; i++)
-        {
-            Room room = cachedRooms[i];
-            if (room == null)
-            {
-                continue;
-            }
-
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
-            {
-                continue;
-            }
-
-            if (PolygonXZ.ContainsBoundsFootprint(bounds, cachedRoomFootprint))
-            {
-                return room;
-            }
-        }
-
-        return null;
+        return FurnitureRoomResolver.Resolve(instance, cachedRooms);
     }
 
     private Room ResolvePlacementRoom(Bounds bounds, Room placementPointRoom, Room boundsRoom)
     {
         return placementPointRoom != null ? placementPointRoom : boundsRoom;
-    }
-
-    private bool TryBuildRoomPlacementFootprint(Room room, List<Vector3> results)
-    {
-        if (results == null)
-        {
-            return false;
-        }
-
-        results.Clear();
-        if (room == null)
-        {
-            return false;
-        }
-
-        Vector3 placementOffset = room.Data != null ? room.Data.PlacementOffset : Vector3.zero;
-        return FurnitureRoomMembership.TryBuildFootprint(room.BoundaryVertices, placementOffset, results);
     }
 
     private void RefreshRoomFloorPlacementSurfaces()
@@ -913,20 +882,20 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                 builder.Append("; ");
             }
 
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
+            if (!room.TryGetOrderedVertices(cachedRoomVertices))
             {
                 builder.Append(room.name).Append("(invalidPolygon)");
                 continue;
             }
 
-            bool pointInside = PolygonXZ.ContainsPoint(placementPoint, cachedRoomFootprint);
-            bool boundsInside = PolygonXZ.ContainsBoundsFootprint(bounds, cachedRoomFootprint);
+            bool pointInside = PolygonXZ.ContainsPoint(placementPoint, cachedRoomVertices);
+            bool boundsInside = PolygonXZ.ContainsBoundsFootprint(bounds, cachedRoomVertices);
             builder.Append(room.name)
                 .Append("(point=").Append(pointInside)
                 .Append(",bounds=").Append(boundsInside)
                 .Append(",offset=").Append(FormatVector(room.Data != null ? room.Data.PlacementOffset : Vector3.zero))
-                .Append(",verts=").Append(cachedRoomFootprint.Count)
-                .Append(",cornerMask=").Append(BuildBoundsCornerMask(bounds, cachedRoomFootprint))
+                .Append(",verts=").Append(cachedRoomVertices.Count)
+                .Append(",cornerMask=").Append(BuildBoundsCornerMask(bounds, cachedRoomVertices))
                 .Append(")");
         }
 

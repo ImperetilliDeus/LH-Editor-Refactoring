@@ -3,7 +3,8 @@ using UnityEngine;
 
 // Reads the scene into a LhWorkStateSceneSnapshot and lets LhWorkStateAssembler build the saved state. Two side
 // effects of saving stay here: reading Wall.Data gives a wall without an id a new one, and placed furniture is
-// moved to the room it now stands in.
+// moved to the room it now stands in. That room, decided by FurnitureRoomResolver from the live footprint, is what
+// gets saved; the point-only repair of saved data runs on load only.
 public static class LhWorkStateBuilder
 {
     public static LhWorkStateDto Build(Transform wallRoot, RoomManager roomManager, Transform furnitureRoot)
@@ -12,9 +13,7 @@ public static class LhWorkStateBuilder
         CollectWalls(wallRoot, snapshot.Walls);
         CollectRooms(roomManager, snapshot.Rooms);
         CollectFurniture(furnitureRoot, roomManager, snapshot.Furniture);
-        LhWorkStateDto state = LhWorkStateAssembler.Build(snapshot);
-        LhWorkStateRoomUtility.NormalizeFurnitureRoomsBySavedPolygons(state, "LhWorkStateBuilder");
-        return state;
+        return LhWorkStateAssembler.Build(snapshot);
     }
 
     private static void CollectWalls(Transform wallRoot, List<LhWorkStateWallSource> results)

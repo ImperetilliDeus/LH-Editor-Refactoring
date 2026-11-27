@@ -380,37 +380,6 @@ public class FurnitureRulesTests
     // FurnitureRoomMembership
 
     [Test]
-    public void TryBuildFootprint_AddsOffsetToEveryVertex()
-    {
-        List<Vector3> results = new List<Vector3> { Vector3.zero };
-
-        bool ok = FurnitureRoomMembership.TryBuildFootprint(Square(4f), new Vector3(1f, 0f, 2f), results);
-
-        Assert.IsTrue(ok);
-        Assert.AreEqual(4, results.Count);
-        Assert.That(results[0].x, Is.EqualTo(1f).Within(Tolerance));
-        Assert.That(results[0].z, Is.EqualTo(2f).Within(Tolerance));
-        Assert.That(results[2].x, Is.EqualTo(5f).Within(Tolerance));
-        Assert.That(results[2].z, Is.EqualTo(6f).Within(Tolerance));
-    }
-
-    [Test]
-    public void TryBuildFootprint_ShortListOrNullFailsAndClearsResults()
-    {
-        List<Vector3> results = new List<Vector3> { Vector3.one };
-
-        bool shortList = FurnitureRoomMembership.TryBuildFootprint(
-            new List<Vector3> { Vector3.zero, Vector3.right }, Vector3.zero, results);
-        Assert.IsFalse(shortList);
-        Assert.AreEqual(0, results.Count);
-
-        results.Add(Vector3.one);
-        bool nullList = FurnitureRoomMembership.TryBuildFootprint(null, Vector3.zero, results);
-        Assert.IsFalse(nullList);
-        Assert.AreEqual(0, results.Count);
-    }
-
-    [Test]
     public void ContainsFurniture_BoundsFullyInside()
     {
         Bounds bounds = new Bounds(new Vector3(2f, 0f, 2f), new Vector3(1f, 1f, 1f));
