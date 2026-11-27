@@ -17,7 +17,6 @@ public sealed partial class ParametricOpeningModel
         public readonly bool UseAdditiveStretchY;
         public readonly bool UseAdditiveStretchZ;
         public readonly bool IsRailingVerticalBar;
-        public readonly bool OriginalActive;
         public readonly AxisAnchor AnchorX;
         public readonly AxisAnchor AnchorY;
         public readonly AxisAnchor AnchorZ;
@@ -41,7 +40,6 @@ public sealed partial class ParametricOpeningModel
             UseAdditiveStretchY = isDoorProfile && StretchY;
             UseAdditiveStretchZ = isDoorProfile && StretchZ;
             IsRailingVerticalBar = transform.name.Contains("Railing_Vertical_Bar");
-            OriginalActive = transform.gameObject.activeSelf;
             AnchorX = ParametricOpeningPartTransformRules.ResolveXAnchor(transform.name, activeProfileKey);
             AnchorY = ParametricOpeningPartTransformRules.ResolveYAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);
             AnchorZ = ParametricOpeningPartTransformRules.ResolveZAnchor(transform.name, activeProfileKey, activeUsesBlenderLocalAxes);

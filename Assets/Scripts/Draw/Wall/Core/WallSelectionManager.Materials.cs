@@ -5,11 +5,6 @@ public partial class WallSelectionManager
 {
     private readonly List<GameObject> selectedWallsForMaterial = new List<GameObject>();
 
-    public int ApplyMaterialToSelectedWalls(Material material)
-    {
-        return ApplyMaterialToSelectedWalls(material, material != null ? material.name : string.Empty);
-    }
-
     public int ApplyMaterialToSelectedWalls(Material material, string textureCode)
     {
         if (material == null)

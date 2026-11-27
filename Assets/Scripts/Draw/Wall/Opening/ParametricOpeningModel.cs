@@ -56,11 +56,6 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
         ApplyOpeningSize(targetSize, referenceSize, false, profileKey);
     }
 
-    public void ApplyOpeningSize(Vector3 targetSize, Vector3 referenceSize, bool useBlenderLocalAxes)
-    {
-        ApplyOpeningSize(targetSize, referenceSize, useBlenderLocalAxes, profileKey);
-    }
-
     public void ApplyOpeningSize(
         Vector3 targetSize,
         Vector3 referenceSize,

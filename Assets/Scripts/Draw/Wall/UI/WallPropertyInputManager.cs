@@ -110,16 +110,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             RefreshAfterEdit);
     }
 
-    public void ApplySelectedWallLengthFromCurrentInput()
-    {
-        if (wallLengthInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallLengthFromInput(wallLengthInputField.text);
-    }
-
     public void SetLeftLengthAnchor()
     {
         lengthAnchorMode = LengthAnchorMode.LeftFixed;
@@ -179,16 +169,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             RefreshAfterEdit);
     }
 
-    public void ApplySelectedWallHeightFromCurrentInput()
-    {
-        if (wallHeightInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallHeightFromInput(wallHeightInputField.text);
-    }
-
     public void ApplySelectedWallThicknessFromInput(string inputText)
     {
         if (string.IsNullOrWhiteSpace(inputText) && wallThicknessInputField != null)
@@ -234,16 +214,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             targetThicknessUnits,
             wallLengthDisplay,
             RefreshAfterEdit);
-    }
-
-    public void ApplySelectedWallThicknessFromCurrentInput()
-    {
-        if (wallThicknessInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallThicknessFromInput(wallThicknessInputField.text);
     }
 
     private void RefreshAfterEdit()

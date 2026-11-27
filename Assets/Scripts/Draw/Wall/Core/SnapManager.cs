@@ -179,16 +179,6 @@ public class SnapManager : MonoBehaviour
         return GetSnappedPoint(rawPoint, anchorPoint, applyGridSnap);
     }
 
-    public Vector3 GetSnappedHandleDragPoint(Vector3 rawPoint)
-    {
-        if (!enableHandleDragGridSnapModifier || !IsModifierPressed(handleDragGridSnapModifier))
-        {
-            return rawPoint;
-        }
-
-        return ApplyGridSnap(rawPoint, handleDragGridSnapSize);
-    }
-
     public Vector3 GetSnappedHandleDragPoint(
         Vector3 rawPoint,
         Vector3 anchorPoint,
@@ -278,32 +268,6 @@ public class SnapManager : MonoBehaviour
         return chosenSnap;
     }
 
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, null, null, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints, Camera camera)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, null, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints, Camera camera, List<WallSnapSegment> wallSegments)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, wallSegments, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(
-        Vector3 rawPoint,
-        Vector3 anchorPoint,
-        List<Vector3> handlePoints,
-        Camera camera,
-        List<WallSnapSegment> wallSegments,
-        out bool snappedByWallSegment)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, wallSegments, out snappedByWallSegment, out _);
-    }
-
     public Vector3 GetSnappedHandlePoint(
         Vector3 rawPoint,
         Vector3 anchorPoint,
@@ -378,19 +342,6 @@ public class SnapManager : MonoBehaviour
 
         float maxDistanceSqr = handleSnapDistance * handleSnapDistance;
         return TryGetClosestPointSnap(rawPoint, handlePoints, maxDistanceSqr, camera, out snapPoint);
-    }
-
-    public bool TryGetClosestWallSegmentSnapPoint(Vector3 rawPoint, List<WallSnapSegment> wallSegments, out Vector3 snapPoint)
-    {
-        snapPoint = Vector3.zero;
-
-        if (!enableWallSegmentSnap || wallSegments == null || wallSegments.Count == 0)
-        {
-            return false;
-        }
-
-        float maxDistanceSqr = wallSegmentSnapDistance * wallSegmentSnapDistance;
-        return TryGetClosestSegmentSnap(rawPoint, wallSegments, maxDistanceSqr, out snapPoint);
     }
 
     private bool ShouldApplyHandleSnap()

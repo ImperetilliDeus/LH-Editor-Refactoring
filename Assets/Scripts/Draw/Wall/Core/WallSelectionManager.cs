@@ -625,49 +625,6 @@ public partial class WallSelectionManager : MonoBehaviour, IEditorModeInputHandl
         return true;
     }
 
-    private bool ShouldDisplaySelectionProxyInternal(Wall wall)
-    {
-        if (wall == null)
-        {
-            return false;
-        }
-
-        WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
-        return container == null || GetRepresentativeWallForContainerInternal(container) == wall;
-    }
-
-    private Wall GetRepresentativeWallForContainerInternal(WallOpeningContainer container)
-    {
-        if (container == null)
-        {
-            return null;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        Wall representative = null;
-        float bestLengthSqr = float.MinValue;
-
-        for (int i = 0; i < walls.Length; i++)
-        {
-            Wall wall = walls[i];
-            if (wall == null || WallHierarchyUtility.IsHiddenOpeningBaseSegment(wall))
-            {
-                continue;
-            }
-
-            float lengthSqr = (wall.Data.endPoint - wall.Data.startPoint).sqrMagnitude;
-            if (lengthSqr <= bestLengthSqr)
-            {
-                continue;
-            }
-
-            bestLengthSqr = lengthSqr;
-            representative = wall;
-        }
-
-        return representative;
-    }
-
     private bool IsWallOrContainerSelectedInternal(Wall wall)
     {
         if (wall == null)

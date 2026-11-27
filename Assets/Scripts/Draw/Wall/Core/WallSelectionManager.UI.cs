@@ -189,16 +189,6 @@ public partial class WallSelectionManager
         CacheSelectionUiSignature();
     }
 
-    private bool ShouldDisplaySelectionProxy(Wall wall)
-    {
-        return ShouldDisplaySelectionProxyInternal(wall);
-    }
-
-    private Wall GetRepresentativeWallForContainer(WallOpeningContainer container)
-    {
-        return GetRepresentativeWallForContainerInternal(container);
-    }
-
     private bool IsWallOrContainerSelected(Wall wall)
     {
         if (wallOpeningPlacementManager != null && wallOpeningPlacementManager.SelectedOpening != null)

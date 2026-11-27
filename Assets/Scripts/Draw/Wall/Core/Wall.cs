@@ -29,7 +29,6 @@ public class Wall : MonoBehaviour
     }
 
     public WallData Data => EnsureData();
-    public bool HasValidVertexIds => startVertexId > 0 && endVertexId > 0;
     public bool SuppressStartHandle => suppressStartHandle;
     public bool SuppressEndHandle => suppressEndHandle;
     public bool IsStartSplitPoint => startSplitPoint;

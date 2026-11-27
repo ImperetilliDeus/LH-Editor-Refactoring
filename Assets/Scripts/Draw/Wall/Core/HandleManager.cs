@@ -398,17 +398,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         WallHierarchyChanged?.Invoke();
     }
 
-    public void RefreshHandleVisuals()
-    {
-        if (CleanupDestroyedWalls())
-        {
-            handleLayoutDirty = true;
-        }
-
-        RefreshWallEndCaps();
-        MarkHandleLayoutDirty();
-    }
-
     private bool GroupContainsWall(VertexGroup group, GameObject wallObject)
     {
         if (group == null || wallObject == null)
