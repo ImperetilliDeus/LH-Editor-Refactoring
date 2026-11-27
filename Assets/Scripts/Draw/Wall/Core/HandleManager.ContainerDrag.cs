@@ -73,27 +73,14 @@ public partial class HandleManager
             return false;
         }
 
-        Vector3 oldStart = startWall.Data.startPoint;
-        Vector3 oldEnd = endWall.Data.endPoint;
-        oldStart.y = dragPlaneHeight;
-        oldEnd.y = dragPlaneHeight;
-
-        Vector3 fixedPoint = isDraggingStart ? oldEnd : oldStart;
-        Vector3 movedPoint = newPoint;
-        Vector3 oldDirection = oldEnd - oldStart;
-        oldDirection.y = 0f;
-        float oldLength = oldDirection.magnitude;
-        if (oldLength < minimumWallLength)
-        {
-            return false;
-        }
-
-        oldDirection /= oldLength;
-
-        Vector3 newDirection = movedPoint - fixedPoint;
-        newDirection.y = 0f;
-        float newLength = newDirection.magnitude;
-        if (newLength < minimumWallLength)
+        if (!OpeningContainerEndpointDrag.TryGetSpan(
+                startWall.Data.startPoint,
+                endWall.Data.endPoint,
+                dragPlaneHeight,
+                minimumWallLength,
+                out Vector3 oldStart,
+                out Vector3 oldEnd,
+                out Vector3 oldDirection))
         {
             return false;
         }
@@ -104,13 +91,19 @@ public partial class HandleManager
             oldStart,
             oldEnd,
             oldDirection);
-        if (newLength < minimumContainerLength)
+        if (!OpeningContainerEndpointDrag.TryResolveDraggedSpan(
+                oldStart,
+                oldEnd,
+                isDraggingStart,
+                newPoint,
+                minimumWallLength,
+                minimumContainerLength,
+                out Vector3 newStart,
+                out Vector3 newEnd))
         {
-            movedPoint = PolylineXZ.PointAtDistanceToward(fixedPoint, movedPoint, minimumContainerLength);
+            return false;
         }
 
-        Vector3 newStart = isDraggingStart ? movedPoint : fixedPoint;
-        Vector3 newEnd = isDraggingStart ? fixedPoint : movedPoint;
         wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(container, newStart, newEnd, containerSnapshot);
         if (draggingGroup == group &&
             group.vertexId > 0 &&
@@ -203,29 +196,7 @@ public partial class HandleManager
         out Vector3 appliedOuterPoint)
     {
         appliedOuterPoint = draggedPoint;
-        if (container == null || draggedVertexId <= 0)
-        {
-            return false;
-        }
-
-        int oppositeVertexId;
-        if (draggedVertexId == container.OuterStartVertexId)
-        {
-            oppositeVertexId = container.OuterEndVertexId;
-            if (!container.OuterEndSplitPoint)
-            {
-                return false;
-            }
-        }
-        else if (draggedVertexId == container.OuterEndVertexId)
-        {
-            oppositeVertexId = container.OuterStartVertexId;
-            if (!container.OuterStartSplitPoint)
-            {
-                return false;
-            }
-        }
-        else
+        if (container == null || !OpeningContainerEndpointDrag.ContinuesThroughOppositeSplitPoint(container.Data, draggedVertexId))
         {
             return false;
         }
@@ -277,7 +248,7 @@ public partial class HandleManager
 
             requiredLength = Mathf.Max(
                 requiredLength,
-                HandleGeometryUtility.GetMinimumLengthForContainerPoint(
+                OpeningContainerEndpointDrag.MinimumLengthForPoint(
                     wall.Data.startPoint,
                     wall.StartVertexId,
                     isDraggingStart,
@@ -290,7 +261,7 @@ public partial class HandleManager
                     dragPlaneHeight));
             requiredLength = Mathf.Max(
                 requiredLength,
-                HandleGeometryUtility.GetMinimumLengthForContainerPoint(
+                OpeningContainerEndpointDrag.MinimumLengthForPoint(
                     wall.Data.endPoint,
                     wall.EndVertexId,
                     isDraggingStart,

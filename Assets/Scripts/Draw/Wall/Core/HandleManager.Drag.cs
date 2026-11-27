@@ -214,17 +214,7 @@ public partial class HandleManager
             }
 
             Vector3 groupWorldPoint = group.worldPoint;
-            float preferredDistance = Vector3.Dot(groupWorldPoint - container.WallStart, container.WallDirection);
-            if (draggedVertexId == container.OuterStartVertexId)
-            {
-                preferredDistance = 0f;
-            }
-            else if (draggedVertexId == container.OuterEndVertexId)
-            {
-                preferredDistance = container.WallLength;
-            }
-
-            preferredDistance = Mathf.Clamp(preferredDistance, 0f, container.WallLength);
+            float preferredDistance = OpeningContainerEndpointDrag.PreferredSelectionDistance(container.Data, draggedVertexId, groupWorldPoint);
 
             if (TryRepartitionDraggedOpeningContainer(group, draggedVertexId, container, groupWorldPoint))
             {
@@ -691,33 +681,30 @@ public partial class HandleManager
                     continue;
                 }
 
-                Vector3 oldStart = element.container.WallStart;
-                Vector3 oldEnd = element.container.WallEnd;
-                oldStart.y = dragPlaneHeight;
-                oldEnd.y = dragPlaneHeight;
-                Vector3 oldDirection = oldEnd - oldStart;
-                oldDirection.y = 0f;
-                float oldLength = oldDirection.magnitude;
-                if (oldLength < minimumWallLength)
+                if (!OpeningContainerEndpointDrag.TryGetSpan(
+                        element.container.WallStart,
+                        element.container.WallEnd,
+                        dragPlaneHeight,
+                        minimumWallLength,
+                        out Vector3 oldStart,
+                        out Vector3 oldEnd,
+                        out Vector3 oldDirection))
                 {
                     return false;
                 }
 
-                oldDirection /= oldLength;
-
-                Vector3 fixedPoint = isDraggingStart ? oldEnd : oldStart;
-                Vector3 movedPoint = isDraggingStart ? startPoint : endPoint;
-                Vector3 newDirection = isDraggingStart ? (fixedPoint - movedPoint) : (movedPoint - fixedPoint);
-                newDirection.y = 0f;
-                float newLength = newDirection.magnitude;
-                float minimumContainerLength = IsDraggingOuterSplitPoint(element.container, draggedVertexId)
-                    ? minimumWallLength
-                    : GetMinimumContainerLengthForEndpointDrag(
-                        element.container,
-                        isDraggingStart,
-                        oldStart,
-                        oldEnd,
-                        oldDirection);
+                float newLength = OpeningContainerEndpointDrag.DraggedLength(
+                    oldStart,
+                    oldEnd,
+                    isDraggingStart,
+                    isDraggingStart ? startPoint : endPoint);
+                float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
+                    element.container,
+                    draggedVertexId,
+                    isDraggingStart,
+                    oldStart,
+                    oldEnd,
+                    oldDirection);
                 if (newLength < minimumContainerLength)
                 {
                     return false;
@@ -774,41 +761,36 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 oldStart = element.container.WallStart;
-            Vector3 oldEnd = element.container.WallEnd;
-            oldStart.y = dragPlaneHeight;
-            oldEnd.y = dragPlaneHeight;
-
-            Vector3 oldDirection = oldEnd - oldStart;
-            oldDirection.y = 0f;
-            float oldLength = oldDirection.magnitude;
-            if (oldLength < minimumWallLength)
+            if (!OpeningContainerEndpointDrag.TryGetSpan(
+                    element.container.WallStart,
+                    element.container.WallEnd,
+                    dragPlaneHeight,
+                    minimumWallLength,
+                    out Vector3 oldStart,
+                    out Vector3 oldEnd,
+                    out Vector3 oldDirection))
             {
                 continue;
             }
 
-            oldDirection /= oldLength;
-
-            Vector3 fixedPoint = isDraggingStart ? oldEnd : oldStart;
-            Vector3 newDirection = constrainedPoint - fixedPoint;
-            newDirection.y = 0f;
-            float newLength = newDirection.magnitude;
-            if (newLength < minimumWallLength)
-            {
-                continue;
-            }
-
-            float minimumContainerLength = IsDraggingOuterSplitPoint(element.container, draggedVertexId)
-                ? minimumWallLength
-                : GetMinimumContainerLengthForEndpointDrag(
-                    element.container,
-                    isDraggingStart,
+            float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
+                element.container,
+                draggedVertexId,
+                isDraggingStart,
+                oldStart,
+                oldEnd,
+                oldDirection);
+            if (OpeningContainerEndpointDrag.TryResolveDraggedSpan(
                     oldStart,
                     oldEnd,
-                    oldDirection);
-            if (newLength < minimumContainerLength)
+                    isDraggingStart,
+                    constrainedPoint,
+                    minimumWallLength,
+                    minimumContainerLength,
+                    out Vector3 newStart,
+                    out Vector3 newEnd))
             {
-                Vector3 movedPoint = PolylineXZ.PointAtDistanceToward(fixedPoint, constrainedPoint, minimumContainerLength);
+                Vector3 movedPoint = isDraggingStart ? newStart : newEnd;
                 movedPoint.y = constrainedPoint.y;
                 constrainedPoint = movedPoint;
             }
@@ -817,11 +799,17 @@ public partial class HandleManager
         return constrainedPoint;
     }
 
-    private static bool IsDraggingOuterSplitPoint(WallOpeningContainer container, int draggedVertexId)
+    private float ResolveMinimumContainerLengthForSplitPointDrag(
+        WallOpeningContainer container,
+        int draggedVertexId,
+        bool isDraggingStart,
+        Vector3 oldStart,
+        Vector3 oldEnd,
+        Vector3 oldDirection)
     {
-        return container != null &&
-            ((draggedVertexId == container.OuterStartVertexId && container.OuterStartSplitPoint) ||
-             (draggedVertexId == container.OuterEndVertexId && container.OuterEndSplitPoint));
+        return OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId)
+            ? minimumWallLength
+            : GetMinimumContainerLengthForEndpointDrag(container, isDraggingStart, oldStart, oldEnd, oldDirection);
     }
 
     private bool TryCreateLinearChainElement(Wall sourceWall, int vertexId, out LinearChainElement element)

@@ -49,39 +49,4 @@ internal static class HandleGeometryUtility
         worldPoint.y = planeHeight;
         return true;
     }
-
-    public static float GetMinimumLengthForContainerPoint(
-        Vector3 point,
-        int vertexId,
-        bool isDraggingStart,
-        int outerStartVertexId,
-        int outerEndVertexId,
-        Vector3 oldStart,
-        Vector3 oldEnd,
-        Vector3 oldDirection,
-        float minimumWallLength,
-        float planeHeight)
-    {
-        point.y = planeHeight;
-
-        if (isDraggingStart)
-        {
-            if (vertexId == outerStartVertexId)
-            {
-                return minimumWallLength;
-            }
-
-            float distanceFromEnd = Vector3.Dot(oldEnd - point, oldDirection);
-            return distanceFromEnd + minimumWallLength;
-        }
-
-        if (vertexId == outerEndVertexId)
-        {
-            return minimumWallLength;
-        }
-
-        float distanceFromStart = Vector3.Dot(point - oldStart, oldDirection);
-        return distanceFromStart + minimumWallLength;
-    }
-
 }
