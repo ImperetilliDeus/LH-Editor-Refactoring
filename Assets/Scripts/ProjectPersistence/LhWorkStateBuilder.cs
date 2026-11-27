@@ -278,7 +278,7 @@ public static class LhWorkStateBuilder
 
             results.Add(new LhWorkFurnitureDefectDto
             {
-                mntnCd = !string.IsNullOrWhiteSpace(RoomCodeResolver.Resolve(room)) ? RoomCodeResolver.Resolve(room) : defect.mntnCd ?? string.Empty,
+                mntnCd = FurnitureDefects.ExportMntnCd(RoomCodeResolver.Resolve(room), defect.mntnCd),
                 locCd = defect.locCd ?? string.Empty,
                 mtrlCd = defect.mtrlCd ?? string.Empty,
             });

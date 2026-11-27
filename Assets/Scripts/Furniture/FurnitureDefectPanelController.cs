@@ -584,78 +584,22 @@ public class FurnitureDefectPanelController : MonoBehaviour
             return;
         }
 
-        for (int i = defects.Count - 1; i >= 0; i--)
-        {
-            FurnitureDefectCatalogEntry current = defects[i];
-            if (current != null &&
-                string.Equals(current.locCd, entry.locCd, StringComparison.Ordinal) &&
-                string.Equals(current.mtrlCd, entry.mtrlCd, StringComparison.Ordinal))
-            {
-                defects.RemoveAt(i);
-            }
-        }
-
-        if (selected)
-        {
-            defects.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = entry.mntnCd ?? string.Empty,
-                locCd = entry.locCd ?? string.Empty,
-                mtrlCd = entry.mtrlCd ?? string.Empty,
-            });
-        }
+        FurnitureDefects.Toggle(defects, entry, selected);
     }
 
     private static List<FurnitureDefectCatalogEntry> CloneDefects(IEnumerable<FurnitureDefectCatalogEntry> source)
     {
-        List<FurnitureDefectCatalogEntry> results = new List<FurnitureDefectCatalogEntry>();
-        if (source == null)
-        {
-            return results;
-        }
-
-        foreach (FurnitureDefectCatalogEntry entry in source)
-        {
-            if (entry == null)
-            {
-                continue;
-            }
-
-            results.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = entry.mntnCd ?? string.Empty,
-                locCd = entry.locCd ?? string.Empty,
-                mtrlCd = entry.mtrlCd ?? string.Empty,
-            });
-        }
-
-        return results;
+        return FurnitureDefects.Clone(source);
     }
 
     private static bool MatchesDefect(FurnitureDefectCatalogEntry entry, LhDefectMaterialCode defect)
     {
-        return entry != null &&
-               defect != null &&
-               string.Equals(entry.locCd, defect.mblLocCd, StringComparison.Ordinal) &&
-               string.Equals(entry.mtrlCd, defect.mblMtrlCd, StringComparison.Ordinal);
+        return defect != null && FurnitureDefects.MatchesMaterial(entry, defect.mblLocCd, defect.mblMtrlCd);
     }
 
     private static string ResolveLocationCode(IEnumerable<FurnitureDefectCatalogEntry> defects)
     {
-        if (defects == null)
-        {
-            return string.Empty;
-        }
-
-        foreach (FurnitureDefectCatalogEntry defect in defects)
-        {
-            if (defect != null && !string.IsNullOrWhiteSpace(defect.locCd))
-            {
-                return defect.locCd;
-            }
-        }
-
-        return string.Empty;
+        return FurnitureDefects.FirstLocationCode(defects);
     }
 
 
@@ -666,22 +610,11 @@ public class FurnitureDefectPanelController : MonoBehaviour
             return string.Empty;
         }
 
-        if (!string.IsNullOrWhiteSpace(item.code))
-        {
-            return item.code;
-        }
-
-        if (!string.IsNullOrWhiteSpace(item.exportCode))
-        {
-            return item.exportCode;
-        }
-
-        if (!string.IsNullOrWhiteSpace(item.nativeCode))
-        {
-            return item.nativeCode;
-        }
-
-        return item.prefab != null ? item.prefab.name : item.displayName ?? string.Empty;
+        return FurnitureCatalogRules.ItemKey(
+            item.code,
+            item.exportCode,
+            item.nativeCode,
+            item.prefab != null ? item.prefab.name : item.displayName);
     }
 
     private string BuildDefectKey(string materialCode)

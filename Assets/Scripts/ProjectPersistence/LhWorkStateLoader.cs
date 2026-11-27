@@ -693,24 +693,7 @@ public static class LhWorkStateLoader
             return;
         }
 
-        List<FurnitureDefectCatalogEntry> defects = new List<FurnitureDefectCatalogEntry>();
-        for (int i = 0; i < instance.ExportDefects.Count; i++)
-        {
-            FurnitureDefectCatalogEntry defect = instance.ExportDefects[i];
-            if (defect == null)
-            {
-                continue;
-            }
-
-            defects.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = roomCode,
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
-        }
-
-        instance.SetExportDefects(defects);
+        instance.SetExportDefects(FurnitureDefects.WithRoomCode(instance.ExportDefects, roomCode));
     }
 
     private static List<FurnitureDefectCatalogEntry> ToFurnitureDefects(IReadOnlyList<LhWorkFurnitureDefectDto> defects)
@@ -729,12 +712,7 @@ public static class LhWorkStateLoader
                 continue;
             }
 
-            results.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = defect.mntnCd ?? string.Empty,
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
+            results.Add(FurnitureDefects.Create(defect.mntnCd, defect.locCd, defect.mtrlCd));
         }
 
         return results;
@@ -769,9 +747,7 @@ public static class LhWorkStateLoader
 
     private static bool MatchesCode(string left, string right)
     {
-        return !string.IsNullOrWhiteSpace(left) &&
-               !string.IsNullOrWhiteSpace(right) &&
-               string.Equals(left, right, System.StringComparison.Ordinal);
+        return FurnitureCatalogRules.MatchesCode(left, right);
     }
 
     private static HashSet<Wall> ResolveWallSet(IReadOnlyList<string> wallIds, Dictionary<string, Wall> wallsById)

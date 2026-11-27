@@ -19,7 +19,7 @@ public class FurnitureInstance : MonoBehaviour
     private readonly List<Renderer> cachedRenderers = new List<Renderer>();
 
     public string CatalogCode => catalogCode;
-    public string ExportCode => string.IsNullOrWhiteSpace(exportCode) ? catalogCode : exportCode;
+    public string ExportCode => FurnitureCatalogRules.ResolveExportCode(exportCode, catalogCode);
     public string NativeCode => nativeCode;
     public string FurnishLocationCode => furnishLocationCode;
     public IReadOnlyList<FurnitureDefectCatalogEntry> ExportDefects => exportDefects;
@@ -38,37 +38,14 @@ public class FurnitureInstance : MonoBehaviour
         }
 
         catalogCode = item.code ?? string.Empty;
-        exportCode = string.IsNullOrWhiteSpace(item.exportCode) ? catalogCode : item.exportCode;
+        exportCode = FurnitureCatalogRules.ResolveExportCode(item.exportCode, catalogCode);
         nativeCode = item.nativeCode ?? string.Empty;
-        furnishLocationCode = string.Empty;
         boundsSize = item.boundsSize;
         placementOffset = item.placementOffset;
         defaultEulerAngles = item.defaultEulerAngles;
         catalogScaleMultiplier = item.ResolvedScaleMultiplier;
-        exportDefects.Clear();
-        if (item.defects != null)
-        {
-            for (int i = 0; i < item.defects.Count; i++)
-            {
-                FurnitureDefectCatalogEntry entry = item.defects[i];
-                if (entry == null)
-                {
-                    continue;
-                }
-
-                exportDefects.Add(new FurnitureDefectCatalogEntry
-                {
-                    mntnCd = entry.mntnCd ?? string.Empty,
-                    locCd = entry.locCd ?? string.Empty,
-                    mtrlCd = entry.mtrlCd ?? string.Empty,
-                });
-
-                if (string.IsNullOrWhiteSpace(furnishLocationCode) && !string.IsNullOrWhiteSpace(entry.locCd))
-                {
-                    furnishLocationCode = entry.locCd;
-                }
-            }
-        }
+        FurnitureDefects.CopyInto(item.defects, exportDefects);
+        furnishLocationCode = FurnitureDefects.FirstLocationCode(item.defects);
     }
 
     public void SetPlaced(bool value)
@@ -88,26 +65,7 @@ public class FurnitureInstance : MonoBehaviour
 
     public void SetExportDefects(IEnumerable<FurnitureDefectCatalogEntry> defects)
     {
-        exportDefects.Clear();
-        if (defects == null)
-        {
-            return;
-        }
-
-        foreach (FurnitureDefectCatalogEntry defect in defects)
-        {
-            if (defect == null)
-            {
-                continue;
-            }
-
-            exportDefects.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = defect.mntnCd ?? string.Empty,
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
-        }
+        FurnitureDefects.CopyInto(defects, exportDefects);
     }
 
     public Bounds CalculateWorldBounds()

@@ -347,7 +347,7 @@ namespace LH.Export
 
                 results.Add(new LhFurnitureDefectDto
                 {
-                    mntnCd = !string.IsNullOrWhiteSpace(roomCode) ? roomCode : entry.mntnCd ?? string.Empty,
+                    mntnCd = FurnitureDefects.ExportMntnCd(roomCode, entry.mntnCd),
                     locCd = entry.locCd ?? string.Empty,
                     mtrlCd = entry.mtrlCd ?? string.Empty,
                 });

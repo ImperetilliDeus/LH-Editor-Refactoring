@@ -390,67 +390,18 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        List<FurnitureDefectCatalogEntry> updatedDefects = new List<FurnitureDefectCatalogEntry>();
-        for (int i = 0; i < instance.ExportDefects.Count; i++)
-        {
-            FurnitureDefectCatalogEntry defect = instance.ExportDefects[i];
-            if (defect == null)
-            {
-                continue;
-            }
-
-            updatedDefects.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = roomCode,
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
-        }
-
-        instance.SetExportDefects(updatedDefects);
+        instance.SetExportDefects(FurnitureDefects.WithRoomCode(instance.ExportDefects, roomCode));
     }
 
 
     private static string ResolveLocationCode(IEnumerable<FurnitureDefectCatalogEntry> defects)
     {
-        if (defects == null)
-        {
-            return string.Empty;
-        }
-
-        foreach (FurnitureDefectCatalogEntry defect in defects)
-        {
-            if (defect != null && !string.IsNullOrWhiteSpace(defect.locCd))
-            {
-                return defect.locCd;
-            }
-        }
-
-        return string.Empty;
+        return FurnitureDefects.FirstLocationCode(defects);
     }
 
     private static void CopyDefects(IEnumerable<FurnitureDefectCatalogEntry> source, List<FurnitureDefectCatalogEntry> target)
     {
-        target.Clear();
-        if (source == null)
-        {
-            return;
-        }
-
-        foreach (FurnitureDefectCatalogEntry defect in source)
-        {
-            if (defect == null)
-            {
-                continue;
-            }
-
-            target.Add(new FurnitureDefectCatalogEntry
-            {
-                mntnCd = defect.mntnCd ?? string.Empty,
-                locCd = defect.locCd ?? string.Empty,
-                mtrlCd = defect.mtrlCd ?? string.Empty,
-            });
-        }
+        FurnitureDefects.CopyInto(source, target);
     }
 
     private void ApplyPreviewTransform(Vector3 worldPosition, bool preservePosition)
