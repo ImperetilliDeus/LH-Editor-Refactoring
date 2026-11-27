@@ -560,97 +560,25 @@ public partial class HandleManager
         out Vector3 segmentStart,
         out Vector3 segmentEnd)
     {
-        segmentStart = Vector3.zero;
-        segmentEnd = Vector3.zero;
-        if (elements == null || elements.Count == 0)
+        chainElementData.Clear();
+        if (elements != null)
         {
-            return false;
-        }
-
-        LinearChainElement primaryElement = ResolvePrimarySplitDragElement(vertexId, elements);
-        if (primaryElement == null)
-        {
-            return false;
-        }
-
-        Vector3 axis = primaryElement.endPoint - primaryElement.startPoint;
-        axis.y = 0f;
-        float axisLength = axis.magnitude;
-        if (axisLength <= minimumWallLength)
-        {
-            return false;
-        }
-
-        axis /= axisLength;
-        Vector3 origin = primaryElement.startPoint;
-        origin.y = dragPlaneHeight;
-        float minDistance = 0f;
-        float maxDistance = axisLength;
-
-        const float collinearDotThreshold = 0.999f;
-        for (int i = 0; i < elements.Count; i++)
-        {
-            LinearChainElement element = elements[i];
-            if (element == null || !ContainsVertexId(element, vertexId))
+            for (int i = 0; i < elements.Count; i++)
             {
-                continue;
-            }
-
-            Vector3 direction = element.endPoint - element.startPoint;
-            direction.y = 0f;
-            float length = direction.magnitude;
-            if (length <= minimumWallLength)
-            {
-                continue;
-            }
-
-            direction /= length;
-            if (Mathf.Abs(Vector3.Dot(direction, axis)) < collinearDotThreshold)
-            {
-                continue;
-            }
-
-            float startDistance = Vector3.Dot(element.startPoint - origin, axis);
-            float endDistance = Vector3.Dot(element.endPoint - origin, axis);
-            minDistance = Mathf.Min(minDistance, startDistance, endDistance);
-            maxDistance = Mathf.Max(maxDistance, startDistance, endDistance);
-        }
-
-        if (maxDistance - minDistance <= minimumWallLength * 2f)
-        {
-            return false;
-        }
-
-        segmentStart = origin + axis * minDistance;
-        segmentEnd = origin + axis * maxDistance;
-        segmentStart.y = dragPlaneHeight;
-        segmentEnd.y = dragPlaneHeight;
-        return true;
-    }
-
-    private static LinearChainElement ResolvePrimarySplitDragElement(int vertexId, List<LinearChainElement> elements)
-    {
-        for (int i = 0; i < elements.Count; i++)
-        {
-            LinearChainElement element = elements[i];
-            if (element != null &&
-                element.IsContainer &&
-                IsDraggingOuterSplitPoint(element.container, vertexId))
-            {
-                return element;
+                if (elements[i] != null)
+                {
+                    chainElementData.Add(elements[i].Data);
+                }
             }
         }
 
-        for (int i = 0; i < elements.Count; i++)
-        {
-            LinearChainElement element = elements[i];
-            if (element != null && ContainsVertexId(element, vertexId))
-            {
-                return element;
-            }
-        }
-
-        return null;
+        return LinearSplitChainPlanner.TryGetSplitPointDragSegment(
+            vertexId,
+            chainElementData,
+            minimumWallLength,
+            dragPlaneHeight,
+            out segmentStart,
+            out segmentEnd);
     }
 
     private bool TryApplyLogicalSplitPointDrag(VertexGroup group, Vector3 newPoint)
@@ -701,19 +629,7 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 startPoint = element.startPoint;
-            Vector3 endPoint = element.endPoint;
-
-            if (element.startVertexId == group.vertexId)
-            {
-                startPoint = constrainedPoint;
-            }
-
-            if (element.endVertexId == group.vertexId)
-            {
-                endPoint = constrainedPoint;
-            }
-
+            LinearSplitChainPlanner.MoveVertex(element.Data, group.vertexId, constrainedPoint, out Vector3 startPoint, out Vector3 endPoint);
             applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint);
         }
 
@@ -726,19 +642,7 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 startPoint = element.startPoint;
-            Vector3 endPoint = element.endPoint;
-
-            if (element.startVertexId == group.vertexId)
-            {
-                startPoint = constrainedPoint;
-            }
-
-            if (element.endVertexId == group.vertexId)
-            {
-                endPoint = constrainedPoint;
-            }
-
+            LinearSplitChainPlanner.MoveVertex(element.Data, group.vertexId, constrainedPoint, out Vector3 startPoint, out Vector3 endPoint);
             applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint);
         }
 
@@ -1030,7 +934,7 @@ public partial class HandleManager
         orderedVertexIds.Add(currentVertexId);
         orderedPoints.Add(GetPointForVertex(currentElement, currentVertexId));
 
-        HashSet<string> visitedElements = new HashSet<string>();
+        HashSet<int> visitedElements = new HashSet<int>();
         while (currentElement != null)
         {
             if (!visitedElements.Add(GetElementKey(currentElement)))
@@ -1156,13 +1060,15 @@ public partial class HandleManager
         out Vector3 startPoint,
         out Vector3 endPoint)
     {
-        bool forward = element != null && element.startVertexId == firstVertexId && element.endVertexId == secondVertexId;
-        bool reverse = element != null && element.startVertexId == secondVertexId && element.endVertexId == firstVertexId;
-        startPoint = forward ? firstPoint : reverse ? secondPoint : Vector3.zero;
-        endPoint = forward ? secondPoint : reverse ? firstPoint : Vector3.zero;
-        return forward || reverse;
-    }
+        if (element == null)
+        {
+            startPoint = Vector3.zero;
+            endPoint = Vector3.zero;
+            return false;
+        }
 
+        return LinearSplitChainPlanner.TryResolveSpan(element.Data, firstVertexId, secondVertexId, firstPoint, secondPoint, out startPoint, out endPoint);
+    }
 
     private bool TryApplyLinearChainElementSpan(LinearChainElement element, Vector3 startPoint, Vector3 endPoint)
     {
@@ -1211,75 +1117,33 @@ public partial class HandleManager
 
     private static bool ContainsVertexId(LinearChainElement element, int vertexId)
     {
-        return element != null && (element.startVertexId == vertexId || element.endVertexId == vertexId);
+        return element != null && element.Data.ContainsVertexId(vertexId);
     }
 
     private static int GetOppositeVertexId(LinearChainElement element, int vertexId)
+    {
+        return element != null ? element.Data.GetOppositeVertexId(vertexId) : 0;
+    }
+
+    private static bool IsSplitPointVertex(LinearChainElement element, int vertexId)
+    {
+        return element != null && element.Data.IsSplitPointVertex(vertexId);
+    }
+
+    private static Vector3 GetPointForVertex(LinearChainElement element, int vertexId)
+    {
+        return element != null ? element.Data.GetPointForVertex(vertexId) : Vector3.zero;
+    }
+
+    // Unity instance ids are unique across walls and containers.
+    private static int GetElementKey(LinearChainElement element)
     {
         if (element == null)
         {
             return 0;
         }
 
-        if (element.startVertexId == vertexId)
-        {
-            return element.endVertexId;
-        }
-
-        if (element.endVertexId == vertexId)
-        {
-            return element.startVertexId;
-        }
-
-        return 0;
-    }
-
-    private bool IsSplitPointVertex(LinearChainElement element, int vertexId)
-    {
-        if (element == null)
-        {
-            return false;
-        }
-
-        if (element.IsContainer)
-        {
-            return (element.startVertexId == vertexId && element.container.OuterStartSplitPoint) ||
-                   (element.endVertexId == vertexId && element.container.OuterEndSplitPoint);
-        }
-
-        return element.wall != null && element.wall.IsSplitPointVertex(vertexId);
-    }
-
-    private static Vector3 GetPointForVertex(LinearChainElement element, int vertexId)
-    {
-        if (element == null)
-        {
-            return Vector3.zero;
-        }
-
-        if (element.startVertexId == vertexId)
-        {
-            return element.startPoint;
-        }
-
-        if (element.endVertexId == vertexId)
-        {
-            return element.endPoint;
-        }
-
-        return Vector3.zero;
-    }
-
-    private static string GetElementKey(LinearChainElement element)
-    {
-        if (element == null)
-        {
-            return string.Empty;
-        }
-
-        return element.IsContainer
-            ? $"container:{element.container.GetInstanceID()}"
-            : $"wall:{element.wall.GetInstanceID()}";
+        return element.IsContainer ? element.container.GetInstanceID() : element.wall.GetInstanceID();
     }
 
     private static bool IsSameElement(LinearChainElement left, LinearChainElement right)

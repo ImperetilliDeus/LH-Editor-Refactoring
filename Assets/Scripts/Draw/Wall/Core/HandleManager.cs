@@ -71,12 +71,24 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         public Vector3 endPoint;
 
         public bool IsContainer => container != null;
+
+        public LinearChainElementData Data => new LinearChainElementData
+        {
+            startVertexId = startVertexId,
+            endVertexId = endVertexId,
+            startPoint = startPoint,
+            endPoint = endPoint,
+            isContainer = container != null,
+            startSplitPoint = container != null ? container.OuterStartSplitPoint : wall != null && wall.IsStartSplitPoint,
+            endSplitPoint = container != null ? container.OuterEndSplitPoint : wall != null && wall.IsEndSplitPoint,
+        };
     }
 
     private readonly Dictionary<int, WallHandleEntry> wallEntries = new Dictionary<int, WallHandleEntry>();
     private readonly Dictionary<int, VertexGroup> groupsByVertexId = new Dictionary<int, VertexGroup>();
     private readonly List<VertexGroup> vertexGroups = new List<VertexGroup>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
+    private readonly List<LinearChainElementData> chainElementData = new List<LinearChainElementData>();
 
     private Plane dragPlane;
     private bool hasDragPlane;

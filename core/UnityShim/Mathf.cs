@@ -41,6 +41,46 @@ namespace UnityEngine
 
         public static int Max(int a, int b) => a > b ? a : b;
 
+        public static float Min(params float[] values)
+        {
+            int len = values.Length;
+            if (len == 0)
+            {
+                return 0;
+            }
+
+            float m = values[0];
+            for (int i = 1; i < len; i++)
+            {
+                if (values[i] < m)
+                {
+                    m = values[i];
+                }
+            }
+
+            return m;
+        }
+
+        public static float Max(params float[] values)
+        {
+            int len = values.Length;
+            if (len == 0)
+            {
+                return 0;
+            }
+
+            float m = values[0];
+            for (int i = 1; i < len; i++)
+            {
+                if (values[i] > m)
+                {
+                    m = values[i];
+                }
+            }
+
+            return m;
+        }
+
         public static float Clamp(float value, float min, float max)
         {
             if (value < min)
