@@ -54,7 +54,10 @@ public enum CadDrawingFormat
 
 // Reads wall line segments from a DWG or DXF drawing given as a stream. Lines and straight polyline edges on the
 // chosen layers become segments on the XZ plane; arcs (bulged polyline edges) are skipped with a warning.
-// Entities inside block inserts are read in the block's own coordinates, without the insert's transform.
+// Block inserts are expanded the way AutoCAD draws them: block content is moved by the insert's base point,
+// scale, rotation and row/column array, nested inserts combine their transforms, entities on layer "0" inside a
+// block take the insert's layer, and a hidden insert or one on an excluded layer hides its content. Insert
+// extrusion (a normal other than +Z) is not applied.
 public static class CadWallParser
 {
     public static bool TryGetFormat(string extension, out CadDrawingFormat format)
@@ -110,7 +113,7 @@ public static class CadWallParser
         var uniqueSegmentKeys = new HashSet<string>(StringComparer.Ordinal);
         var warnings = new List<string>();
         var segments = new List<CadWallSegment>();
-        ExtractSegmentsRecursive(document.Entities, settings, uniqueSegmentKeys, warnings, segments);
+        ExtractSegmentsRecursive(document.Entities, PlaneTransform.Identity, null, settings, uniqueSegmentKeys, warnings, segments);
 
         return new CadWallImportParseResult
         {
@@ -198,6 +201,8 @@ public static class CadWallParser
 
     private static void ExtractSegmentsRecursive(
         IEnumerable<Entity> entities,
+        PlaneTransform transform,
+        string insertLayer,
         CadWallImportSettings settings,
         HashSet<string> uniqueSegmentKeys,
         List<string> warnings,
@@ -215,12 +220,14 @@ public static class CadWallParser
                 continue;
             }
 
-            if (entity is Insert insert && insert.Block != null)
+            string layerName = EffectiveLayerName(entity, insertLayer);
+            if (entity is Insert insert)
             {
-                ExtractSegmentsRecursive(insert.Block.Entities, settings, uniqueSegmentKeys, warnings, results);
+                ExtractInsert(insert, layerName, transform, settings, uniqueSegmentKeys, warnings, results);
+                continue;
             }
 
-            if (!ShouldImportEntity(entity, settings))
+            if (!ShouldImportEntity(entity, layerName, settings))
             {
                 continue;
             }
@@ -228,31 +235,62 @@ public static class CadWallParser
             switch (entity)
             {
                 case Line line:
-                    AddSegment(line.StartPoint.X, line.StartPoint.Y, line.EndPoint.X, line.EndPoint.Y, GetLayerName(entity), nameof(Line), settings, uniqueSegmentKeys, results);
+                    AddSegment(transform, line.StartPoint.X, line.StartPoint.Y, line.EndPoint.X, line.EndPoint.Y, layerName, nameof(Line), settings, uniqueSegmentKeys, results);
                     break;
                 case LwPolyline lwPolyline:
-                    ExtractLwPolylineSegments(lwPolyline, settings, uniqueSegmentKeys, warnings, results);
+                    ExtractLwPolylineSegments(lwPolyline, layerName, transform, settings, uniqueSegmentKeys, warnings, results);
                     break;
                 case Polyline2D polyline2D:
-                    ExtractPolyline2DSegments(polyline2D, settings, uniqueSegmentKeys, warnings, results);
+                    ExtractPolyline2DSegments(polyline2D, layerName, transform, settings, uniqueSegmentKeys, warnings, results);
                     break;
             }
         }
     }
 
-    private static bool ShouldImportEntity(Entity entity, CadWallImportSettings settings)
+    // Layer filters choose which layers hold walls, so they apply to the block's entities; only hiding the insert
+    // or excluding its layer hides the whole block, as turning a layer off does in AutoCAD.
+    private static void ExtractInsert(
+        Insert insert,
+        string layerName,
+        PlaneTransform transform,
+        CadWallImportSettings settings,
+        HashSet<string> uniqueSegmentKeys,
+        List<string> warnings,
+        List<CadWallSegment> results)
     {
-        if (entity == null)
+        if (insert.Block == null ||
+            (!settings.IncludeInvisibleEntities && insert.IsInvisible) ||
+            ContainsLayer(settings.ExcludedLayers, layerName))
         {
-            return false;
+            return;
         }
 
+        int rows = Math.Max(1, (int)insert.RowCount);
+        int columns = Math.Max(1, (int)insert.ColumnCount);
+        for (int row = 0; row < rows; row++)
+        {
+            for (int column = 0; column < columns; column++)
+            {
+                PlaneTransform blockToWorld = transform.Then(PlaneTransform.ForInsert(insert, row, column));
+                ExtractSegmentsRecursive(insert.Block.Entities, blockToWorld, layerName, settings, uniqueSegmentKeys, warnings, results);
+            }
+        }
+    }
+
+    // Inside a block, entities on layer "0" belong to the layer of the insert that places them.
+    private static string EffectiveLayerName(Entity entity, string insertLayer)
+    {
+        string layerName = GetLayerName(entity);
+        return insertLayer != null && string.Equals(layerName, "0", StringComparison.Ordinal) ? insertLayer : layerName;
+    }
+
+    private static bool ShouldImportEntity(Entity entity, string layerName, CadWallImportSettings settings)
+    {
         if (!settings.IncludeInvisibleEntities && entity.IsInvisible)
         {
             return false;
         }
 
-        string layerName = GetLayerName(entity);
         if (!IsLayerIncluded(layerName, settings))
         {
             return false;
@@ -298,6 +336,8 @@ public static class CadWallParser
 
     private static void ExtractLwPolylineSegments(
         LwPolyline polyline,
+        string layerName,
+        PlaneTransform transform,
         CadWallImportSettings settings,
         HashSet<string> uniqueSegmentKeys,
         List<string> warnings,
@@ -308,7 +348,6 @@ public static class CadWallParser
             return;
         }
 
-        string layerName = GetLayerName(polyline);
         for (int i = 0; i < polyline.Vertices.Count; i++)
         {
             LwPolyline.Vertex current = polyline.Vertices[i];
@@ -327,12 +366,14 @@ public static class CadWallParser
                 continue;
             }
 
-            AddSegment(current.Location.X, current.Location.Y, next.Location.X, next.Location.Y, layerName, nameof(LwPolyline), settings, uniqueSegmentKeys, results);
+            AddSegment(transform, current.Location.X, current.Location.Y, next.Location.X, next.Location.Y, layerName, nameof(LwPolyline), settings, uniqueSegmentKeys, results);
         }
     }
 
     private static void ExtractPolyline2DSegments(
         Polyline2D polyline,
+        string layerName,
+        PlaneTransform transform,
         CadWallImportSettings settings,
         HashSet<string> uniqueSegmentKeys,
         List<string> warnings,
@@ -343,7 +384,6 @@ public static class CadWallParser
             return;
         }
 
-        string layerName = GetLayerName(polyline);
         for (int i = 0; i < polyline.Vertices.Count; i++)
         {
             Vertex current = polyline.Vertices[i];
@@ -362,11 +402,12 @@ public static class CadWallParser
                 continue;
             }
 
-            AddSegment(current.Location.X, current.Location.Y, next.Location.X, next.Location.Y, layerName, nameof(Polyline2D), settings, uniqueSegmentKeys, results);
+            AddSegment(transform, current.Location.X, current.Location.Y, next.Location.X, next.Location.Y, layerName, nameof(Polyline2D), settings, uniqueSegmentKeys, results);
         }
     }
 
     private static void AddSegment(
+        PlaneTransform transform,
         double startX,
         double startY,
         double endX,
@@ -377,6 +418,8 @@ public static class CadWallParser
         HashSet<string> uniqueSegmentKeys,
         List<CadWallSegment> results)
     {
+        transform.Apply(startX, startY, out startX, out startY);
+        transform.Apply(endX, endY, out endX, out endY);
         Vector3 start = ConvertCadPoint(startX, startY, settings);
         Vector3 end = ConvertCadPoint(endX, endY, settings);
 
@@ -435,5 +478,68 @@ public static class CadWallParser
     private static string GetLayerName(Entity entity)
     {
         return entity?.Layer != null ? entity.Layer.Name : string.Empty;
+    }
+
+    // A 2D affine map in drawing units: (x, y) -> (a x + b y + tx, c x + d y + ty).
+    private readonly struct PlaneTransform
+    {
+        private readonly double a;
+        private readonly double b;
+        private readonly double c;
+        private readonly double d;
+        private readonly double tx;
+        private readonly double ty;
+
+        private PlaneTransform(double a, double b, double c, double d, double tx, double ty)
+        {
+            this.a = a;
+            this.b = b;
+            this.c = c;
+            this.d = d;
+            this.tx = tx;
+            this.ty = ty;
+        }
+
+        public static PlaneTransform Identity => new PlaneTransform(1, 0, 0, 1, 0, 0);
+
+        // Block coordinates of one array cell to the insert's parent coordinates: subtract the block base point,
+        // scale, rotate, then move to the insert point plus the cell's offset along the rotated row and column axes.
+        public static PlaneTransform ForInsert(Insert insert, int row, int column)
+        {
+            double cos = Math.Cos(insert.Rotation);
+            double sin = Math.Sin(insert.Rotation);
+            double scaleX = insert.XScale;
+            double scaleY = insert.YScale;
+            double baseX = insert.Block.BlockEntity != null ? insert.Block.BlockEntity.BasePoint.X : 0;
+            double baseY = insert.Block.BlockEntity != null ? insert.Block.BlockEntity.BasePoint.Y : 0;
+            double offsetX = column * insert.ColumnSpacing;
+            double offsetY = row * insert.RowSpacing;
+
+            double a = cos * scaleX;
+            double b = -sin * scaleY;
+            double c = sin * scaleX;
+            double d = cos * scaleY;
+            double tx = insert.InsertPoint.X + cos * offsetX - sin * offsetY - (a * baseX + b * baseY);
+            double ty = insert.InsertPoint.Y + sin * offsetX + cos * offsetY - (c * baseX + d * baseY);
+            return new PlaneTransform(a, b, c, d, tx, ty);
+        }
+
+        // This transform applied after inner: points go through inner first.
+        public PlaneTransform Then(PlaneTransform inner)
+        {
+            return new PlaneTransform(
+                a * inner.a + b * inner.c,
+                a * inner.b + b * inner.d,
+                c * inner.a + d * inner.c,
+                c * inner.b + d * inner.d,
+                a * inner.tx + b * inner.ty + tx,
+                c * inner.tx + d * inner.ty + ty);
+        }
+
+        public void Apply(double x, double y, out double resultX, out double resultY)
+        {
+            resultX = a * x + b * y + tx;
+            resultY = c * x + d * y + ty;
+        }
     }
 }

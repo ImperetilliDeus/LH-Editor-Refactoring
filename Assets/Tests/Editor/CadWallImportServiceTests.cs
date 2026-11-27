@@ -13,10 +13,9 @@ using NUnit.Framework;
 using UnityEngine;
 using static TestReflection;
 
-// Pins the current behaviour of the CAD (DWG/DXF) wall import: parsing, layer filtering and recentring.
-// Notable quirks pinned on purpose: block (Insert) entities are imported with their raw block coordinates (the
-// insert transform is ignored), an Insert's own layer/visibility does not gate its block content, and bulged
-// polyline segments are skipped with a warning instead of being tessellated.
+// Pins the behaviour of the CAD (DWG/DXF) wall import through its file-path API: parsing, layer filtering and
+// recentring. Block inserts are placed by their transform, and a hidden insert or one on an excluded layer hides
+// its content. Bulged polyline segments are skipped with a warning instead of being tessellated.
 public class CadWallImportServiceTests
 {
     private string tempDirectory;
@@ -243,7 +242,7 @@ public class CadWallImportServiceTests
     // ---- Parse: block inserts ----
 
     [Test]
-    public void Parse_InsertedBlockEntities_AreExtractedWithRawBlockCoordinates()
+    public void Parse_InsertedBlockEntities_ArePlacedByTheInsertTransform()
     {
         string path = WriteDxf("insert.dxf", doc =>
         {
@@ -254,15 +253,15 @@ public class CadWallImportServiceTests
 
         Seg segment = SingleSegment(Parse(path, NewSettings()));
 
-        // The insert point, scale and rotation are NOT applied: the block-local coordinates are used as they are.
-        AssertPoint(segment.Start, 0f, 0f, 0f);
-        AssertPoint(segment.End, 2f, 0f, 0f);
+        // Block (0,0)-(2,0) scaled by 3, turned by 1 radian and moved to (100,50).
+        AssertPoint(segment.Start, 100f, 0f, 50f);
+        AssertPoint(segment.End, 103.241814f, 0f, 55.048826f);
         Assert.AreEqual("Walls", segment.LayerName);
         Assert.AreEqual("Line", segment.SourceType);
     }
 
     [Test]
-    public void Parse_SameBlockInsertedTwice_ImportsItsContentTwiceUnlessDeduplicated()
+    public void Parse_SameBlockInsertedTwice_ImportsTwoSeparateSegments()
     {
         string path = WriteDxf("insert-twice.dxf", doc =>
         {
@@ -273,11 +272,11 @@ public class CadWallImportServiceTests
         });
 
         Assert.AreEqual(2, Segments(Parse(path, NewSettings())).Count);
-        Assert.AreEqual(1, Segments(Parse(path, NewSettings(dedupe: true))).Count);
+        Assert.AreEqual(2, Segments(Parse(path, NewSettings(dedupe: true))).Count, "the copies sit at different places");
     }
 
     [Test]
-    public void Parse_InsertOnExcludedLayer_StillImportsBlockContentOnAllowedLayer()
+    public void Parse_InsertOnExcludedLayer_HidesItsBlockContent()
     {
         string path = WriteDxf("insert-layer.dxf", doc =>
         {
@@ -289,8 +288,7 @@ public class CadWallImportServiceTests
 
         object result = Parse(path, NewSettings(excluded: new[] { "Furniture" }));
 
-        // Recursion into the block happens before the insert's own layer is checked.
-        Assert.AreEqual(1, Segments(result).Count);
+        Assert.AreEqual(0, Segments(result).Count);
     }
 
     [Test]

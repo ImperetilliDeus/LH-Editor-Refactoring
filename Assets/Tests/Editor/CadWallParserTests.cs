@@ -269,7 +269,7 @@ public class CadWallParserTests
     // ---- Blocks ----
 
     [Test]
-    public void Parse_InsertedBlockEntities_UseBlockCoordinatesAndIgnoreInsertTransform()
+    public void Parse_InsertedBlockEntities_ArePlacedByTheInsertTransform()
     {
         byte[] bytes = DxfBytes(doc =>
         {
@@ -281,9 +281,106 @@ public class CadWallParserTests
         CadWallImportParseResult result = ParseBytes(bytes, CadDrawingFormat.Dxf, NewSettings());
 
         Assert.AreEqual(1, result.Segments.Count);
-        AssertPoint(result.Segments[0].Start, 0f, 0f, 0f);
-        AssertPoint(result.Segments[0].End, 2f, 0f, 0f);
+        AssertPoint(result.Segments[0].Start, 100f, 0f, 50f);
+        AssertPoint(result.Segments[0].End, 103.241814f, 0f, 55.048826f);
         Assert.AreEqual("Walls", result.Segments[0].LayerName);
+    }
+
+    [Test]
+    public void Parse_BlockBasePoint_IsSubtractedBeforePlacing()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "Walls");
+        BlockRecord block = AddBlock(doc, "Blk", NewLine(walls, 10, 0, 12, 0));
+        block.BlockEntity.BasePoint = new XYZ(10, 0, 0);
+        doc.Entities.Add(new Insert(block) { InsertPoint = new XYZ(100, 50, 0), Layer = walls });
+
+        CadWallImportParseResult result = CadWallParser.Parse(doc, NewSettings());
+
+        Assert.AreEqual(1, result.Segments.Count);
+        AssertPoint(result.Segments[0].Start, 100f, 0f, 50f);
+        AssertPoint(result.Segments[0].End, 102f, 0f, 50f);
+    }
+
+    [Test]
+    public void Parse_NestedInserts_CombineTheirTransforms()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "Walls");
+        BlockRecord inner = AddBlock(doc, "Inner", NewLine(walls, 0, 0, 1, 0));
+        BlockRecord outer = AddBlock(doc, "Outer");
+        outer.BlockEntity.BasePoint = new XYZ(10, 0, 0);
+        outer.Entities.Add(new Insert(inner) { InsertPoint = new XYZ(20, 0, 0), Layer = walls });
+        doc.Entities.Add(new Insert(outer) { InsertPoint = new XYZ(100, 50, 0), XScale = 2, YScale = 2, Rotation = Math.PI / 2, Layer = walls });
+
+        CadWallImportParseResult result = CadWallParser.Parse(doc, NewSettings());
+
+        // Inner line at (10,0) relative to the outer base point, doubled and turned a quarter: (100,70)-(100,72).
+        Assert.AreEqual(1, result.Segments.Count);
+        AssertPoint(result.Segments[0].Start, 100f, 0f, 70f);
+        AssertPoint(result.Segments[0].End, 100f, 0f, 72f);
+    }
+
+    [Test]
+    public void Parse_InsertArray_PlacesOneCopyPerRowAndColumn()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "Walls");
+        BlockRecord block = AddBlock(doc, "Blk", NewLine(walls, 0, 0, 1, 0));
+        doc.Entities.Add(new Insert(block) { RowCount = 2, ColumnCount = 2, RowSpacing = 5, ColumnSpacing = 3, Layer = walls });
+
+        CadWallImportParseResult result = CadWallParser.Parse(doc, NewSettings());
+
+        Assert.AreEqual(4, result.Segments.Count);
+        AssertPoint(result.Segments[0].Start, 0f, 0f, 0f);
+        AssertPoint(result.Segments[1].Start, 3f, 0f, 0f);
+        AssertPoint(result.Segments[2].Start, 0f, 0f, 5f);
+        AssertPoint(result.Segments[3].Start, 3f, 0f, 5f);
+    }
+
+    [Test]
+    public void Parse_HiddenInsert_HidesItsContentUnlessHiddenEntitiesAreIncluded()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "Walls");
+        BlockRecord block = AddBlock(doc, "Blk", NewLine(walls, 0, 0, 2, 0));
+        doc.Entities.Add(new Insert(block) { IsInvisible = true, Layer = walls });
+
+        Assert.AreEqual(0, CadWallParser.Parse(doc, NewSettings()).Segments.Count);
+        Assert.AreEqual(1, CadWallParser.Parse(doc, NewSettings(includeInvisible: true)).Segments.Count);
+    }
+
+    [Test]
+    public void Parse_LayerZeroInsideABlock_TakesTheInsertLayer()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "A-WALL");
+        Layer furniture = AddLayer(doc, "Furniture");
+        BlockRecord block = AddBlock(doc, "Blk", new Line { StartPoint = new XYZ(0, 0, 0), EndPoint = new XYZ(2, 0, 0) });
+        doc.Entities.Add(new Insert(block) { InsertPoint = new XYZ(0, 0, 0), Layer = walls });
+        doc.Entities.Add(new Insert(block) { InsertPoint = new XYZ(0, 10, 0), Layer = furniture });
+
+        CadWallImportParseResult result = CadWallParser.Parse(doc, NewSettings(keyword: "wall"));
+
+        Assert.AreEqual(1, result.Segments.Count);
+        Assert.AreEqual("A-WALL", result.Segments[0].LayerName);
+        AssertPoint(result.Segments[0].Start, 0f, 0f, 0f);
+    }
+
+    [Test]
+    public void Parse_WallLayerContentInsideABlockOnAnotherLayer_StillMatchesTheKeyword()
+    {
+        CadDocument doc = new CadDocument();
+        Layer walls = AddLayer(doc, "A-WALL");
+        Layer blocks = AddLayer(doc, "Blocks");
+        BlockRecord block = AddBlock(doc, "Blk", NewLine(walls, 0, 0, 2, 0));
+        doc.Entities.Add(new Insert(block) { InsertPoint = new XYZ(5, 5, 0), Layer = blocks });
+
+        CadWallImportParseResult result = CadWallParser.Parse(doc, NewSettings(keyword: "wall"));
+
+        Assert.AreEqual(1, result.Segments.Count);
+        Assert.AreEqual("A-WALL", result.Segments[0].LayerName);
+        AssertPoint(result.Segments[0].Start, 5f, 0f, 5f);
     }
 
     // ---- Dedupe ----
