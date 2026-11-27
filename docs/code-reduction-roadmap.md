@@ -269,6 +269,8 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 
 1차 묶음(2026-11-27)으로 해결: opening 벽 텍스처 소실과 불러오기 재질 미적용, CAD 블록 삽입 변환·숨김·제외 레이어, 꼭짓점 병합 시 좌표 미이동(컨테이너 끝 병합이 되돌아가던 문제 포함). 불러올 때 바닥·천장 재질은 `RoomVisualizer`가 코드로 찾아 입히므로 문제가 없었다.
 
+3차 묶음(2026-11-27)으로 해결: legacy 벽 id가 겹치던 문제(이제 이름의 마지막 숫자를 쓰고, 겹치면 빈 id로 옮기며, 검증기가 중복을 막음)와 벽 없는 방의 천장이 바닥에 붙던 문제(이제 기본 벽 윗면 높이, export와 편집기 화면 모두).
+
 2차 묶음(2026-11-27)으로 해결: 가구 방 판정을 배치·저장·불러오기·export에서 한 규칙(방 꼭짓점 다각형에 가구 바닥 크기 전체 또는 중심점, 현재 방 유지)으로 통일하고 저장 때의 중심점 재보정을 뺐다. 하자 패널의 빈 위치 코드와 항목 키 순서, 하자 코드 응답의 역슬래시 삭제도 고쳤다.
 
 - 문·창 패널의 빈 버튼(`SetDoorOpensRight`, `SetDoorVerticalFlip` 미연결), 방 자동 매칭 축소.
@@ -284,12 +286,9 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - `FurnitureDefectPanelController`의 `Awake`/`Start`, `FurnitureMenuController`의 `Awake`/`OnEnable`이 초기화를 두 번 함.
 - 저장 시 방이 참조할 수 있는 벽 id: 길이가 0.05 미만인 벽 선(컨테이너)이라도 그 안의 세그먼트가 0.05 이상이면 세그먼트 id가 벽 선의 저장 id로 등록됨. 벽 선 자신의 영구 id는 등록되지 않음. 같은 id의 독립 벽이 둘이면 나중 벽이 이김(`LhWorkStateAssemblerTests`).
 - export(`LhSceneExportBehaviourTests`·`LhSceneExportAssemblerTests`에 고정):
-  - legacy 벽 id 순번이 이름 숫자로 이미 쓰인 id를 피하지 않음("wall01"과 숫자 없는 벽이 둘 다 1).
-  - 이름의 첫 숫자부터 끝까지를 정수로 읽어 "Wall (3)"은 실패해 순번 id가 됨.
   - `RoomManager`가 없으면 텍스처 코드가 공백을 다듬지 않고 그대로 나감.
   - 겹친 문·창의 세그먼트가 공간에서 겹친 채 나감.
   - 가구 위치는 방 스케일로 나누지만 가구 스케일은 나누지 않음.
-  - 벽이 하나도 없는 방은 천장 높이가 방 중심 y(바닥보다 낮을 수 있음).
   - 천장 높이는 0.05 미만 짧은 벽도 셈.
   - 벽 id가 있지만 하나도 쓸 수 없으면 `WallSet` 대체로 넘어감.
 - CAD 가져오기(`CadWallImportServiceTests`·`CadWallParserTests`에 고정):
