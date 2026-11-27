@@ -41,27 +41,6 @@ public class LhDefectMaterialCodeList
             .ToList();
     }
 
-    public IReadOnlyList<LhDefectLocationCodeOption> GetLocationCodes()
-    {
-        return mtrlList
-            .Where(item => item != null && !string.IsNullOrWhiteSpace(item.mblLocCd))
-            .GroupBy(item => item.mblLocCd)
-            .Select(group => new LhDefectLocationCodeOption
-            {
-                code = group.Key,
-                displayName = group.First().mblLocCdNm ?? string.Empty,
-            })
-            .ToList();
-    }
-
-    public List<LhDefectMaterialCode> Filter(string roomCode, string locationCode)
-    {
-        return mtrlList
-            .Where(item => item != null &&
-                           string.Equals(item.mblSpceCd, roomCode, StringComparison.Ordinal) &&
-                           string.Equals(item.mblLocCd, locationCode, StringComparison.Ordinal))
-            .ToList();
-    }
 }
 
 [Serializable]

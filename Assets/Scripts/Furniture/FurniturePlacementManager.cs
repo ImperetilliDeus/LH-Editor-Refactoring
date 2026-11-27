@@ -88,14 +88,9 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         {
             if (state != PlacementState.Idle)
             {
-                CancelCurrentPlacement(false);
+                CancelCurrentPlacement();
             }
 
-            return;
-        }
-
-        if (targetCamera == null || inputProvider == null || !inputProvider.IsPointerAvailable)
-        {
             return;
         }
     }
@@ -164,11 +159,11 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         if (TryGetPlacementPoint(out Vector3 placementPoint, out _))
         {
-            ApplyPreviewTransform(placementPoint, false);
+            ApplyPreviewTransform(placementPoint);
         }
         else
         {
-            ApplyPreviewTransform(Vector3.zero, false);
+            ApplyPreviewTransform(Vector3.zero);
         }
     }
 
@@ -181,7 +176,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         if (state == PlacementState.PreviewFollowing && activeInstance != null)
         {
-            ApplyPreviewTransform(placementPoint, false);
+            ApplyPreviewTransform(placementPoint);
         }
 
         if (!inputFrame.LeftPressedThisFrame || IsPlacementPointerBlockedByUI(inputFrame))
@@ -241,7 +236,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         if (inputFrame.EscapePressedThisFrame)
         {
-            CancelCurrentPlacement(false);
+            CancelCurrentPlacement();
         }
 
         if (inputFrame.DeletePressedThisFrame && state == PlacementState.PlacedSelected && activeInstance != null)
@@ -274,21 +269,14 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
     }
 
-    private void CancelCurrentPlacement(bool keepSelection)
+    private void CancelCurrentPlacement()
     {
         if (state == PlacementState.PreviewFollowing && activeInstance != null && !activeInstance.IsPlaced)
         {
             Destroy(activeInstance.gameObject);
         }
 
-        if (!keepSelection)
-        {
-            ClearSelectionState();
-        }
-        else
-        {
-            state = PlacementState.PlacedSelected;
-        }
+        ClearSelectionState();
     }
 
     private void ClearSelectionState()
@@ -396,7 +384,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         FurnitureDefects.CopyInto(source, target);
     }
 
-    private void ApplyPreviewTransform(Vector3 worldPosition, bool preservePosition)
+    private void ApplyPreviewTransform(Vector3 worldPosition)
     {
         if (activeInstance == null)
         {
@@ -404,7 +392,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         Vector3 offset = activeInstance.PlacementOffset;
-        Vector3 targetPosition = preservePosition ? activeInstance.transform.position : worldPosition + offset;
+        Vector3 targetPosition = worldPosition + offset;
         activeInstance.transform.position = FurniturePlacementMath.SnapToGrid(targetPosition, snapToGrid, gridSize);
         ApplyRotation();
         AlignInstanceToSurface(worldPosition.y + placementYOffset + offset.y);
@@ -522,22 +510,6 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         return pickedInstance != null;
     }
 
-    private void SelectPlacedInstance(FurnitureInstance instance)
-    {
-        if (instance == null)
-        {
-            return;
-        }
-
-        activeItem = null;
-        activeInstance = instance;
-        currentYaw = activeInstance.transform.eulerAngles.y;
-        state = PlacementState.PlacedSelected;
-        CachePreviewRenderers(activeInstance.gameObject);
-        ApplyPreviewTint(validTint);
-        NotifySelectedFurnitureChanged();
-    }
-
     private void BeginRepositionPlacedInstance(FurnitureInstance instance, Vector3 placementPoint)
     {
         if (instance == null)
@@ -557,7 +529,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         activeInstance.SetPlaced(false);
         state = PlacementState.PreviewFollowing;
         NotifySelectedFurnitureChanged();
-        ApplyPreviewTransform(placementPoint, false);
+        ApplyPreviewTransform(placementPoint);
     }
 
     private void NotifySelectedFurnitureChanged()

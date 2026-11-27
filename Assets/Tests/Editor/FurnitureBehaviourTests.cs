@@ -919,26 +919,6 @@ public class FurnitureBehaviourTests
     }
 
     [Test]
-    public void DefectModels_GetLocationCodesAndFilter_UseOrdinalCodeMatching()
-    {
-        object codes = NewMaterialList(
-            NewMaterial("900", "Bath", "2", "Wall", "080", "Tile"),
-            NewMaterial("900", "Bath", "1", "Ceiling", "082", "Lamp"),
-            NewMaterial("901", "Other", "2", "Wall", "081", "Paint"),
-            NewMaterial("900", "Bath", "", "", "083", "NoLocation"));
-
-        IList locations = (IList)Invoke(codes, "GetLocationCodes");
-        Assert.That(locations, Has.Count.EqualTo(2));
-        Assert.That(GetField<string>(locations[0], "code"), Is.EqualTo("2"));
-        Assert.That(GetField<string>(locations[1], "code"), Is.EqualTo("1"));
-
-        IList filtered = (IList)Invoke(codes, "Filter", "900", "2");
-        Assert.That(filtered, Has.Count.EqualTo(1));
-        Assert.That(GetField<string>(filtered[0], "mblMtrlCd"), Is.EqualTo("080"));
-        Assert.That((IList)Invoke(codes, "Filter", "90", "2"), Is.Empty);
-    }
-
-    [Test]
     public void DefectModels_ToFurnitureDefectEntry_MapsSpaceLocationMaterialAndNullsBecomeEmpty()
     {
         object entry = Invoke(NewMaterial("905", "Bath", "2", "Wall", "080", "Tile"), "ToFurnitureDefectEntry");
