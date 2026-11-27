@@ -25,11 +25,30 @@ namespace LH.Export
             List<string> warnings = new List<string>();
 
             ValidateLegacyWalls(scene.wallData, errors);
+            ValidateUniqueWallIds(scene.wallData, errors);
             HashSet<int> wallIds = CollectWallIds(scene.wallData);
             HashSet<int> referencedWallIds = ValidateLegacyRooms(scene.roomData, wallIds, errors);
             ValidateReferencedLegacyWalls(scene.wallData, referencedWallIds, warnings);
 
             return new LhSceneExportValidationResult(errors, warnings);
+        }
+
+        // The viewer links a room to the first wall with a matching id, so a repeated id leaves a wall unlinked.
+        private static void ValidateUniqueWallIds(List<LhLegacyWallDto> walls, List<string> errors)
+        {
+            if (walls == null)
+            {
+                return;
+            }
+
+            HashSet<int> seen = new HashSet<int>();
+            for (int i = 0; i < walls.Count; i++)
+            {
+                if (!seen.Add(walls[i].id))
+                {
+                    errors.Add($"wallData[{i}] '{walls[i].name}' repeats wall id {walls[i].id}.");
+                }
+            }
         }
 
         private static HashSet<int> CollectWallIds(List<LhLegacyWallDto> walls)

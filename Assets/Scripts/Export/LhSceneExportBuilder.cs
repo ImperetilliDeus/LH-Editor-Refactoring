@@ -53,6 +53,12 @@ namespace LH.Export
                 snapshot.Rooms.Add(ReadRoom(roomList[i], rootIndices, furnitureByRoom));
             }
 
+            DrawManager drawManager = Object.FindFirstObjectByType<DrawManager>();
+            if (drawManager != null)
+            {
+                snapshot.DefaultWallTopY = drawManager.DefaultWallTopY;
+            }
+
             RoomManager roomManager = RoomManager.Instance;
             if (roomManager != null)
             {

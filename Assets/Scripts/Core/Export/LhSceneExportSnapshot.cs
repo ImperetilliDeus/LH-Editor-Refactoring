@@ -14,6 +14,8 @@ namespace LH.Export
         // The project's default texture codes, or null when there is no room manager; then codes are exported as
         // stored, without trimming or defaults.
         public LhExportTextureDefaults TextureDefaults;
+        // Height of a default wall's top above the floor, used for the ceiling of a room whose walls are unknown.
+        public float DefaultWallTopY = RoomCeiling.DefaultWallTopY;
     }
 
     public sealed class LhExportTextureDefaults

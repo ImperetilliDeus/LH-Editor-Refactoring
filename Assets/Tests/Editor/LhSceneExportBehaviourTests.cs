@@ -204,7 +204,7 @@ public class LhSceneExportBehaviourTests
     }
 
     [Test]
-    public void Build_RoomWithoutWalls_PlacesCeilingAtRoomCenterHeightAndAppliesPlacementOffset()
+    public void Build_RoomWithoutWalls_PlacesCeilingAtADefaultWallTopAndAppliesPlacementOffset()
     {
         Component room = CreateRoom("Room", "Living", "902", Rect(0f, 0f, 1f));
         GetAssemblyType("Room").GetMethod("SetPlacementOffset").Invoke(room, new object[] { new Vector3(0f, 0.01f, 0f) });
@@ -221,12 +221,12 @@ public class LhSceneExportBehaviourTests
         AssertAngle(ReadVector(extendedRoom, "angle"), Vector3.zero);
         AssertVector(ReadVector(extendedRoom, "scale"), Vector3.one, Tolerance);
         // Floor world y is 0.1 (extended) or 0.01 (legacy), local to the room position; with no walls the
-        // ceiling world y is the room center y (0), i.e. it sits below the floor.
+        // ceiling sits where a default wall ends (world 22.01 with no DrawManager in the scene).
         AssertVector(ReadVector(GetFieldValue<object>(extendedRoom, "floor"), "position"), new Vector3(0f, 0.09f, 0f), Tolerance);
-        AssertVector(ReadVector(GetFieldValue<object>(extendedRoom, "ceil"), "position"), new Vector3(0f, -0.01f, 0f), Tolerance);
+        AssertVector(ReadVector(GetFieldValue<object>(extendedRoom, "ceil"), "position"), new Vector3(0f, 22f, 0f), Tolerance);
         object legacyRoom = GetRoom(legacy, 0);
         AssertVector(ReadVector(GetFieldValue<object>(legacyRoom, "floor"), "position"), new Vector3(0f, 0f, 0f), Tolerance);
-        AssertVector(ReadVector(GetFieldValue<object>(legacyRoom, "ceil"), "position"), new Vector3(0f, -0.01f, 0f), Tolerance);
+        AssertVector(ReadVector(GetFieldValue<object>(legacyRoom, "ceil"), "position"), new Vector3(0f, 22f, 0f), Tolerance);
     }
 
     [Test]
@@ -379,15 +379,15 @@ public class LhSceneExportBehaviourTests
 
         List<string> warnings = InvokeCollectLegacyWarnings(walls);
 
-        // The numeric suffix must parse as a whole int > 0, so "Wall_0" and "wall7_copy" warn. A container is
-        // reported once under its own name, not once per child segment.
+        // "Wall_0" has no usable number, and "wall7_copy" repeats the 7 of "wall07", so it is moved to the next free
+        // id. A container is reported once under its own name, not once per child segment.
         Assert.That(
             warnings,
             Is.EqualTo(new[]
             {
                 FormatLegacyWarning("Plain"),
                 FormatLegacyWarning("Wall_0"),
-                FormatLegacyWarning("wall7_copy"),
+                "Legacy export warning: wall root 'wall7_copy' repeats wall id 7 of an earlier wall, so it was exported as wall id 3.",
                 FormatLegacyWarning("Frame"),
             }));
     }
@@ -431,19 +431,19 @@ public class LhSceneExportBehaviourTests
 
         object scene = InvokeBuild(true, WallArray(seven, plain, trailingText, other), RoomArray());
 
-        Assert.That(ReadWallIds(scene), Is.EqualTo(new[] { 7, 1, 2, 3 }));
+        // "wall5b" keeps the 5 in its name; the others take the lowest free ids.
+        Assert.That(ReadWallIds(scene), Is.EqualTo(new[] { 7, 1, 5, 2 }));
     }
 
     [Test]
-    public void BuildLegacy_SequentialIdCanCollideWithAParsedId()
+    public void BuildLegacy_UnnumberedWallSkipsAnIdTakenByAName()
     {
-        // The fallback counter ignores ids taken from names, so "wall01" and an unnumbered wall both get id 1.
         Component numbered = CreateWall("wall01", "n", Vector3.zero, new Vector3(1f, 0f, 0f));
         Component plain = CreateWall("Plain", "p", Vector3.zero, new Vector3(1f, 0f, 0f));
 
         object scene = InvokeBuild(true, WallArray(numbered, plain), RoomArray());
 
-        Assert.That(ReadWallIds(scene), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(ReadWallIds(scene), Is.EqualTo(new[] { 1, 2 }));
     }
 
     [Test]
@@ -984,8 +984,9 @@ public class LhSceneExportBehaviourTests
         Assert.That(ReadWallIds(scene), Is.EqualTo(new[] { 1 }));
         object exportedRoom = GetRoom(scene, 0);
         Assert.That(GetFieldValue<IList>(exportedRoom, "walls"), Is.Empty);
-        // No wall data was registered for the id, so the ceiling stays at the room center height.
-        AssertVector(ReadVector(GetFieldValue<object>(exportedRoom, "ceil"), "position"), Vector3.zero, Tolerance);
+        // No wall data was registered for the id, so the ceiling sits where a default wall ends (22.01 above the
+        // room's floor, with no DrawManager in the scene).
+        AssertVector(ReadVector(GetFieldValue<object>(exportedRoom, "ceil"), "position"), new Vector3(0f, 22.01f, 0f), Tolerance);
     }
 
     // ---------------------------------------------------------------------------------------------

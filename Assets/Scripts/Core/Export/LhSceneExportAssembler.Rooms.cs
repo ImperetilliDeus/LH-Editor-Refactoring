@@ -190,13 +190,14 @@ namespace LH.Export
             return roomData.WallIds ?? (IReadOnlyList<string>)new List<string>();
         }
 
-        // The top of the tallest wall the room refers to, else of the walls it was built from, else the room centre.
+        // The top of the tallest wall the room refers to, else of the walls it was built from, else a default wall's
+        // top above the room's floor.
         private static float CeilingWorldY(LhExportRoomSource room, BuildContext context)
         {
             RoomData roomData = room.Data;
             float bestY = roomData.Geometry.Center.y;
             bool foundWallData = false;
-            IReadOnlyList<string> wallIds = roomData.EffectiveWallIds;
+            IReadOnlyList<string> wallIds = RoomWallReferenceIds(roomData);
             for (int i = 0; i < wallIds.Count; i++)
             {
                 string wallId = wallIds[i];
@@ -213,21 +214,31 @@ namespace LH.Export
                 }
             }
 
-            if (foundWallData || room.WallSet == null)
+            if (foundWallData)
             {
                 return bestY;
             }
 
-            for (int i = 0; i < room.WallSet.Count; i++)
+            if (room.WallSet != null)
             {
-                WallData wallData = room.WallSet[i] != null ? room.WallSet[i].Data : null;
-                if (wallData != null && WallTopY(wallData) > bestY)
+                for (int i = 0; i < room.WallSet.Count; i++)
                 {
-                    bestY = WallTopY(wallData);
+                    WallData wallData = room.WallSet[i] != null ? room.WallSet[i].Data : null;
+                    if (wallData == null)
+                    {
+                        continue;
+                    }
+
+                    foundWallData = true;
+                    if (WallTopY(wallData) > bestY)
+                    {
+                        bestY = WallTopY(wallData);
+                    }
                 }
             }
 
-            return bestY;
+            // Without any wall the ceiling would sit on the floor and vanish; put it where a default wall ends.
+            return foundWallData ? bestY : RoomCeiling.FallbackWorldY(roomData.Geometry.Center.y, context.defaultWallTopY);
         }
 
         private static float WallTopY(WallData wall)

@@ -26,6 +26,9 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
     [SerializeField] private float _wallThickness = 1.5f;
     [SerializeField] private float _wallSurfaceOffset = 0.01f;
 
+    // Top of a newly drawn wall above the floor plane.
+    public float DefaultWallTopY => _wallSurfaceOffset + _wallHeight;
+
     [Header("Preview")]
     [SerializeField] private bool _enablePreviewWall = true;
     [SerializeField] private Color _previewColor = new Color(0.2f, 0.8f, 1f, 0.45f);

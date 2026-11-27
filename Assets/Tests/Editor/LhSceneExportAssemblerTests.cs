@@ -181,38 +181,89 @@ public class LhSceneExportAssemblerTests
     }
 
     [Test]
-    public void BuildLegacy_FallbackIdCanCollideWithAParsedId()
+    public void BuildLegacy_FallbackIdSkipsIdsTakenByNames()
     {
-        // The fallback counter ignores ids already taken by parsed names.
         var walls = new[]
         {
-            Standalone(Wall("a", 2f), "wall01"),
-            Standalone(Wall("b", 2f), "other"),
+            Standalone(Wall("a", 2f), "other"),
+            Standalone(Wall("b", 2f), "wall01"),
+            Standalone(Wall("c", 2f), "plain"),
         };
 
         LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(walls), Rotations);
 
-        Assert.AreEqual(1, scene.wallData[0].id);
+        Assert.AreEqual(2, scene.wallData[0].id);
         Assert.AreEqual(1, scene.wallData[1].id);
+        Assert.AreEqual(3, scene.wallData[2].id);
     }
 
     [Test]
-    public void BuildLegacy_NameWithTrailingLettersAfterDigitsFallsBackToSequential()
+    public void BuildLegacy_RepeatedNameNumberGetsTheNextFreeId()
+    {
+        var walls = new[]
+        {
+            Standalone(Wall("a", 2f), "wall07"),
+            Standalone(Wall("b", 2f), "wall07"),
+            Standalone(Wall("c", 2f), "wall01"),
+        };
+
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(walls), Rotations);
+
+        Assert.AreEqual(7, scene.wallData[0].id);
+        Assert.AreEqual(2, scene.wallData[1].id);
+        Assert.AreEqual(1, scene.wallData[2].id);
+    }
+
+    [Test]
+    public void BuildLegacy_RoomWallReferencesFollowTheReassignedIds()
+    {
+        WallData first = Wall("first", 4f);
+        WallData second = Wall("second", 4f);
+        var walls = new[] { Standalone(first, "wall07"), Standalone(second, "wall07") };
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(walls, RoomWithWallIds("first", "second")), Rotations);
+
+        CollectionAssert.AreEqual(new[] { 7, 1 }, scene.roomData[0].walls);
+    }
+
+    [Test]
+    public void ValidateLegacy_RejectsRepeatedWallIds()
+    {
+        var walls = new[] { Standalone(Wall("first", 4f), "wall01"), Standalone(Wall("second", 4f), "wall02") };
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(walls, RoomWithWallIds("first", "second")), Rotations);
+        Assert.IsTrue(LhSceneExportValidator.ValidateLegacy(scene).IsValid, string.Join(", ", LhSceneExportValidator.ValidateLegacy(scene).Errors));
+
+        LhLegacyWallDto repeated = scene.wallData[1];
+        repeated.id = 1;
+        scene.wallData[1] = repeated;
+
+        LhSceneExportValidationResult result = LhSceneExportValidator.ValidateLegacy(scene);
+        Assert.IsFalse(result.IsValid);
+        Assert.That(result.Errors, Has.Some.Contains("repeats wall id 1"));
+    }
+
+    [Test]
+    public void BuildLegacy_NameWithTrailingLettersUsesItsLastDigits()
     {
         var walls = new[] { Standalone(Wall("a", 2f), "a12b") };
 
         LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(walls), Rotations);
 
-        Assert.AreEqual(1, scene.wallData[0].id);
+        Assert.AreEqual(12, scene.wallData[0].id);
     }
 
     [Test]
-    public void TryParseWallNameId_ParsesFromFirstDigit()
+    public void TryParseWallNameId_ReadsTheLastRunOfDigits()
     {
         Assert.IsTrue(LhSceneExportAssembler.TryParseWallNameId("wall07", out int id));
         Assert.AreEqual(7, id);
         Assert.IsTrue(LhSceneExportAssembler.TryParseWallNameId("12", out id));
         Assert.AreEqual(12, id);
+        Assert.IsTrue(LhSceneExportAssembler.TryParseWallNameId("Wall (3)", out id));
+        Assert.AreEqual(3, id);
+        Assert.IsTrue(LhSceneExportAssembler.TryParseWallNameId("a12b", out id));
+        Assert.AreEqual(12, id);
+        Assert.IsTrue(LhSceneExportAssembler.TryParseWallNameId("wall2_part5", out id));
+        Assert.AreEqual(5, id);
     }
 
     [Test]
@@ -225,9 +276,23 @@ public class LhSceneExportAssemblerTests
         Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("0", out _));
         Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("wall0", out _));
         Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("wall", out _));
-        Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("a12b", out _));
-        // The text after the first digit must be a whole number, so a closing bracket breaks it.
-        Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("Wall (3)", out _));
+        Assert.IsFalse(LhSceneExportAssembler.TryParseWallNameId("wall99999999999", out _), "beyond int");
+    }
+
+    [Test]
+    public void CollectLegacyWarnings_ReportsARepeatedNameNumberWithItsNewId()
+    {
+        var walls = new[]
+        {
+            Standalone(Wall("a", 2f), "wall07"),
+            Standalone(Wall("b", 2f), "Wall (7)"),
+        };
+
+        List<string> warnings = LhSceneExportAssembler.CollectLegacyWarnings(Snapshot(walls));
+
+        Assert.AreEqual(1, warnings.Count);
+        StringAssert.Contains("'Wall (7)' repeats wall id 7", warnings[0]);
+        StringAssert.Contains("exported as wall id 1", warnings[0]);
     }
 
     [Test]
@@ -896,7 +961,7 @@ public class LhSceneExportAssemblerTests
     }
 
     [Test]
-    public void Build_Ceiling_WithoutAnyWallsUsesTheRoomCentreHeight()
+    public void Build_Ceiling_WithoutAnyWallsSitsAtADefaultWallTopAboveTheFloor()
     {
         LhExportRoomSource room = Room("Room", "R01", 0f, 4f);
         room.Data.Geometry = new RoomGeometry { Center = new Vector3(2f, 0.5f, 2f) };
@@ -904,8 +969,31 @@ public class LhSceneExportAssemblerTests
         LhSceneDto scene = LhSceneExportAssembler.Build(Snapshot(null, room), Rotations);
 
         AssertVector(scene.roomData[0].position, 2f, 0.5f, 2f);
-        AssertVector(scene.roomData[0].ceil.position, 0f, 0f, 0f);
+        AssertVector(scene.roomData[0].ceil.position, 0f, RoomCeiling.DefaultWallTopY, 0f);
         AssertVector(scene.roomData[0].floor.position, 0f, 0.1f - 0.5f, 0f);
+    }
+
+    [Test]
+    public void Build_Ceiling_WithoutAnyWallsUsesTheSnapshotDefaultWallTop()
+    {
+        LhExportRoomSource room = Room("Room", "R01", 0f, 4f);
+        LhSceneExportSnapshot snapshot = Snapshot(null, room);
+        snapshot.DefaultWallTopY = 30.01f;
+
+        LhSceneDto scene = LhSceneExportAssembler.Build(snapshot, Rotations);
+
+        AssertVector(scene.roomData[0].ceil.position, 0f, 30.01f, 0f);
+    }
+
+    [Test]
+    public void Build_Ceiling_UsesTheRoomWallIdsWhenNoManualSelectionIsActive()
+    {
+        WallData tall = new WallData(new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f), 0.2f, 30f, 15f) { id = "tall" };
+        LhExportRoomSource room = RoomWithWallIds("tall");
+
+        LhSceneDto scene = LhSceneExportAssembler.Build(Snapshot(new[] { Standalone(tall, "wall01") }, room), Rotations);
+
+        AssertVector(scene.roomData[0].ceil.position, 0f, 30f, 0f);
     }
 
     [Test]

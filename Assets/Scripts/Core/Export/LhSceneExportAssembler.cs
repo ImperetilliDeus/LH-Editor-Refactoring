@@ -20,9 +20,9 @@ namespace LH.Export
             public readonly Dictionary<string, WallData> wallDataById = new Dictionary<string, WallData>();
             public Dictionary<int, List<List<Vector3>>> surfaceRegionsByRoomIndex = new Dictionary<int, List<List<Vector3>>>();
             public LhExportTextureDefaults textureDefaults;
+            public float defaultWallTopY;
             public ILhExportRotationMath rotations;
             public bool legacyExact;
-            public int nextWallId = 1;
         }
 
         public static LhSceneDto Build(LhSceneExportSnapshot snapshot, ILhExportRotationMath rotations)
@@ -68,19 +68,56 @@ namespace LH.Export
         public static List<string> CollectLegacyWarnings(LhSceneExportSnapshot snapshot)
         {
             var warnings = new List<string>();
-            for (int i = 0; i < snapshot.Walls.Count; i++)
-            {
-                string name = snapshot.Walls[i].Name;
-                if (!TryParseWallNameId(name, out _))
-                {
-                    warnings.Add($"Legacy export warning: wall root '{name}' does not contain a numeric suffix, so fallback ids may differ from 55A-style data.");
-                }
-            }
-
+            AssignLegacyWallIds(snapshot, warnings);
             return warnings;
         }
 
-        // The legacy wall id: the number starting at the first digit of the root's name.
+        // Legacy wall ids, one per export root, all different (the viewer links a room to the first wall with a
+        // matching id). A root takes the number in its name unless an earlier root already took it; every other
+        // root gets the lowest id that is still free, counting from 1.
+        public static int[] AssignLegacyWallIds(LhSceneExportSnapshot snapshot, List<string> warnings)
+        {
+            int count = snapshot.Walls.Count;
+            var ids = new int[count];
+            var takenIds = new HashSet<int>();
+            var parsedIds = new int[count];
+            for (int i = 0; i < count; i++)
+            {
+                if (TryParseWallNameId(snapshot.Walls[i].Name, out int parsedId))
+                {
+                    parsedIds[i] = parsedId;
+                    if (takenIds.Add(parsedId))
+                    {
+                        ids[i] = parsedId;
+                    }
+                }
+            }
+
+            int nextId = 1;
+            for (int i = 0; i < count; i++)
+            {
+                if (ids[i] > 0)
+                {
+                    continue;
+                }
+
+                while (takenIds.Contains(nextId))
+                {
+                    nextId++;
+                }
+
+                ids[i] = nextId;
+                takenIds.Add(nextId);
+                string name = snapshot.Walls[i].Name;
+                warnings?.Add(parsedIds[i] > 0
+                    ? $"Legacy export warning: wall root '{name}' repeats wall id {parsedIds[i]} of an earlier wall, so it was exported as wall id {nextId}."
+                    : $"Legacy export warning: wall root '{name}' does not contain a numeric suffix, so fallback ids may differ from 55A-style data.");
+            }
+
+            return ids;
+        }
+
+        // The legacy wall id: the last run of digits in the root's name ("wall07" and "Wall (7)" give 7).
         public static bool TryParseWallNameId(string name, out int wallId)
         {
             wallId = 0;
@@ -89,17 +126,24 @@ namespace LH.Export
                 return false;
             }
 
-            int digitStart = -1;
-            for (int i = 0; i < name.Length; i++)
+            int end = name.Length - 1;
+            while (end >= 0 && !char.IsDigit(name[end]))
             {
-                if (char.IsDigit(name[i]))
-                {
-                    digitStart = i;
-                    break;
-                }
+                end--;
             }
 
-            return digitStart >= 0 && int.TryParse(name.Substring(digitStart), out wallId) && wallId > 0;
+            if (end < 0)
+            {
+                return false;
+            }
+
+            int start = end;
+            while (start > 0 && char.IsDigit(name[start - 1]))
+            {
+                start--;
+            }
+
+            return int.TryParse(name.Substring(start, end - start + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out wallId) && wallId > 0;
         }
 
         private static BuildContext CreateContext(LhSceneExportSnapshot snapshot, ILhExportRotationMath rotations, bool legacyExact)
@@ -115,6 +159,7 @@ namespace LH.Export
             {
                 surfaceRegionsByRoomIndex = RoomSurfaceOverlapUtility.BuildNonOverlappingAxisAlignedRegions(roomVertices),
                 textureDefaults = snapshot.TextureDefaults,
+                defaultWallTopY = snapshot.DefaultWallTopY,
                 rotations = rotations ?? LhExportRotationMath.Instance,
                 legacyExact = legacyExact,
             };
@@ -123,26 +168,17 @@ namespace LH.Export
         private static List<LhWallDto> BuildWalls(LhSceneExportSnapshot snapshot, BuildContext context)
         {
             var results = new List<LhWallDto>(snapshot.Walls.Count);
+            int[] legacyIds = context.legacyExact ? AssignLegacyWallIds(snapshot, null) : null;
             for (int i = 0; i < snapshot.Walls.Count; i++)
             {
                 LhExportWallSource wall = snapshot.Walls[i];
-                int wallId = ResolveWallExportId(wall, context);
+                int wallId = legacyIds != null ? legacyIds[i] : i + 1;
                 context.wallIdsByRootIndex[i] = wallId;
                 RegisterWallDataIds(wall, wallId, context);
                 results.Add(BuildWall(wall, wallId, context));
             }
 
             return results;
-        }
-
-        private static int ResolveWallExportId(LhExportWallSource wall, BuildContext context)
-        {
-            if (context.legacyExact && TryParseWallNameId(wall.Name, out int parsedId))
-            {
-                return parsedId;
-            }
-
-            return context.nextWallId++;
         }
 
         private static void RegisterWallDataIds(LhExportWallSource wall, int wallId, BuildContext context)
