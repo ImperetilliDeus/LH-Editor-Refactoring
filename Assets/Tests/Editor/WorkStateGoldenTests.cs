@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Reflection;
+using System.Text.RegularExpressions;
+using LH.Export;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -47,6 +50,16 @@ public class WorkStateGoldenTests
         AssertMatchesGolden(fixtureName + ExtendedExportSuffix, Run(fixtureName).ExtendedExport);
     }
 
+    // The web build has no Unity Quaternion and exports with the managed rotation maths. Its output must have
+    // exactly the same structure and text, with numbers within float noise of the desktop's.
+    [TestCaseSource(nameof(FixtureNames))]
+    public void ManagedRotationExports_StayWithinFloatNoiseOfGolden(string fixtureName)
+    {
+        GoldenOutputs outputs = Run(fixtureName);
+        AssertCloseToGolden(fixtureName + LegacyExportSuffix, outputs.ManagedLegacyExport);
+        AssertCloseToGolden(fixtureName + ExtendedExportSuffix, outputs.ManagedExtendedExport);
+    }
+
     // Ids generated during load would make the golden files flaky; this keeps that visible.
     [TestCaseSource(nameof(FixtureNames))]
     public void Outputs_AreTheSameOnEveryLoad(string fixtureName)
@@ -87,10 +100,18 @@ public class WorkStateGoldenTests
             InvokePrivate(openingManager, "MarkFacingDirty");
             InvokePrivate(openingManager, "RefreshFacingIfDirty");
 
+            string resaved = BuildResavedJson(wallRoot, roomManager, furnitureRoot, jsonType);
+            string legacyExport = BuildExportJson(wallRoot, roomManager, "LegacyExact");
+            string extendedExport = BuildExportJson(wallRoot, roomManager, "Extended");
+            LhSceneExportSnapshot snapshot = (LhSceneExportSnapshot)GetAssemblyType("LH.Export.LhSceneExporter")
+                .GetMethod("CreateExportSnapshot", BindingFlags.Public | BindingFlags.Static)
+                .Invoke(null, new object[] { wallRoot, roomManager, Vector3.zero });
             return new GoldenOutputs(
-                BuildResavedJson(wallRoot, roomManager, furnitureRoot, jsonType),
-                BuildExportJson(wallRoot, roomManager, "LegacyExact"),
-                BuildExportJson(wallRoot, roomManager, "Extended"));
+                resaved,
+                legacyExport,
+                extendedExport,
+                LhJson.ToJson(LhSceneExportAssembler.BuildLegacy(snapshot, LhExportRotationMath.Instance), true),
+                LhJson.ToJson(LhSceneExportAssembler.Build(snapshot, LhExportRotationMath.Instance), true));
         }
         finally
         {
@@ -221,6 +242,37 @@ public class WorkStateGoldenTests
         Assert.Fail($"{fileName} differs from the golden output.\n{DescribeFirstDifference(expected, normalizedActual)}\nActual output: {actualPath}");
     }
 
+    private static readonly Regex NumberPattern = new Regex(@"-?\d+(\.\d+)?(e-?\d+)?|NaN|-?Infinity", RegexOptions.CultureInvariant);
+
+    // Same text once numbers are masked, and every number within 1e-3 (relative above 1), with angles allowed to
+    // wrap at 360 degrees.
+    private static void AssertCloseToGolden(string fileName, string actual)
+    {
+        string expected = Normalize(File.ReadAllText(GetFixturePath(fileName)));
+        string normalizedActual = Normalize(actual);
+        Assert.That(NumberPattern.Replace(normalizedActual, "#"), Is.EqualTo(NumberPattern.Replace(expected, "#")), $"{fileName}: structure or text differs");
+
+        MatchCollection expectedNumbers = NumberPattern.Matches(expected);
+        MatchCollection actualNumbers = NumberPattern.Matches(normalizedActual);
+        double largestDifference = 0;
+        for (int i = 0; i < expectedNumbers.Count; i++)
+        {
+            double e = double.Parse(expectedNumbers[i].Value, CultureInfo.InvariantCulture);
+            double a = double.Parse(actualNumbers[i].Value, CultureInfo.InvariantCulture);
+            double difference = Math.Abs(e - a);
+            if (Math.Abs(difference - 360.0) < difference)
+            {
+                difference = Math.Abs(difference - 360.0);
+            }
+
+            difference /= Math.Max(1.0, Math.Abs(e));
+            largestDifference = Math.Max(largestDifference, difference);
+            Assert.That(difference, Is.LessThanOrEqualTo(1e-3), $"{fileName}: number {i} expected {expectedNumbers[i].Value}, actual {actualNumbers[i].Value}");
+        }
+
+        TestContext.WriteLine($"{fileName}: {expectedNumbers.Count} numbers, largest relative difference {largestDifference:E2}");
+    }
+
     private static string DescribeFirstDifference(string expected, string actual)
     {
         string[] expectedLines = expected.Split('\n');
@@ -279,11 +331,13 @@ public class WorkStateGoldenTests
 
     private readonly struct GoldenOutputs
     {
-        public GoldenOutputs(string resaved, string legacyExport, string extendedExport)
+        public GoldenOutputs(string resaved, string legacyExport, string extendedExport, string managedLegacyExport, string managedExtendedExport)
         {
             Resaved = resaved;
             LegacyExport = legacyExport;
             ExtendedExport = extendedExport;
+            ManagedLegacyExport = managedLegacyExport;
+            ManagedExtendedExport = managedExtendedExport;
         }
 
         public string Resaved { get; }
@@ -291,5 +345,9 @@ public class WorkStateGoldenTests
         public string LegacyExport { get; }
 
         public string ExtendedExport { get; }
+
+        public string ManagedLegacyExport { get; }
+
+        public string ManagedExtendedExport { get; }
     }
 }

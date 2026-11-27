@@ -162,7 +162,8 @@ DrawingOverlayImportController
 LhSceneExporter
 -> WallHierarchyUtility.CollectWalls
 -> RoomManager.RefreshAllRooms
--> LhSceneExportBuilder
+-> LhSceneExportBuilder (씬 -> LhSceneExportSnapshot)
+-> LhSceneExportAssembler (회전: UnityExportRotationMath)
 -> LH.Schema DTO
 -> LhJson
 -> JSON 파일
@@ -211,7 +212,7 @@ LhSceneExporter
 | 5 | 가구: 특성 테스트(`FurnitureBehaviourTests`)를 먼저 고정한 뒤, 하자 코드 규칙(`FurnitureDefects`, 저장·로드·export·패널·배치의 복사본 통합), 카탈로그 규칙(`FurnitureCatalogRules`), 배치 계산(`FurniturePlacementMath`), 방 바닥 다각형·포함 규칙(`FurnitureRoomMembership`)을 `Core/Furniture`로. 하자 코드 모델과 `FurnitureDefectCatalogEntry`도 Core로 이동. 레이캐스트·물리·UI·상태 머신은 프론트 | 완료 |
 | 6a | 직렬화: `JsonUtility`와 바이트 단위로 같은 JSON을 쓰고 읽는 `LhJson`(`Core/Serialization`)으로 저장·export를 교체. 저장·export DTO(`LhWorkStateSchema`, `LhSceneSchema`)를 `Core/Persistence`·`Core/Export`로 이동. `LhJsonCompatibilityTests`가 golden·난수 float 26만 개·문자열·null·읽기 규칙을 `JsonUtility`와 비교 | 완료 |
 | 6b | 작업 상태 저장: `LhWorkStateBuilder`는 씬을 `LhWorkStateSceneSnapshot`으로 읽기만 하고, 저장 규칙(벽 선 대표 id, 짧은 벽 제외, 텍스처, opening 정렬, 하자 방 코드)은 `LhWorkStateAssembler`, 저장 다각형 기준 가구 방 보정은 `LhWorkStateFurnitureRooms`가 맡음 | 완료 |
-| 6c | export 빌더(`LhSceneExportBuilder`)를 씬 스냅샷 기반으로. 회전(`Quaternion`) 계산 방식, 이름에서 읽는 벽 id, 계층 관계, 카탈로그·기본 텍스처 주입, 죽은 코드 정리를 별도 Plan에서 정함 | 예정 |
+| 6c | export: 특성 테스트(`LhSceneExportBehaviourTests`, 50개)를 먼저 고정한 뒤, `LhSceneExportBuilder`는 씬을 `LhSceneExportSnapshot`으로 읽기만 하고 규칙은 `LhSceneExportAssembler`·`LhSurfaceMesh`(`Core/Export`)가 맡음. 회전은 `ILhExportRotationMath`로 주입(데스크톱 `UnityExportRotationMath`, 웹용 관리 구현 `LhExportRotationMath`). `LhSceneExportValidator`, `RoomSurfaceOverlapUtility`(방 인덱스 기반), 텍스처 기본값 규칙(`RoomTextureCodes`)도 Core로. 죽은 코드 약 330줄 삭제. 프론트 export 빌더 2,083 -> 357줄 | 완료 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
 
 ### 프론트와 백엔드
@@ -245,4 +246,6 @@ LhSceneExporter
 
 - 경계값 float 비교는 Unity(Mono)와 .NET에서 결과가 다를 수 있습니다. 예: 폭이 최소 길이와 정확히 같은 opening의 `e <= s + 0.01` 비교가 .NET에서는 참, Unity에서는 거짓이었습니다. 웹(wasm)에서 같은 코어를 쓸 때 정확히 경계인 입력은 데스크톱과 다르게 판정될 수 있으니, 경계 동작에 의존하는 테스트를 두지 않습니다.
 - `JsonUtility`의 숫자 표기는 RapidJSON 구버전 Grisu2입니다. 소수 10번째 자리에서 끝나는 값은 마지막 자리 보정에서 표 범위 밖 메모리를 읽기 때문에, 같은 값도 그 프로세스에서 앞서 무엇을 직렬화했느냐에 따라 마지막 자리가 1 다르게 나옵니다(같은 float로 읽힘). `LhJson`(`JsonNumberFormat`)은 새 Unity 프로세스가 쓰는 값을 항상 똑같이 씁니다. Unity가 쓴 약 80만 개 값과 golden의 모든 숫자로 확인했습니다. 그래서 `LhJsonCompatibilityTests`는 이 경우에만 마지막 자리 1 차이를 허용합니다.
+- export 회전: Unity의 `FromToRotation`·`Inverse`·`eulerAngles`는 네이티브 구현이라 관리 코드로 비트 단위 재현이 안 됩니다. 데스크톱은 `UnityExportRotationMath`로 바이트 동일을 유지하고, 웹은 `LhExportRotationMath`를 씁니다. golden 두 fixture를 관리 구현으로 export하면 구조·텍스트는 같고 숫자의 최대 상대 차이는 2.4e-6입니다(`WorkStateGoldenTests.ManagedRotationExports_StayWithinFloatNoiseOfGolden`). 웹 export는 데스크톱과 바이트 단위로는 다를 수 있습니다.
+- 가구의 방 기준 상대 Transform(`LhExportFurnitureSource`)은 아직 프론트가 Unity Transform으로 계산합니다. 웹은 자체 데이터 모델에서 같은 값을 만들어 넣어야 합니다.
 - `draggingGroup` 재연결 의심(4c-5에서 확인): 흔한 사슬 드래그와 컨테이너 두 개 사이 분할점 드래그에서는 재현되지 않았습니다(`HandleManagerDragTests`가 고정). 이웃 벽 끝점이 그룹을 살려 두기 때문입니다. 드래그 중에 외부에서 `RefreshRegisteredWalls`로 그룹을 모두 다시 만드는 경우만 남은 위험이며, 놓을 때 id로 다시 연결되므로 최종 상태는 정상입니다.

@@ -282,4 +282,13 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - `NormalizeDefectCodeJson`이 `resultData`의 역슬래시를 모두 지움(값 안의 정상 역슬래시도 사라짐).
 - `FurnitureDefectPanelController`의 `Awake`/`Start`, `FurnitureMenuController`의 `Awake`/`OnEnable`이 초기화를 두 번 함.
 - 저장 시 방이 참조할 수 있는 벽 id: 길이가 0.05 미만인 벽 선(컨테이너)이라도 그 안의 세그먼트가 0.05 이상이면 세그먼트 id가 벽 선의 저장 id로 등록됨. 벽 선 자신의 영구 id는 등록되지 않음. 같은 id의 독립 벽이 둘이면 나중 벽이 이김(`LhWorkStateAssemblerTests`).
+- export(`LhSceneExportBehaviourTests`·`LhSceneExportAssemblerTests`에 고정):
+  - legacy 벽 id 순번이 이름 숫자로 이미 쓰인 id를 피하지 않음("wall01"과 숫자 없는 벽이 둘 다 1).
+  - 이름의 첫 숫자부터 끝까지를 정수로 읽어 "Wall (3)"은 실패해 순번 id가 됨.
+  - `RoomManager`가 없으면 텍스처 코드가 공백을 다듬지 않고 그대로 나감.
+  - 겹친 문·창의 세그먼트가 공간에서 겹친 채 나감.
+  - 가구 위치는 방 스케일로 나누지만 가구 스케일은 나누지 않음.
+  - 벽이 하나도 없는 방은 천장 높이가 방 중심 y(바닥보다 낮을 수 있음).
+  - 천장 높이는 0.05 미만 짧은 벽도 셈.
+  - 벽 id가 있지만 하나도 쓸 수 없으면 `WallSet` 대체로 넘어감.
 - `JsonUtility`는 일부 숫자(소수 10번째 자리에서 끝나는 값)의 마지막 자리를 프로세스 상태에 따라 다르게 씀. 6a에서 `LhJson`으로 바꾸면서 항상 같은 값을 쓰게 됨. 값의 의미는 같아 동작 변경은 아니지만, 이전에 저장한 파일을 다시 저장하면 그런 숫자의 마지막 자리가 바뀔 수 있음.

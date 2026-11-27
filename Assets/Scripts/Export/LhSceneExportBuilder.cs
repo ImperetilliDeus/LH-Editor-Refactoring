@@ -36,7 +36,7 @@ namespace LH.Export
             return LhSceneExportAssembler.CollectLegacyWarnings(snapshot);
         }
 
-        private static LhSceneExportSnapshot CreateSnapshot(Vector3 startPoint, IEnumerable<Wall> walls, IEnumerable<Room> rooms)
+        public static LhSceneExportSnapshot CreateSnapshot(Vector3 startPoint, IEnumerable<Wall> walls, IEnumerable<Room> rooms)
         {
             var snapshot = new LhSceneExportSnapshot { StartPoint = startPoint };
             var rootIndices = new Dictionary<Transform, int>();

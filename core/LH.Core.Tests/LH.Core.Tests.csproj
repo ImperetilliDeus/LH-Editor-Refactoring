@@ -26,6 +26,7 @@
     <Compile Include="../../Assets/Tests/Editor/FurnitureRulesTests.cs" Link="Editor/FurnitureRulesTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhJsonTests.cs" Link="Editor/LhJsonTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhWorkStateAssemblerTests.cs" Link="Editor/LhWorkStateAssemblerTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LhSceneExportAssemblerTests.cs" Link="Editor/LhSceneExportAssemblerTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

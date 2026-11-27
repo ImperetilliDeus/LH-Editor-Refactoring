@@ -98,15 +98,7 @@ namespace LH.Export
             out string json)
         {
             json = null;
-            var walls = new List<Wall>();
-            WallHierarchyUtility.CollectWalls(wallRoot, walls, true);
-            walls.RemoveAll(IsExportExcludedWall);
-            if (roomManager != null)
-            {
-                roomManager.RefreshAllRooms();
-            }
-
-            Room[] rooms = roomManager != null ? roomManager.GetAllRooms().ToArray() : FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CollectExportScene(wallRoot, roomManager, out List<Wall> walls, out Room[] rooms);
             object sceneDto;
             if (exportMode == LhSceneExportBuilder.ExportMode.LegacyExact)
             {
@@ -137,6 +129,26 @@ namespace LH.Export
 
             json = LhJson.ToJson(sceneDto, prettyPrint);
             return true;
+        }
+
+        // The scene as the export sees it, for building the export outside this class (with other rotation maths).
+        public static LhSceneExportSnapshot CreateExportSnapshot(Transform wallRoot, RoomManager roomManager, Vector3 startPoint)
+        {
+            CollectExportScene(wallRoot, roomManager, out List<Wall> walls, out Room[] rooms);
+            return LhSceneExportBuilder.CreateSnapshot(startPoint, walls, rooms);
+        }
+
+        private static void CollectExportScene(Transform wallRoot, RoomManager roomManager, out List<Wall> walls, out Room[] rooms)
+        {
+            walls = new List<Wall>();
+            WallHierarchyUtility.CollectWalls(wallRoot, walls, true);
+            walls.RemoveAll(IsExportExcludedWall);
+            if (roomManager != null)
+            {
+                roomManager.RefreshAllRooms();
+            }
+
+            rooms = roomManager != null ? roomManager.GetAllRooms().ToArray() : FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         }
 
         private void ResolveReferences()
