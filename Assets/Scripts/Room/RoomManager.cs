@@ -756,17 +756,7 @@ public class RoomManager : MonoBehaviour
 
     private static string GetEffectiveTextureCode(string selectedCode, string defaultCode)
     {
-        if (!string.IsNullOrWhiteSpace(selectedCode))
-        {
-            return selectedCode.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(defaultCode))
-        {
-            return defaultCode.Trim();
-        }
-
-        return string.Empty;
+        return RoomTextureCodes.Effective(selectedCode, defaultCode);
     }
 
     private RoomGeometry CalculateRoomGeometry(HashSet<Wall> wallSet)
