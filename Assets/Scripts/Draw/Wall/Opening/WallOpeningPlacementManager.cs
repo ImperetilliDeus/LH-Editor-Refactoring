@@ -53,6 +53,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     private const float MinimumWallSegmentLength = GeometryTolerance.MinimumWallLength;
 
     private readonly List<WallOpening> cachedOpenings = new List<WallOpening>();
+    private readonly List<WallOpening> spanChangeOpenings = new List<WallOpening>();
     private readonly List<OpeningData> cachedOpeningData = new List<OpeningData>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
     private readonly List<OpeningWallSegmentPlan> cachedPreviewSegments = new List<OpeningWallSegmentPlan>();

@@ -159,15 +159,16 @@ public partial class WallOpeningPlacementManager
         bool movedEnd,
         bool translated)
     {
-        CollectOpenings(container, cachedOpenings);
-        cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
+        // A list of its own: ClampOpeningCenterDistance refills cachedOpenings in hierarchy order on every call.
+        CollectOpenings(container, spanChangeOpenings);
+        spanChangeOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
 
         int openingCount = Mathf.Min(
             baselineSnapshot.openings != null ? baselineSnapshot.openings.Length : 0,
-            cachedOpenings.Count);
+            spanChangeOpenings.Count);
         for (int i = 0; i < openingCount; i++)
         {
-            WallOpening opening = cachedOpenings[i];
+            WallOpening opening = spanChangeOpenings[i];
             OpeningData openingSnapshot = baselineSnapshot.openings[i];
             float nextCenterDistance = LinearSpan.ResolveCenterAfterSpanChange(
                 openingSnapshot.centerDistance,

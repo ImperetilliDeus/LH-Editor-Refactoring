@@ -335,6 +335,19 @@ public class HandleManagerDragTests
     }
 
     [Test]
+    public void ContainerOuterEnd_TwoOpeningsCreatedRightToLeft_KeepTheirOwnPositions()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(20f, 0f, 0f), 11, 12, false, false, 14f, 2f);
+        AddDoor(container, 6f, 2f);
+
+        BeginDrag(12);
+        DragTo(new Vector3(22f, 0f, 0f));
+
+        CollectionAssert.AreEqual(new[] { 6f, 14f }, OpeningCenters(container));
+    }
+
+    [Test]
     public void ContainerOuterStart_Lengthen_KeepsOpeningAtTheSameWorldPosition()
     {
         CreateOpeningManager();
@@ -665,6 +678,46 @@ public class HandleManagerDragTests
 
         Invoke(openingManager, "RebuildOpeningContainer", container);
         return container;
+    }
+
+    // Adds a door as the container's last child, so hierarchy order can differ from order along the wall.
+    private void AddDoor(Component container, float center, float width)
+    {
+        GameObject openingObject = CreateGameObject("Door");
+        openingObject.transform.SetParent(container.transform, false);
+        Component opening = openingObject.AddComponent(OpeningType);
+        OpeningType.GetMethod("Initialize").Invoke(
+            opening,
+            new object[]
+            {
+                openingManager,
+                container,
+                Enum.Parse(GetAssemblyType("OpeningPlacementType"), "Door"),
+                string.Empty,
+                string.Empty,
+                false,
+                false,
+                center,
+                width,
+                2f,
+                0.1f,
+                0f,
+            });
+
+        Invoke(openingManager, "RebuildOpeningContainer", container);
+    }
+
+    private static float[] OpeningCenters(Component container)
+    {
+        Component[] openings = OpeningsOf(container);
+        var centers = new float[openings.Length];
+        for (int i = 0; i < openings.Length; i++)
+        {
+            centers[i] = (float)Math.Round(Read<float>(openings[i], "CenterDistance"), 3);
+        }
+
+        Array.Sort(centers);
+        return centers;
     }
 
     private GameObject CreateGameObject(string name)
