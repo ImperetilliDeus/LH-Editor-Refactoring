@@ -262,3 +262,18 @@ popup 보조 클래스(Binder, Presenter, Validation, Coordinator, Controller, S
 - `SnapManager`의 spatial hash 제거
 
 이 항목들은 실제 편집 품질 저하 가능성이 있어, 먼저 상위 레이어를 정리한 뒤 판단하는 편이 안전하다.
+
+## 8. 리팩터링 뒤 제안할 동작 변경 후보
+
+웹 코어 분리(4~7단계) 중에 코드 판독과 특성 테스트로 찾은 항목이다. 지금 동작은 테스트로 고정해 두었고, 바꾸려면 사용자 승인을 먼저 받는다.
+
+- 문·창 패널의 빈 버튼(`SetDoorOpensRight`, `SetDoorVerticalFlip` 미연결), 방 자동 매칭 축소.
+- 저장·로드 후 opening 벽의 텍스처 코드가 사라짐(golden에 고정됨).
+- 숨긴 파라메트릭 부품이 마지막 Transform을 유지함.
+- 문·창이 있는 벽의 바깥 분할점을 끌면 결과 점이 항상 벽 선 위로 붙음. 여러 opening 구간에 걸치면 처음 하나에서만 밀어냄(`OpeningPlacementRulesTests`).
+- 꼭짓점을 다른 꼭짓점 근처(0.12 이내)에 놓으면 id만 합치고 끝점 좌표는 옮기지 않음. 합친 핸들 위치는 두 점의 평균(`HandleManagerDragTests`).
+- 컨테이너 바깥 끝을 줄이면 opening 끝 +0.01까지 줄어든 뒤 opening이 옆벽 최소 길이(1.0)를 지키려고 밀려남. 분할점을 opening 구간 안으로 끌 때도 같은 식으로 밀림.
+- 분할점이 컨테이너의 바깥 끝이면 컨테이너가 0.01까지 줄어들 수 있고, 그보다 짧아지면 미리보기가 실패해 세그먼트가 뒤집힌 채 재구성됨.
+- opening을 크게 건너뛰는 분할점 드래그는 막지 않고 opening을 함께 끌고 감.
+- `RepositionOpeningsAfterContainerSpanChange`가 순회 중인 `cachedOpenings`를 `ClampOpeningCenterDistance`가 다시 채움. opening이 두 개 이상이면 기준 스냅샷 순서와 어긋날 수 있음(테스트 없음).
+- 컨테이너 끝 드래그는 매 프레임 새 스냅샷을 기준으로 누적되고, 분할점 드래그는 드래그 시작 스냅샷을 기준으로 함. 같은 손동작이라도 두 경로의 결과가 다를 수 있음.

@@ -207,7 +207,7 @@ LhSceneExporter
 | 4c-2 | 문·창 모델 부품 배치를 데이터(`ParametricPartPlacement` 목록)로: 흰 문 3종, 현관문, 흰 두 짝 창, 환기창 2형, 팬트리, 입면 분할 창, 3연동 미닫이 | 완료 |
 | 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림의 계산을 백엔드로(`ParametricPartSnapshot`, `ParametricPartStretch`, `ApartmentVent*OpeningLayout`, `RailingBarLayout`). 부품 복제·캐시·Transform 쓰기·재질은 프론트 | 완료 |
 | 4c-4 | `WallOpeningPlacementManager`의 순수 판단을 백엔드로: 인접 벽과의 재분배 분할·끝점 선택과 바깥 분할점 제약(`OpeningContainerSplitPlanner`), 새 문·창 크기(`OpeningNewSizeRules`, 카탈로그 값은 `OpeningSizeDefinition`), 방향 판정(`OpeningFacing.ResolveFlipped`), 벽 중점 거리(`SegmentXZ.MidpointDistanceAlong`). 오브젝트 생성·파괴·레이캐스트·UI·핸들 갱신은 프론트. partial을 협력 클래스로 쪼개는 구조 분해는 하지 않음 | 완료 |
-| 4c-5 | `HandleManager` 분해. 드래그·체인·병합 경로에 테스트가 없으므로 특성 테스트를 먼저 작성 | 예정 |
+| 4c-5 | `HandleManager`: 드래그 특성 테스트(`HandleManagerDragTests`, 19개)를 먼저 고정한 뒤 순수 판단을 백엔드로. 점 검사(`PointXZ`, `SegmentXZ.ConstrainToInterior`), 분할 벽 사슬 요소와 분할점 이동 구간(`LinearChainElementData`, `LinearSplitChainPlanner`), 컨테이너 끝 드래그(`OpeningContainerEndpointDrag`). 가까운 꼭짓점 찾기 3벌을 하나로. 핸들 UI·입력·씬 순회·적용은 프론트 | 완료 |
 | 5 | 가구 | 예정 |
 | 6 | `LhWorkStateBuilder`·`LhSceneExportBuilder`가 씬 대신 백엔드 데이터를 읽도록 변경, `JsonUtility`를 같은 JSON을 내는 직렬화기로 교체 (`LhWorkStateJson`, `TryBuildExportJson`이 교체 지점) | 예정 |
 | 7 | DWG·`.lhscene` 입력을 경로 대신 `Stream`·문자열로 받기 | 예정 |
@@ -242,4 +242,4 @@ LhSceneExporter
 ### 코어 이식 시 주의
 
 - 경계값 float 비교는 Unity(Mono)와 .NET에서 결과가 다를 수 있습니다. 예: 폭이 최소 길이와 정확히 같은 opening의 `e <= s + 0.01` 비교가 .NET에서는 참, Unity에서는 거짓이었습니다. 웹(wasm)에서 같은 코어를 쓸 때 정확히 경계인 입력은 데스크톱과 다르게 판정될 수 있으니, 경계 동작에 의존하는 테스트를 두지 않습니다.
-- 결함 의심(코드 판독, 실행 확인 안 함): 체인 드래그가 미리보기 실패로 전체 재구성에 떨어지면 `HandleManager.ApplyVertexDrag`의 split-chain 분기가 `draggingGroup`을 새로 만들어진 그룹으로 다시 연결하지 않습니다. 4c-5에서 특성 테스트로 확인합니다.
+- `draggingGroup` 재연결 의심(4c-5에서 확인): 흔한 사슬 드래그와 컨테이너 두 개 사이 분할점 드래그에서는 재현되지 않았습니다(`HandleManagerDragTests`가 고정). 이웃 벽 끝점이 그룹을 살려 두기 때문입니다. 드래그 중에 외부에서 `RefreshRegisteredWalls`로 그룹을 모두 다시 만드는 경우만 남은 위험이며, 놓을 때 id로 다시 연결되므로 최종 상태는 정상입니다.
