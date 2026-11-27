@@ -39,6 +39,8 @@ namespace UnityEngine
 
         public static Vector3 right => new Vector3(1F, 0F, 0F);
 
+        public static Vector3 down => new Vector3(0F, -1F, 0F);
+
         public float magnitude => (float)Math.Sqrt(x * x + y * y + z * z);
 
         public float sqrMagnitude => x * x + y * y + z * z;
@@ -54,6 +56,24 @@ namespace UnityEngine
         public static float Dot(Vector3 lhs, Vector3 rhs)
         {
             return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
+        }
+
+        public static Vector3 Cross(Vector3 lhs, Vector3 rhs)
+        {
+            return new Vector3(
+                lhs.y * rhs.z - lhs.z * rhs.y,
+                lhs.z * rhs.x - lhs.x * rhs.z,
+                lhs.x * rhs.y - lhs.y * rhs.x);
+        }
+
+        public static Vector3 Min(Vector3 lhs, Vector3 rhs)
+        {
+            return new Vector3(Mathf.Min(lhs.x, rhs.x), Mathf.Min(lhs.y, rhs.y), Mathf.Min(lhs.z, rhs.z));
+        }
+
+        public static Vector3 Max(Vector3 lhs, Vector3 rhs)
+        {
+            return new Vector3(Mathf.Max(lhs.x, rhs.x), Mathf.Max(lhs.y, rhs.y), Mathf.Max(lhs.z, rhs.z));
         }
 
         public static float Distance(Vector3 a, Vector3 b)
