@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text;
 using NUnit.Framework;
 
 // Runs in Unity and in core/LH.Core.Tests, so the web build writes and reads the same text as the desktop.
@@ -205,5 +207,57 @@ public class LhJsonTests
         {
             Assert.Throws<ArgumentException>(() => LhJson.FromJson<Document>(json), json);
         }
+    }
+    [Test]
+    public void Text_IsWrittenAsUtf8WithByteOrderMarkAndLeavesTheStreamOpen()
+    {
+        string text = "{\"name\": \"" + (char)0xD55C + "\"}";
+        var stream = new MemoryStream();
+
+        LhJsonText.Write(stream, text);
+
+        byte[] expected = new byte[] { 0xEF, 0xBB, 0xBF }.Append(new UTF8Encoding(false).GetBytes(text));
+        Assert.That(stream.ToArray(), Is.EqualTo(expected));
+        Assert.That(stream.CanWrite, Is.True);
+    }
+
+    [Test]
+    public void Text_IsReadWithOrWithoutByteOrderMark()
+    {
+        string text = "{\"name\": \"" + (char)0xD55C + "\"}";
+        byte[] withoutBom = new UTF8Encoding(false).GetBytes(text);
+        byte[] withBom = new byte[] { 0xEF, 0xBB, 0xBF }.Append(withoutBom);
+        byte[] utf16 = new byte[] { 0xFF, 0xFE }.Append(Encoding.Unicode.GetBytes(text));
+
+        Assert.That(LhJsonText.Read(new MemoryStream(withBom)), Is.EqualTo(text));
+        Assert.That(LhJsonText.Read(new MemoryStream(withoutBom)), Is.EqualTo(text));
+        Assert.That(LhJsonText.Read(new MemoryStream(utf16)), Is.EqualTo(text));
+    }
+
+    [Test]
+    public void WorkState_RoundTripsThroughAStream()
+    {
+        LhWorkStateDto state = LhWorkStateDto.CreateEmpty();
+        state.walls.Add(new LhWorkWallDto { id = "w1", name = "wall01", thickness = 0.2f });
+        var stream = new MemoryStream();
+
+        LhWorkStateJson.Write(stream, state, true);
+        stream.Position = 0;
+        LhWorkStateDto read = LhWorkStateJson.Read(stream);
+
+        Assert.That(read.walls.Count, Is.EqualTo(1));
+        Assert.That(read.walls[0].id, Is.EqualTo("w1"));
+        Assert.That(LhWorkStateJson.ToJson(read, true), Is.EqualTo(LhWorkStateJson.ToJson(state, true)));
+    }
+}
+
+internal static class LhJsonTestBytes
+{
+    public static byte[] Append(this byte[] first, byte[] second)
+    {
+        byte[] result = new byte[first.Length + second.Length];
+        Buffer.BlockCopy(first, 0, result, 0, first.Length);
+        Buffer.BlockCopy(second, 0, result, first.Length, second.Length);
+        return result;
     }
 }

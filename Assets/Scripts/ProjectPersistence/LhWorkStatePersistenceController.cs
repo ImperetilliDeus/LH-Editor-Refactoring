@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -95,8 +94,10 @@ public class LhWorkStatePersistenceController : MonoBehaviour
             Directory.CreateDirectory(directory);
         }
 
-        string json = LhWorkStateJson.ToJson(state, prettyPrint);
-        File.WriteAllText(path, json, Encoding.UTF8);
+        using (FileStream stream = File.Create(path))
+        {
+            LhWorkStateJson.Write(stream, state, prettyPrint);
+        }
         Debug.Log($"Work state saved: {path}", this);
     }
 
@@ -116,7 +117,10 @@ public class LhWorkStatePersistenceController : MonoBehaviour
         LhWorkStateDto state;
         try
         {
-            state = LhWorkStateJson.FromJson(File.ReadAllText(path, Encoding.UTF8));
+            using (FileStream stream = File.OpenRead(path))
+            {
+                state = LhWorkStateJson.Read(stream);
+            }
         }
         catch (Exception exception)
         {

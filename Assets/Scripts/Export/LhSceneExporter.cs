@@ -1,6 +1,5 @@
 using System.IO;
 using System.Collections.Generic;
-using System.Text;
 using LH.Schema;
 using UnityEngine;
 using UnityEngine.UI;
@@ -81,7 +80,10 @@ namespace LH.Export
                 Directory.CreateDirectory(directory);
             }
 
-            File.WriteAllText(path, json, Encoding.UTF8);
+            using (FileStream stream = File.Create(path))
+            {
+                LhJsonText.Write(stream, json);
+            }
             Debug.Log($"LH scene exported: {path}");
         }
 
