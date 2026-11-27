@@ -40,11 +40,15 @@ internal static class OpeningContainerSnapshotBuilder
             suppressOuterEndHandle = container != null && container.SuppressOuterEndHandle,
             outerStartSplitPoint = container != null && container.OuterStartSplitPoint,
             outerEndSplitPoint = container != null && container.OuterEndSplitPoint,
+            textureCode = container != null ? container.TextureCode : string.Empty,
         };
     }
 
     private static WallData BuildWallData(OpeningLayoutSnapshot snapshot)
     {
-        return new WallData(snapshot.wallStart, snapshot.wallEnd, snapshot.wallThickness, snapshot.wallHeight, snapshot.centerY);
+        return new WallData(snapshot.wallStart, snapshot.wallEnd, snapshot.wallThickness, snapshot.wallHeight, snapshot.centerY)
+        {
+            TextureCode = snapshot.textureCode ?? string.Empty,
+        };
     }
 }

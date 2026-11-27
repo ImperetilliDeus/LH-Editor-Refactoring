@@ -211,6 +211,7 @@ public partial class WallOpeningPlacementManager
             selectedWall.IsEndSplitPoint,
             true);
         ApplyPersistentWallId(container, selectedWall);
+        container.SetTextureCode(selectedWall.Data != null ? selectedWall.Data.TextureCode : string.Empty);
         return container;
     }
 
@@ -679,7 +680,13 @@ public partial class WallOpeningPlacementManager
             startSplitPoint,
             endSplitPoint,
             sourceSnapshot.visualState);
-        AddWallToList(wallObject != null ? wallObject.GetComponent<Wall>() : null, createdWalls);
+        Wall createdWall = wallObject != null ? wallObject.GetComponent<Wall>() : null;
+        if (createdWall != null)
+        {
+            createdWall.Data.TextureCode = sourceSnapshot.textureCode ?? string.Empty;
+        }
+
+        AddWallToList(createdWall, createdWalls);
     }
 
     private static void AddWallsToList(Wall[] walls, List<Wall> results)
@@ -752,7 +759,7 @@ public partial class WallOpeningPlacementManager
         bool startSplitPoint,
         bool endSplitPoint)
     {
-        return OpeningContainerFactory.Create(
+        WallOpeningContainer container = OpeningContainerFactory.Create(
             layoutName,
             wallRoot,
             startPoint,
@@ -768,6 +775,8 @@ public partial class WallOpeningPlacementManager
             startSplitPoint,
             endSplitPoint,
             true);
+        container.SetTextureCode(sourceSnapshot.textureCode);
+        return container;
     }
 
     private WallGeometryData CaptureGeometry(Wall wall)

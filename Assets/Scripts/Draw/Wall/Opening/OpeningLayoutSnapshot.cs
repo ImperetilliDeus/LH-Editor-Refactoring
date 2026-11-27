@@ -54,5 +54,6 @@ public struct OpeningLayoutSnapshot
     public bool suppressOuterEndHandle;
     public bool outerStartSplitPoint;
     public bool outerEndSplitPoint;
+    public string textureCode;
     public OpeningData[] openings;
 }

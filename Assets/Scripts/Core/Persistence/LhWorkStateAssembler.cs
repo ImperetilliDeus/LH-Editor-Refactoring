@@ -74,9 +74,15 @@ public static class LhWorkStateAssembler
         return wall.Name ?? string.Empty;
     }
 
-    // The texture of the first segment that has one; the wall line itself stores none.
+    // The wall line's own texture, else that of the first segment that has one (scenes from before wall lines
+    // stored it).
     public static string ContainerTextureCode(LhWorkStateWallSource wall)
     {
+        if (!string.IsNullOrWhiteSpace(wall.Container.TextureCode))
+        {
+            return wall.Container.TextureCode;
+        }
+
         for (int i = 0; i < wall.SegmentWalls.Count; i++)
         {
             WallData segment = wall.SegmentWalls[i];

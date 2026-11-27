@@ -267,6 +267,15 @@ public class LhWorkStateAssemblerTests
     }
 
     [Test]
+    public void ContainerTextureCode_PrefersTheWallLinesOwnCode()
+    {
+        LhWorkStateWallSource source = ContainerSource(LongLength, "p", Wall("a", LongLength, "tex-segment"));
+        source.Container.SetTextureCode("tex-line");
+
+        Assert.AreEqual("tex-line", LhWorkStateAssembler.ContainerTextureCode(source));
+    }
+
+    [Test]
     public void ContainerTextureCode_EmptyWhenNoSegmentHasOne()
     {
         LhWorkStateWallSource source = ContainerSource(LongLength, "p", Wall("a", LongLength));

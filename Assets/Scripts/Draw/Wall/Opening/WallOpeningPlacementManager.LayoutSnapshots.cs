@@ -223,6 +223,7 @@ public partial class WallOpeningPlacementManager
             suppressOuterEndHandle = container.SuppressOuterEndHandle,
             outerStartSplitPoint = container.OuterStartSplitPoint,
             outerEndSplitPoint = container.OuterEndSplitPoint,
+            textureCode = container.TextureCode,
             openings = openingSnapshots,
         };
     }

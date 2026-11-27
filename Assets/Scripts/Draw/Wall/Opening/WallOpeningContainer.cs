@@ -18,6 +18,7 @@ public class WallOpeningContainer : MonoBehaviour
     public Material WallTopMaterial => visualState.topMaterial;
     public WallVisualState VisualState => visualState;
     public string PersistentWallId => data.PersistentWallId;
+    public string TextureCode => data.TextureCode;
     public bool SuppressOuterStartHandle => data.SuppressOuterStartHandle;
     public bool SuppressOuterEndHandle => data.SuppressOuterEndHandle;
     public bool OuterStartSplitPoint => data.OuterStartSplitPoint;
@@ -64,6 +65,18 @@ public class WallOpeningContainer : MonoBehaviour
     public void SetPersistentWallId(string wallId)
     {
         data.SetPersistentWallId(wallId);
+    }
+
+    public void SetTextureCode(string code)
+    {
+        data.SetTextureCode(code);
+    }
+
+    // Painting the wall line: the next segment rebuild uses this material and code for every segment.
+    public void SetSurface(Material wallMaterial, string code)
+    {
+        visualState.wallMaterial = wallMaterial;
+        data.SetTextureCode(code);
     }
 
     public void SetOuterSplitPointFlags(bool startSplitPoint, bool endSplitPoint)

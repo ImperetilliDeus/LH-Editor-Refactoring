@@ -61,6 +61,7 @@ internal sealed class WallOpeningLayoutRebuildController
             }
         }
 
+        string textureCode = ResolveTextureCode(container, removedWalls);
         clearGeneratedContainerVisuals?.Invoke(container, cachedWalls, isDragging);
         Transform segmentsRoot = getSegmentsRoot != null ? getSegmentsRoot(container) : container.transform;
 
@@ -91,6 +92,12 @@ internal sealed class WallOpeningLayoutRebuildController
                 plan.startSplitPoint,
                 plan.endSplitPoint);
 
+            Wall segmentWall = segment != null ? segment.GetComponent<Wall>() : null;
+            if (segmentWall != null)
+            {
+                segmentWall.Data.TextureCode = textureCode;
+            }
+
             if (plan.isOpeningSpan)
             {
                 updateOpeningVisual?.Invoke(container, cachedOpenings[plan.openingIndex], plan.openingIndex, segment);
@@ -106,6 +113,26 @@ internal sealed class WallOpeningLayoutRebuildController
         }
 
         markMarkerVisualsDirty?.Invoke();
+    }
+
+    private static string ResolveTextureCode(WallOpeningContainer container, List<Wall> replacedWalls)
+    {
+        if (!string.IsNullOrWhiteSpace(container.TextureCode))
+        {
+            return container.TextureCode;
+        }
+
+        for (int i = 0; i < replacedWalls.Count; i++)
+        {
+            Wall wall = replacedWalls[i];
+            if (wall != null && wall.Data != null && !string.IsNullOrWhiteSpace(wall.Data.TextureCode))
+            {
+                container.SetTextureCode(wall.Data.TextureCode);
+                return wall.Data.TextureCode;
+            }
+        }
+
+        return string.Empty;
     }
 
     private static void SyncContainerOuterMetadata(

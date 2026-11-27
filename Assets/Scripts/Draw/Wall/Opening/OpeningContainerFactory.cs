@@ -52,7 +52,7 @@ internal static class OpeningContainerFactory
         Transform parent,
         bool applyWallLayer)
     {
-        return Create(
+        WallOpeningContainer container = Create(
             layoutSnapshot.layoutName,
             parent,
             layoutSnapshot.wallStart,
@@ -68,5 +68,7 @@ internal static class OpeningContainerFactory
             layoutSnapshot.outerStartSplitPoint,
             layoutSnapshot.outerEndSplitPoint,
             applyWallLayer);
+        container.SetTextureCode(layoutSnapshot.textureCode);
+        return container;
     }
 }

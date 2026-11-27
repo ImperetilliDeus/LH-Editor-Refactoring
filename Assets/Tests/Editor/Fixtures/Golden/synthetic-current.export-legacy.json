@@ -23,7 +23,7 @@
                 "y": 22.0,
                 "z": 1.5
             },
-            "texture": "",
+            "texture": "W002",
             "segments": [
                 {
                     "position": {
@@ -1139,7 +1139,7 @@
                 "y": 22.0,
                 "z": 1.5
             },
-            "texture": "",
+            "texture": "W002",
             "segments": [
                 {
                     "position": {

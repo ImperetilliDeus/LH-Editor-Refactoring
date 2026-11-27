@@ -34,8 +34,16 @@ public partial class WallSelectionManager
             return 0;
         }
 
-        if (selectionObject.TryGetComponent(out WallOpeningContainer container))
+        WallOpeningContainer container = selectionObject.GetComponent<WallOpeningContainer>();
+        if (container == null)
         {
+            Wall selectedWall = selectionObject.GetComponent<Wall>();
+            container = selectedWall != null ? selectedWall.GetComponentInParent<WallOpeningContainer>() : null;
+        }
+
+        if (container != null)
+        {
+            container.SetSurface(material, textureCode);
             int containerAppliedCount = 0;
             Wall[] walls = container.GetComponentsInChildren<Wall>(true);
             for (int i = 0; i < walls.Length; i++)

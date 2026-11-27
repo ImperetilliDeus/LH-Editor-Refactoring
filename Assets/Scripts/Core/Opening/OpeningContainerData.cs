@@ -1,8 +1,9 @@
 using System;
 using UnityEngine;
 
-// The wall line that holds openings: its span, size, outer vertex ids and handle flags. WallOpeningContainer
-// keeps one of these next to its visual state.
+// The wall line that holds openings: its span, size, outer vertex ids, handle flags and texture code.
+// WallOpeningContainer keeps one of these next to its visual state. The segment walls are rebuilt often, so the
+// texture code lives here and is copied onto every rebuilt segment.
 [Serializable]
 public struct OpeningContainerData
 {
@@ -20,6 +21,7 @@ public struct OpeningContainerData
     [SerializeField] private bool suppressOuterEndHandle;
     [SerializeField] private bool outerStartSplitPoint;
     [SerializeField] private bool outerEndSplitPoint;
+    [SerializeField] private string textureCode;
 
     public Vector3 WallStart => wallStart;
     public Vector3 WallEnd => wallEnd;
@@ -36,6 +38,7 @@ public struct OpeningContainerData
     public bool SuppressOuterEndHandle => suppressOuterEndHandle;
     public bool OuterStartSplitPoint => outerStartSplitPoint;
     public bool OuterEndSplitPoint => outerEndSplitPoint;
+    public string TextureCode => textureCode ?? string.Empty;
 
     public Vector3 WallDirection
     {
@@ -95,6 +98,11 @@ public struct OpeningContainerData
     public void SetPersistentWallId(string wallId)
     {
         persistentWallId = wallId ?? string.Empty;
+    }
+
+    public void SetTextureCode(string code)
+    {
+        textureCode = code ?? string.Empty;
     }
 
     public void SetOuterSplitPointFlags(bool startSplitPoint, bool endSplitPoint)

@@ -121,7 +121,7 @@ public static class LhWorkStateLoader
             NormalizeRoomWallIds(state.rooms, mergedWallIds);
             NormalizeWallVertexIds(state.walls);
             LhWorkStateRoomUtility.NormalizeFurnitureRoomsBySavedPolygons(state, "LhWorkStateLoader");
-            if (!RestoreWalls(state.walls, wallRoot, services, out Dictionary<string, Wall> wallsById))
+            if (!RestoreWalls(state.walls, wallRoot, roomManager, services, out Dictionary<string, Wall> wallsById))
             {
                 loadResult = LhWorkStateLoadResult.Fail("Failed to restore walls.");
             }
@@ -297,6 +297,7 @@ public static class LhWorkStateLoader
     private static bool RestoreWalls(
         IReadOnlyList<LhWorkWallDto> walls,
         Transform wallRoot,
+        RoomManager roomManager,
         LhWorkStateLoadServices services,
         out Dictionary<string, Wall> wallsById)
     {
@@ -309,9 +310,10 @@ public static class LhWorkStateLoader
         for (int i = 0; i < walls.Count; i++)
         {
             LhWorkWallDto wallDto = walls[i];
+            WallVisualState visualState = ResolveWallVisualState(wallDto.textureCode, roomManager, services);
             Wall wall = HasOpenings(wallDto)
-                ? RestoreContainerWall(wallDto, wallRoot, services)
-                : RestoreStandaloneWall(wallDto, wallRoot, services?.WallLengthDisplay, ResolveDefaultWallVisualState(services));
+                ? RestoreContainerWall(wallDto, wallRoot, services, visualState)
+                : RestoreStandaloneWall(wallDto, wallRoot, services?.WallLengthDisplay, visualState);
             if (wall == null)
             {
                 return false;
@@ -326,7 +328,7 @@ public static class LhWorkStateLoader
         return true;
     }
 
-    private static Wall RestoreContainerWall(LhWorkWallDto wallDto, Transform wallRoot, LhWorkStateLoadServices services)
+    private static Wall RestoreContainerWall(LhWorkWallDto wallDto, Transform wallRoot, LhWorkStateLoadServices services, WallVisualState visualState)
     {
         string wallName = string.IsNullOrWhiteSpace(wallDto.name) ? "Wall" : wallDto.name;
         GameObject containerObject = new GameObject(wallName);
@@ -340,7 +342,7 @@ public static class LhWorkStateLoader
             wallDto.thickness,
             wallDto.height,
             wallDto.centerY,
-            ResolveDefaultWallVisualState(services),
+            visualState,
             wallDto.startVertexId,
             wallDto.endVertexId,
             wallDto.suppressStartHandle,
@@ -348,6 +350,7 @@ public static class LhWorkStateLoader
             wallDto.startSplitPoint,
             wallDto.endSplitPoint);
         container.SetPersistentWallId(wallDto.id);
+        container.SetTextureCode(wallDto.textureCode);
 
         for (int i = 0; i < wallDto.openings.Count; i++)
         {
@@ -377,7 +380,7 @@ public static class LhWorkStateLoader
             baseWallDto,
             container.transform,
             services?.WallLengthDisplay,
-            ResolveDefaultWallVisualState(services));
+            visualState);
         if (services?.WallOpeningPlacementManager != null)
         {
             services.WallOpeningPlacementManager.RebuildOpeningContainer(container);
@@ -427,6 +430,20 @@ public static class LhWorkStateLoader
         }
 
         return wallObject.GetComponent<Wall>();
+    }
+
+    // The wall material the saved texture code names, as the material panel would apply it; the default wall
+    // material when the code is empty or the room manager does not know it.
+    private static WallVisualState ResolveWallVisualState(string textureCode, RoomManager roomManager, LhWorkStateLoadServices services)
+    {
+        WallVisualState visualState = ResolveDefaultWallVisualState(services);
+        Material material = roomManager != null ? roomManager.ResolveWallMaterial(textureCode) : null;
+        if (material != null)
+        {
+            visualState.wallMaterial = material;
+        }
+
+        return visualState;
     }
 
     private static WallVisualState ResolveDefaultWallVisualState(LhWorkStateLoadServices services)

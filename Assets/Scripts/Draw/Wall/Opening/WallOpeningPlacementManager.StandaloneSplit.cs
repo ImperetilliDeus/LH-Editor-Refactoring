@@ -101,6 +101,10 @@ public partial class WallOpeningPlacementManager
         }
 
         List<Wall> createdWalls = CollectCreatedStandaloneSplitWalls(firstWall, secondWall);
+        for (int i = 0; i < createdWalls.Count; i++)
+        {
+            createdWalls[i].Data.TextureCode = selectedWallComponent.Data.TextureCode;
+        }
 
         UnregisterStandaloneSplitSourceWall(selectedWallComponent);
 
