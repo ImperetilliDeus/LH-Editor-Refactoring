@@ -3,9 +3,6 @@ using UnityEngine;
 
 public partial class WallOpeningPlacementManager
 {
-    // Probes this far past the wall face so a room drawn on the centerline or on either face is still detected.
-    private const float FacingProbeMargin = 0.05f;
-
     private readonly List<Room> facingRooms = new List<Room>();
     private readonly List<IReadOnlyList<Vector3>> facingRoomPolygons = new List<IReadOnlyList<Vector3>>();
     private readonly List<WallOpening> facingOpenings = new List<WallOpening>();
@@ -123,15 +120,7 @@ public partial class WallOpeningPlacementManager
         WallOpening opening,
         IReadOnlyList<IReadOnlyList<Vector3>> roomPolygons)
     {
-        WallSide roomSide = WallSide.None;
-        if (OpeningFacingMode.Auto == opening.FacingMode)
-        {
-            Vector3 point = container.WallStart + container.WallDirection * opening.CenterDistance;
-            float probeOffset = container.WallThickness * 0.5f + FacingProbeMargin;
-            roomSide = WallSideXZ.ResolveRoomSide(point, container.WallDirection, probeOffset, roomPolygons);
-        }
-
-        return OpeningFacing.IsFlipped(opening.FacingMode, roomSide);
+        return OpeningFacing.ResolveFlipped(container.Data, opening.FacingMode, opening.CenterDistance, roomPolygons);
     }
 
     private void CollectFacingRoomPolygons()

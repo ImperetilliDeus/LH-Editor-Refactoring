@@ -244,8 +244,7 @@ public partial class WallOpeningPlacementManager
         Vector3 wallDirection,
         float preferredDistance)
     {
-        Vector3 midpoint = (wall.Data.startPoint + wall.Data.endPoint) * 0.5f;
-        float distanceAlongWall = Vector3.Dot(midpoint - wallStart, wallDirection);
+        float distanceAlongWall = SegmentXZ.MidpointDistanceAlong(wall.Data.startPoint, wall.Data.endPoint, wallStart, wallDirection);
         return Mathf.Abs(distanceAlongWall - preferredDistance);
     }
 

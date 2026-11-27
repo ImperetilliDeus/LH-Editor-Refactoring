@@ -103,4 +103,11 @@ public static class SegmentXZ
         pushedPoint.y = desiredPoint.y;
         return true;
     }
+
+    // Distance of the segment midpoint along direction, measured from origin.
+    public static float MidpointDistanceAlong(Vector3 startPoint, Vector3 endPoint, Vector3 origin, Vector3 direction)
+    {
+        Vector3 midpoint = (startPoint + endPoint) * 0.5f;
+        return Vector3.Dot(midpoint - origin, direction);
+    }
 }

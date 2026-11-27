@@ -147,8 +147,7 @@ public partial class WallOpeningPlacementManager
             return float.MaxValue;
         }
 
-        Vector3 midpoint = (wall.Data.startPoint + wall.Data.endPoint) * 0.5f;
-        return Vector3.Dot(midpoint - startPoint, direction);
+        return SegmentXZ.MidpointDistanceAlong(wall.Data.startPoint, wall.Data.endPoint, startPoint, direction);
     }
 
     private void RepositionOpeningsAfterContainerSpanChange(
