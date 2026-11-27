@@ -135,7 +135,7 @@ namespace LH.Export
                 sceneDto = LhSceneExportBuilder.Build(startPoint, walls, rooms);
             }
 
-            json = JsonUtility.ToJson(sceneDto, prettyPrint);
+            json = LhJson.ToJson(sceneDto, prettyPrint);
             return true;
         }
 
