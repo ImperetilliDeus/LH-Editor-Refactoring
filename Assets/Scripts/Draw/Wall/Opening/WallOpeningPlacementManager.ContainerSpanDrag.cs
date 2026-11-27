@@ -76,7 +76,8 @@ public partial class WallOpeningPlacementManager
         }
 
         SortWallsByContainerDistance(container, cachedWalls);
-        if (!BuildContainerPreviewSegments(container, cachedOpenings, cachedPreviewSegments))
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
+        if (!OpeningSegmentPlanner.TryPlanPreview(container.Data, cachedOpeningData, MinimumWallSegmentLength, cachedPreviewSegments))
         {
             return false;
         }
@@ -94,13 +95,13 @@ public partial class WallOpeningPlacementManager
                 return false;
             }
 
-            ContainerPreviewSegment segment = cachedPreviewSegments[i];
+            OpeningWallSegmentPlan segment = cachedPreviewSegments[i];
             wall.SetVertexIds(segment.startVertexId, segment.endVertexId);
             wall.SetHandleSuppressed(segment.suppressStartHandle, segment.suppressEndHandle);
             wall.SetSplitPointFlags(segment.startSplitPoint, segment.endSplitPoint);
             if (!wall.TryApplyCurrentProfileAndRefresh(
-                    segment.startPoint,
-                    segment.endPoint,
+                    segment.start,
+                    segment.end,
                     MinimumWallSegmentLength,
                     wallLengthDisplay,
                     true))
@@ -148,115 +149,6 @@ public partial class WallOpeningPlacementManager
 
         Vector3 midpoint = (wall.Data.startPoint + wall.Data.endPoint) * 0.5f;
         return Vector3.Dot(midpoint - startPoint, direction);
-    }
-
-    private static bool BuildContainerPreviewSegments(
-        WallOpeningContainer container,
-        List<WallOpening> openings,
-        List<ContainerPreviewSegment> segments)
-    {
-        if (container == null || openings == null || segments == null)
-        {
-            return false;
-        }
-
-        segments.Clear();
-
-        Vector3 startPoint = container.WallStart;
-        Vector3 direction = container.WallDirection;
-        float currentDistance = 0f;
-        for (int i = 0; i < openings.Count; i++)
-        {
-            WallOpening opening = openings[i];
-            if (opening == null)
-            {
-                return false;
-            }
-
-            float halfWidth = opening.Width * 0.5f;
-            float openingStartDistance = opening.CenterDistance - halfWidth;
-            float openingEndDistance = opening.CenterDistance + halfWidth;
-            if (openingStartDistance < currentDistance - 0.0001f ||
-                openingEndDistance <= openingStartDistance + MinimumWallSegmentLength)
-            {
-                return false;
-            }
-
-            Vector3 segmentStart = startPoint + direction * currentDistance;
-            Vector3 segmentEnd = startPoint + direction * openingStartDistance;
-            if (!TryAddContainerPreviewSegment(
-                    segments,
-                    segmentStart,
-                    segmentEnd,
-                    currentDistance <= 0.001f ? container.OuterStartVertexId : 0,
-                    0,
-                    currentDistance > 0.001f || container.SuppressOuterStartHandle,
-                    true,
-                    currentDistance <= 0.001f && container.OuterStartSplitPoint,
-                    false))
-            {
-                return false;
-            }
-
-            if (!TryAddContainerPreviewSegment(
-                    segments,
-                    startPoint + direction * openingStartDistance,
-                    startPoint + direction * openingEndDistance,
-                    0,
-                    0,
-                    true,
-                    true,
-                    false,
-                    false))
-            {
-                return false;
-            }
-
-            currentDistance = openingEndDistance;
-        }
-
-        return TryAddContainerPreviewSegment(
-            segments,
-            startPoint + direction * currentDistance,
-            container.WallEnd,
-            0,
-            container.OuterEndVertexId,
-            true,
-            container.SuppressOuterEndHandle,
-            false,
-            container.OuterEndSplitPoint);
-    }
-
-    private static bool TryAddContainerPreviewSegment(
-        List<ContainerPreviewSegment> segments,
-        Vector3 startPoint,
-        Vector3 endPoint,
-        int startVertexId,
-        int endVertexId,
-        bool suppressStartHandle,
-        bool suppressEndHandle,
-        bool startSplitPoint,
-        bool endSplitPoint)
-    {
-        Vector3 delta = endPoint - startPoint;
-        delta.y = 0f;
-        if (delta.magnitude < MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
-        segments.Add(new ContainerPreviewSegment
-        {
-            startPoint = startPoint,
-            endPoint = endPoint,
-            startVertexId = startVertexId,
-            endVertexId = endVertexId,
-            suppressStartHandle = suppressStartHandle,
-            suppressEndHandle = suppressEndHandle,
-            startSplitPoint = startSplitPoint,
-            endSplitPoint = endSplitPoint,
-        });
-        return true;
     }
 
     private void RepositionOpeningsAfterContainerSpanChange(
