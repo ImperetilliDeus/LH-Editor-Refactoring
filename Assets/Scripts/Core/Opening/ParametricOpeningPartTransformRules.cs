@@ -1,7 +1,7 @@
 using System;
 using static ParametricOpeningProfiles;
 
-internal enum AxisAnchor
+public enum AxisAnchor
 {
     Center,
     Negative,
@@ -9,7 +9,7 @@ internal enum AxisAnchor
     Proportional,
 }
 
-internal static class ParametricOpeningPartTransformRules
+public static class ParametricOpeningPartTransformRules
 {
     public static bool ShouldStretchX(string partName, string activeProfileKey)
     {

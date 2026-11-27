@@ -29,6 +29,8 @@ namespace UnityEngine
 
         public static Vector3 zero => new Vector3(0F, 0F, 0F);
 
+        public static Vector3 one => new Vector3(1F, 1F, 1F);
+
         public static Vector3 up => new Vector3(0F, 1F, 0F);
 
         public static Vector3 left => new Vector3(-1F, 0F, 0F);

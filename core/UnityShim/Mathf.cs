@@ -9,6 +9,21 @@ namespace UnityEngine
         // Unity uses the smallest denormal float unless the platform flushes denormals to zero (not on x86/x64).
         public static readonly float Epsilon = float.Epsilon;
 
+        public const float PI = (float)Math.PI;
+
+        public const float Deg2Rad = PI * 2F / 360F;
+
+        public static float Sin(float f) => (float)Math.Sin(f);
+
+        public static float Cos(float f) => (float)Math.Cos(f);
+
+        // Unity returns 1 for zero.
+        public static float Sign(float f) => f >= 0F ? 1F : -1F;
+
+        public static int FloorToInt(float f) => (int)Math.Floor(f);
+
+        public static int CeilToInt(float f) => (int)Math.Ceiling(f);
+
         public static float Abs(float f) => Math.Abs(f);
 
         public static bool Approximately(float a, float b)

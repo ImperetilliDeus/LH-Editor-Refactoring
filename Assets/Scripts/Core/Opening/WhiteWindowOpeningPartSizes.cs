@@ -1,7 +1,7 @@
 using UnityEngine;
 using static ParametricOpeningProfiles;
 
-internal static class WhiteWindowOpeningPartSizes
+public static class WhiteWindowOpeningPartSizes
 {
     public static Vector3 ResolveTwoPanelWindow(string partName, Vector3 referenceSize, float minimumSize)
     {

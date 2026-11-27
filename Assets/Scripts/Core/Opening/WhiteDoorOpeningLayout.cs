@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-internal static class WhiteDoorOpeningLayout
+public static class WhiteDoorOpeningLayout
 {
     public static void ApplyOneSlidingDoor(
         Vector3 targetSize,

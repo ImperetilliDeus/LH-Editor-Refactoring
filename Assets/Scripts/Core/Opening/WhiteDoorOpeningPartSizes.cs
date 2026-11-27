@@ -1,7 +1,7 @@
 using UnityEngine;
 using static ParametricOpeningProfiles;
 
-internal static class WhiteDoorOpeningPartSizes
+public static class WhiteDoorOpeningPartSizes
 {
     public static Vector3 ResolveOneSlidingDoor(string partName, Vector3 referenceSize, float minimumSize)
     {
