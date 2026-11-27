@@ -11,6 +11,8 @@ public sealed partial class ParametricOpeningModel
     // Clones are named without the Fixed_/Stretch_ prefix so the part cache never treats them as authored parts.
     private readonly List<Transform> generatedRailingBars = new List<Transform>();
     private readonly List<Transform> railingBarSlots = new List<Transform>();
+    private readonly List<ParametricPartSnapshot> railingBarSnapshots = new List<ParametricPartSnapshot>();
+    private readonly List<ParametricPartSnapshot> partSnapshots = new List<ParametricPartSnapshot>();
 
     private void ApplyRailingVerticalBars(Vector3 referenceSize, Vector3 targetSize)
     {
@@ -19,13 +21,13 @@ public sealed partial class ParametricOpeningModel
             return;
         }
 
-        float pitch = ResolveRailingBarPitch();
+        float pitch = RailingBarLayout.ResolvePitch(railingBarPitch, CollectSnapshots(railingVerticalBars, false, railingBarSnapshots), MinimumSize);
         if (pitch <= MinimumSize)
         {
             return;
         }
 
-        ResolveRailingBounds(referenceSize.x * 0.5f, targetSize.x * 0.5f, out float left, out float right);
+        RailingBarLayout.ResolveBounds(CollectSnapshots(parts, true, partSnapshots), referenceSize.x * 0.5f, targetSize.x * 0.5f, out float left, out float right);
         float span = right - left;
         int barCount = RailingBarLayout.ResolveBarCount(span, pitch);
         float endGap = RailingBarLayout.ResolveEndGap(span, pitch, barCount);
@@ -44,59 +46,29 @@ public sealed partial class ParametricOpeningModel
 
             // Bars are never scaled; y/z follow the template bar that ApplyPart already placed.
             Vector3 position = template.Transform.localPosition;
-            position.x = left + endGap + pitch * i;
+            position.x = RailingBarLayout.ResolveBarX(left, endGap, pitch, i);
             bar.localPosition = position;
             bar.localRotation = template.LocalRotation;
             bar.localScale = template.LocalScale;
         }
     }
 
-    private float ResolveRailingBarPitch()
+    // Bar pitch uses every cached bar; post bounds skip parts whose transform is gone, as the cache lookups do.
+    private static List<ParametricPartSnapshot> CollectSnapshots(List<PartState> source, bool skipMissingTransforms, List<ParametricPartSnapshot> output)
     {
-        if (railingBarPitch > MinimumSize)
+        output.Clear();
+        for (int i = 0; i < source.Count; i++)
         {
-            return railingBarPitch;
-        }
-
-        float total = 0f;
-        int count = 0;
-        for (int i = 1; i < railingVerticalBars.Count; i++)
-        {
-            float spacing = Mathf.Abs(railingVerticalBars[i].LocalPosition.x - railingVerticalBars[i - 1].LocalPosition.x);
-            if (spacing > MinimumSize)
-            {
-                total += spacing;
-                count++;
-            }
-        }
-
-        return count > 0 ? total / count : 0f;
-    }
-
-    // The railing spans between the left and right posts, which stay anchored to the opening edges.
-    // Without posts the railing spans the full opening width.
-    private void ResolveRailingBounds(float referenceHalf, float targetHalf, out float left, out float right)
-    {
-        left = -targetHalf;
-        right = targetHalf;
-        for (int i = 0; i < parts.Count; i++)
-        {
-            PartState part = parts[i];
-            if (part == null || part.Transform == null)
+            PartState part = source[i];
+            if (part == null || (skipMissingTransforms && part.Transform == null))
             {
                 continue;
             }
 
-            string partName = part.Transform.name;
-            if (partName.Contains("Railing_Left_Post"))
-            {
-                left = -targetHalf + (part.LocalPosition.x + referenceHalf);
-            }
-            else if (partName.Contains("Railing_Right_Post"))
-            {
-                right = targetHalf - (referenceHalf - part.LocalPosition.x);
-            }
+            output.Add(part.Snapshot);
         }
+
+        return output;
     }
 
     private void CollectRailingBarSlots(Transform template, int requiredCount)
