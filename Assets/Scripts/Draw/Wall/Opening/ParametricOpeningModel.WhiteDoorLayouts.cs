@@ -4,16 +4,22 @@ public sealed partial class ParametricOpeningModel
 {
     private void ApplyWhiteOneSlidingDoorLayout(Vector3 targetSize)
     {
-        WhiteDoorOpeningLayout.ApplyOneSlidingDoor(targetSize, MinimumSize, ApplyKnownPart);
+        placements.Clear();
+        WhiteDoorOpeningLayout.BuildOneSlidingDoor(targetSize, MinimumSize, placements);
+        ApplyPlacements(placements);
     }
 
     private void ApplyWhiteSwingDoorLayout(Vector3 targetSize)
     {
-        WhiteDoorOpeningLayout.ApplySwingDoor(targetSize, MinimumSize, ApplyKnownPart);
+        placements.Clear();
+        WhiteDoorOpeningLayout.BuildSwingDoor(targetSize, MinimumSize, placements);
+        ApplyPlacements(placements);
     }
 
     private void ApplyWhiteGlassFrameDoorLayout(Vector3 targetSize)
     {
-        WhiteDoorOpeningLayout.ApplyGlassFrameDoor(targetSize, MinimumSize, ApplyKnownPart);
+        placements.Clear();
+        WhiteDoorOpeningLayout.BuildGlassFrameDoor(targetSize, MinimumSize, placements);
+        ApplyPlacements(placements);
     }
 }
