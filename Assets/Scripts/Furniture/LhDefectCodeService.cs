@@ -216,7 +216,15 @@ public class LhDefectCodeService : MonoBehaviour
             return trimmed;
         }
 
-        string resultData = response.body.resultData.Replace("\\", string.Empty).Trim('"');
+        // The list may arrive encoded twice: resultData then holds a JSON string whose text is the list. A JSON
+        // parser removes that layer and keeps escapes inside names intact.
+        string resultData = response.body.resultData.Trim();
+        if (resultData.StartsWith("\"", StringComparison.Ordinal))
+        {
+            JsonText inner = JsonUtility.FromJson<JsonText>("{\"value\":" + resultData + "}");
+            resultData = inner != null && inner.value != null ? inner.value.Trim() : string.Empty;
+        }
+
         return "{\"mtrlList\":" + resultData + "}";
     }
 
@@ -249,6 +257,14 @@ public class LhDefectCodeService : MonoBehaviour
 #pragma warning disable CS0649
         public string result_msg;
         public string result_code;
+#pragma warning restore CS0649
+    }
+
+    [Serializable]
+    private class JsonText
+    {
+#pragma warning disable CS0649
+        public string value;
 #pragma warning restore CS0649
     }
 

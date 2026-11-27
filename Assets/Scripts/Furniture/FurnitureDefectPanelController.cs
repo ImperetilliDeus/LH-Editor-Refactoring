@@ -614,7 +614,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
             item.code,
             item.exportCode,
             item.nativeCode,
-            item.prefab != null ? item.prefab.name : item.displayName);
+            !string.IsNullOrWhiteSpace(item.displayName) ? item.displayName : item.prefab != null ? item.prefab.name : string.Empty);
     }
 
     private string BuildDefectKey(string materialCode)
@@ -645,11 +645,15 @@ public class FurnitureDefectPanelController : MonoBehaviour
         return -1;
     }
 
+    // Without a location dropdown the target keeps its active location instead of losing it to an empty code.
     private string GetSelectedLocationCode()
     {
-        int index = locationDropdown != null
-            ? locationDropdown.value
-            : legacyLocationDropdown != null ? legacyLocationDropdown.value : -1;
+        if (locationDropdown == null && legacyLocationDropdown == null)
+        {
+            return GetActiveLocationCode();
+        }
+
+        int index = locationDropdown != null ? locationDropdown.value : legacyLocationDropdown.value;
         return index >= 0 && index < locationOptions.Count ? locationOptions[index].code : string.Empty;
     }
 

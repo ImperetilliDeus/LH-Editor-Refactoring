@@ -637,7 +637,7 @@ public class FurnitureBehaviourTests
     }
 
     [Test]
-    public void Panel_GetItemKey_FallsBackFromCodeToExportToNativeToPrefabNameToDisplayName()
+    public void Panel_GetItemKey_FallsBackFromCodeToExportToNativeToDisplayNameToPrefabName()
     {
         object item = NewItem("code", "export", "native");
         Assert.That(InvokeStatic(PanelType, "GetItemKey", item), Is.EqualTo("code"));
@@ -653,6 +653,9 @@ public class FurnitureBehaviourTests
         Assert.That(InvokeStatic(PanelType, "GetItemKey", item), Is.EqualTo("Display"));
 
         SetField(item, "prefab", Track(new GameObject("PrefabName")));
+        Assert.That(InvokeStatic(PanelType, "GetItemKey", item), Is.EqualTo("Display"), "the display name comes before the prefab name");
+
+        SetField(item, "displayName", "  ");
         Assert.That(InvokeStatic(PanelType, "GetItemKey", item), Is.EqualTo("PrefabName"));
 
         SetField(item, "prefab", null);
@@ -774,6 +777,37 @@ public class FurnitureBehaviourTests
     }
 
     [Test]
+    public void Panel_HandleDefectToggleChanged_WithoutLocationDropdownKeepsTheFurnitureLocation()
+    {
+        Component panel = NewPanel(out _);
+        SetField(panel, "legacyLocationDropdown", null);
+        Component furniture = NewInstance(
+            NewItem("chair", string.Empty, string.Empty, NewDefect("900", "1", "080")),
+            Vector3.zero);
+        SetField(panel, "selectedFurniture", furniture);
+
+        Invoke(panel, "HandleDefectToggleChanged", NewMaterial("777", "Other", string.Empty, string.Empty, "081", "Paint"), true);
+
+        Assert.That(GetProp<string>(furniture, "FurnishLocationCode"), Is.EqualTo("1"));
+        Assert.That(Dump(GetProp<IEnumerable>(furniture, "ExportDefects")), Is.EqualTo("900/1/080;777/1/081"));
+    }
+
+    [Test]
+    public void Panel_HandleDefectToggleChanged_WithoutLocationDropdownKeepsTheCatalogItemLocation()
+    {
+        Component panel = NewPanel(out _);
+        SetField(panel, "legacyLocationDropdown", null);
+        object item = NewItem("chair", string.Empty, string.Empty);
+        SetField(panel, "selectedItem", item);
+        GetField<IDictionary>(panel, "selectedLocationByItemKey")["chair"] = "3";
+
+        Invoke(panel, "HandleDefectToggleChanged", NewMaterial("777", "Other", string.Empty, string.Empty, "081", "Paint"), true);
+
+        Assert.That(GetField<IDictionary>(panel, "selectedLocationByItemKey")["chair"], Is.EqualTo("3"));
+        Assert.That(Dump((IEnumerable)GetField<IDictionary>(panel, "selectedDefectsByItemKey")["chair"]), Is.EqualTo("777/3/081"));
+    }
+
+    [Test]
     public void Panel_HandleDefectToggleChanged_SelectedFurnitureWithoutRoomKeepsMaterialMaintenanceCode()
     {
         Component panel = NewPanel(out _);
@@ -823,6 +857,27 @@ public class FurnitureBehaviourTests
         Assert.That(
             InvokeStatic(ServiceType, "NormalizeDefectCodeJson", quoted),
             Is.EqualTo("{\"mtrlList\":[{\"mblSpceCd\":\"900\"}]}"));
+    }
+
+    [Test]
+    public void DefectCodeService_TryParseDefectCodes_KeepsEscapedCharactersInNames()
+    {
+        // A name holding a quote, a backslash and an escaped Hangul syllable (U+D55C).
+        string array = "[{\"mblSpceCd\":\"900\",\"mblMtrlCdNm\":\"A\\\"B\\\\C\\uD55C\"}]";
+        string once = "{\"body\":{\"resultData\":" + JsonString(array) + "}}";
+        string twice = "{\"body\":{\"resultData\":" + JsonString(JsonString(array)) + "}}";
+        string expected = "A\"B\\C" + (char)0xD55C;
+
+        foreach (string input in new[] { array, once, twice })
+        {
+            object[] args = { input, null, null };
+            bool ok = (bool)ServiceType.GetMethod("TryParseDefectCodes", AnyStatic).Invoke(null, args);
+
+            Assert.That(ok, Is.True, input);
+            IList list = GetField<IList>(args[1], "mtrlList");
+            Assert.That(list, Has.Count.EqualTo(1), input);
+            Assert.That(GetField<string>(list[0], "mblMtrlCdNm"), Is.EqualTo(expected), input);
+        }
     }
 
     [Test]
