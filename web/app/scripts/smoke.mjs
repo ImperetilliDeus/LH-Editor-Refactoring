@@ -101,4 +101,25 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Split points: split a wall, slide the split point along it, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 20, 0));
+  const split = JSON.parse(core.EditSplitWall(0, 8, 3));
+  const handle = split.ok ? split.plan.handles.find((candidate) => candidate.isSplitPoint) : undefined;
+  let ok = split.ok && split.plan.walls.length === 2 && handle !== undefined && Math.abs(handle.point.x - 8) < 1e-4;
+  if (ok) {
+    JSON.parse(core.EditBeginDrag(handle.vertexId));
+    const dragged = JSON.parse(core.EditDrag(12, 5, 0));
+    JSON.parse(core.EditEndDrag());
+    ok = dragged.ok && Math.abs(dragged.point.x - 12) < 1e-4 && Math.abs(dragged.point.y) < 1e-4;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls.length === 2 && reopened.plan.handles.some((candidate) => candidate.isSplitPoint);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: split a wall, drag the split point, save and reopen ${split.ok ? '' : split.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

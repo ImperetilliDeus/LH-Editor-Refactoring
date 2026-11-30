@@ -121,7 +121,6 @@ public class EditSessionTests
             Wall("a", 0f, 0f, 5f, 0f, 1, 2, endSplit: true),
             Wall("b", 5f, 0f, 10f, 0f, 2, 3, startSplit: true));
 
-        Assert.That(session.BeginDrag(2), Is.False, "split points do not drag in the web version");
         Assert.That(session.BeginDrag(3), Is.True);
         session.Drag(P(20f, 0f), default);
         session.EndDrag();
