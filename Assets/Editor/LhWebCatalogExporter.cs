@@ -97,6 +97,11 @@ public static class LhWebCatalogExporter
                 nativeCode = item.nativeCode ?? string.Empty,
                 prefabName = item.prefab != null ? item.prefab.name : string.Empty,
                 boundsSize = LhWorkVector3Dto.FromVector3(item.boundsSize),
+                displayName = item.displayName ?? string.Empty,
+                placementOffset = LhWorkVector3Dto.FromVector3(item.placementOffset),
+                defaultEulerAngles = LhWorkVector3Dto.FromVector3(item.defaultEulerAngles),
+                rootScale = LhWorkVector3Dto.FromVector3(item.prefab != null ? item.prefab.transform.localScale : Vector3.one),
+                scaleMultiplier = item.ResolvedScaleMultiplier,
             };
             FurnitureDefects.CopyInto(item.defects, entry.defects);
             AddRendererBoxes(item.prefab, entry);
@@ -228,6 +233,17 @@ public static class LhWebCatalogExporter
                 }
 
                 ReadRoomDefaults(root, data.roomDefaults);
+
+                FurniturePlacementManager placementManager = root.GetComponentInChildren<FurniturePlacementManager>(true);
+                if (placementManager != null)
+                {
+                    var serialized = new SerializedObject(placementManager);
+                    data.furnitureDefaults.rotationStepDegrees = serialized.FindProperty("rotationStepDegrees").floatValue;
+                    data.furnitureDefaults.placementYOffset = serialized.FindProperty("placementYOffset").floatValue;
+                    data.furnitureDefaults.snapToGrid = serialized.FindProperty("snapToGrid").boolValue;
+                    data.furnitureDefaults.gridSize = serialized.FindProperty("gridSize").floatValue;
+                    data.furnitureDefaults.overlapPadding = serialized.FindProperty("overlapPadding").floatValue;
+                }
             }
         }
         finally
