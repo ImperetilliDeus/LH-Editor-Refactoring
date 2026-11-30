@@ -17,7 +17,7 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        opening.SetFacingMode(opening.IsFacingFlipped ? OpeningFacingMode.Normal : OpeningFacingMode.Flipped);
+        opening.SetFacingMode(OpeningEditRules.FlippedMode(opening.IsFacingFlipped));
         ApplyOpeningFacing(opening.Container, opening);
         MarkMarkerVisualsDirty();
     }

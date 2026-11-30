@@ -86,6 +86,13 @@ public partial class WallOpeningPlacementManager
         return OpeningTypeResolver.TryFindDefinition(openingTypeCatalog, openingType, typeKey, out definition);
     }
 
+    private OpeningSizeDefinition? ResolveSizeDefinition(OpeningPlacementType openingType, string typeKey)
+    {
+        return TryGetOpeningTypeDefinition(openingType, typeKey, out OpeningTypeCatalogItem definition)
+            ? definition.SizeDefinition
+            : (OpeningSizeDefinition?)null;
+    }
+
     private bool TryGetOpeningTypeDefinition(WallOpening opening, out OpeningTypeCatalogItem definition)
     {
         definition = null;
