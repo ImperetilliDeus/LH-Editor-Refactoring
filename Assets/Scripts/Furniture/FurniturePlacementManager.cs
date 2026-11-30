@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 {
-    private const bool ForceValidationDebugLogs = true;
+    private const bool ForceValidationDebugLogs = false;
 
     private enum PlacementState
     {
@@ -38,13 +38,12 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     [Header("Preview")]
     [SerializeField] private Color validTint = new Color(0.45f, 1f, 0.55f, 0.85f);
     [SerializeField] private Color invalidTint = new Color(1f, 0.4f, 0.4f, 0.85f);
-    [SerializeField] private bool enableValidationDebugLogs = true;
+    [SerializeField] private bool enableValidationDebugLogs;
     [SerializeField] private float validationDebugLogIntervalSeconds = 0.25f;
 
     private readonly List<Renderer> previewRenderers = new List<Renderer>();
-    private readonly List<Collider> currentColliders = new List<Collider>();
     private readonly List<Room> cachedRooms = new List<Room>();
-    private readonly List<Vector3> cachedRoomFootprint = new List<Vector3>();
+    private readonly List<Vector3> cachedRoomVertices = new List<Vector3>();
     private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>();
     private MaterialPropertyBlock propertyBlock;
     private RaycastHit[] placementHitsBuffer = new RaycastHit[16];
@@ -53,8 +52,11 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private PlacementState state;
     private FurnitureCatalogItem activeItem;
     private FurnitureInstance activeInstance;
+    private readonly List<FurnitureDefectCatalogEntry> activePlacementDefects = new List<FurnitureDefectCatalogEntry>();
+    private string activePlacementLocationCode = string.Empty;
     private float currentYaw;
     private bool lastPlacementValidity;
+    private Room lastPlacementRoom;
     private string lastValidationDebugMessage = string.Empty;
     private float nextValidationDebugLogTime;
     private int furnishLayer = -1;
@@ -63,6 +65,9 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private bool isFurniturePlaceModeActive;
     private IEditorInputProvider inputProvider;
     private EditorInputFrame lastInputFrame;
+
+    public FurnitureInstance SelectedFurniture => state == PlacementState.PlacedSelected ? activeInstance : null;
+    public event Action<FurnitureInstance> SelectedFurnitureChanged;
 
     private void Awake()
     {
@@ -84,14 +89,9 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         {
             if (state != PlacementState.Idle)
             {
-                CancelCurrentPlacement(false);
+                CancelCurrentPlacement();
             }
 
-            return;
-        }
-
-        if (targetCamera == null || inputProvider == null || !inputProvider.IsPointerAvailable)
-        {
             return;
         }
     }
@@ -110,6 +110,16 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     }
 
     public void BeginPlacement(FurnitureCatalogItem item)
+    {
+        BeginPlacement(item, null);
+    }
+
+    public void BeginPlacement(FurnitureCatalogItem item, IEnumerable<FurnitureDefectCatalogEntry> defects)
+    {
+        BeginPlacement(item, ResolveLocationCode(defects), defects);
+    }
+
+    public void BeginPlacement(FurnitureCatalogItem item, string locationCode, IEnumerable<FurnitureDefectCatalogEntry> defects)
     {
         if (item == null || item.prefab == null)
         {
@@ -133,8 +143,10 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         activeItem = item;
+        activePlacementLocationCode = locationCode ?? string.Empty;
+        CopyDefects(defects, activePlacementDefects);
         DestroyActivePreviewIfNeeded();
-        activeInstance = CreateFurnitureInstance(item);
+        activeInstance = CreateFurnitureInstance(item, activePlacementLocationCode, defects != null ? activePlacementDefects : null);
         if (activeInstance == null)
         {
             return;
@@ -144,14 +156,15 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         currentYaw = item.defaultEulerAngles.y;
         state = PlacementState.PreviewFollowing;
+        NotifySelectedFurnitureChanged();
 
         if (TryGetPlacementPoint(out Vector3 placementPoint, out _))
         {
-            ApplyPreviewTransform(placementPoint, false);
+            ApplyPreviewTransform(placementPoint);
         }
         else
         {
-            ApplyPreviewTransform(Vector3.zero, false);
+            ApplyPreviewTransform(Vector3.zero);
         }
     }
 
@@ -164,7 +177,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         if (state == PlacementState.PreviewFollowing && activeInstance != null)
         {
-            ApplyPreviewTransform(placementPoint, false);
+            ApplyPreviewTransform(placementPoint);
         }
 
         if (!inputFrame.LeftPressedThisFrame || IsPlacementPointerBlockedByUI(inputFrame))
@@ -192,34 +205,26 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        if (inputFrame.RotateNegativePressedThisFrame)
+        if (FurniturePlacementMath.ShouldRepeatRotation(
+                inputFrame.RotateNegativePressedThisFrame,
+                inputFrame.RotateNegativePressed,
+                Time.unscaledTime,
+                rotationRepeatDelay,
+                rotationRepeatInterval,
+                ref nextQRotationTime))
         {
             RotateByStep(-rotationStepDegrees);
-            nextQRotationTime = Time.unscaledTime + rotationRepeatDelay;
-        }
-        else if (inputFrame.RotateNegativePressed && Time.unscaledTime >= nextQRotationTime)
-        {
-            RotateByStep(-rotationStepDegrees);
-            nextQRotationTime = Time.unscaledTime + rotationRepeatInterval;
-        }
-        else if (!inputFrame.RotateNegativePressed)
-        {
-            nextQRotationTime = 0f;
         }
 
-        if (inputFrame.RotatePositivePressedThisFrame)
+        if (FurniturePlacementMath.ShouldRepeatRotation(
+                inputFrame.RotatePositivePressedThisFrame,
+                inputFrame.RotatePositivePressed,
+                Time.unscaledTime,
+                rotationRepeatDelay,
+                rotationRepeatInterval,
+                ref nextERotationTime))
         {
             RotateByStep(rotationStepDegrees);
-            nextERotationTime = Time.unscaledTime + rotationRepeatDelay;
-        }
-        else if (inputFrame.RotatePositivePressed && Time.unscaledTime >= nextERotationTime)
-        {
-            RotateByStep(rotationStepDegrees);
-            nextERotationTime = Time.unscaledTime + rotationRepeatInterval;
-        }
-        else if (!inputFrame.RotatePositivePressed)
-        {
-            nextERotationTime = 0f;
         }
     }
 
@@ -232,7 +237,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         if (inputFrame.EscapePressedThisFrame)
         {
-            CancelCurrentPlacement(false);
+            CancelCurrentPlacement();
         }
 
         if (inputFrame.DeletePressedThisFrame && state == PlacementState.PlacedSelected && activeInstance != null)
@@ -251,32 +256,29 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         activeInstance.SetPlaced(true);
-        activeInstance.SetCurrentRoom(ResolveRoomAtPosition(activeInstance.transform.position));
+        // The same rule save, load and export use; the room the preview showed covers what it cannot decide.
+        Room placementRoom = ResolveFurnitureRoom(activeInstance) ?? lastPlacementRoom;
+        activeInstance.SetCurrentRoom(placementRoom);
+        ApplyRoomCodeToDefects(activeInstance, placementRoom);
         ClearPreviewTint();
         state = PlacementState.PlacedSelected;
+        NotifySelectedFurnitureChanged();
 
         if (keepPlacingSameItem && activeItem != null)
         {
             FurnitureCatalogItem nextItem = activeItem;
-            BeginPlacement(nextItem);
+            BeginPlacement(nextItem, activePlacementLocationCode, activePlacementDefects);
         }
     }
 
-    private void CancelCurrentPlacement(bool keepSelection)
+    private void CancelCurrentPlacement()
     {
         if (state == PlacementState.PreviewFollowing && activeInstance != null && !activeInstance.IsPlaced)
         {
             Destroy(activeInstance.gameObject);
         }
 
-        if (!keepSelection)
-        {
-            ClearSelectionState();
-        }
-        else
-        {
-            state = PlacementState.PlacedSelected;
-        }
+        ClearSelectionState();
     }
 
     private void ClearSelectionState()
@@ -284,11 +286,14 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         ClearPreviewTint();
         activeItem = null;
         activeInstance = null;
+        activePlacementDefects.Clear();
+        activePlacementLocationCode = string.Empty;
         state = PlacementState.Idle;
         currentYaw = 0f;
         lastPlacementValidity = false;
         nextQRotationTime = 0f;
         nextERotationTime = 0f;
+        NotifySelectedFurnitureChanged();
     }
 
     private void DestroyActivePreviewIfNeeded()
@@ -307,10 +312,11 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         previewRenderers.Clear();
     }
 
-    private FurnitureInstance CreateFurnitureInstance(FurnitureCatalogItem item)
+    private FurnitureInstance CreateFurnitureInstance(FurnitureCatalogItem item, string locationCode, IEnumerable<FurnitureDefectCatalogEntry> defects)
     {
         GameObject instanceObject = Instantiate(item.prefab, furnitureRoot);
         instanceObject.name = item.prefab.name;
+        ApplyCatalogScale(instanceObject.transform, item);
         LayerUtility.ApplyLayer(instanceObject, LayerUtility.FurnishLayerName, true);
 
         FurnitureInstance instance = instanceObject.GetComponent<FurnitureInstance>();
@@ -320,6 +326,16 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         instance.Initialize(item);
+        if (!string.IsNullOrWhiteSpace(locationCode))
+        {
+            instance.SetFurnishLocationCode(locationCode);
+        }
+
+        if (defects != null)
+        {
+            instance.SetExportDefects(defects);
+        }
+
         instance.SetPlaced(false);
         instance.SetCurrentRoom(null);
         instance.ApplyLayerRecursively();
@@ -327,7 +343,50 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         return instance;
     }
 
-    private void ApplyPreviewTransform(Vector3 worldPosition, bool preservePosition)
+    private static void ApplyCatalogScale(Transform instanceTransform, FurnitureCatalogItem item)
+    {
+        if (instanceTransform == null || item == null)
+        {
+            return;
+        }
+
+        float scaleMultiplier = item.ResolvedScaleMultiplier;
+        if (Mathf.Approximately(scaleMultiplier, 1f))
+        {
+            return;
+        }
+
+        instanceTransform.localScale *= scaleMultiplier;
+    }
+
+    private static void ApplyRoomCodeToDefects(FurnitureInstance instance, Room room)
+    {
+        if (instance == null || room == null || instance.ExportDefects == null)
+        {
+            return;
+        }
+
+        string roomCode = RoomCodeResolver.Resolve(room);
+        if (string.IsNullOrWhiteSpace(roomCode))
+        {
+            return;
+        }
+
+        instance.SetExportDefects(FurnitureDefects.WithRoomCode(instance.ExportDefects, roomCode));
+    }
+
+
+    private static string ResolveLocationCode(IEnumerable<FurnitureDefectCatalogEntry> defects)
+    {
+        return FurnitureDefects.FirstLocationCode(defects);
+    }
+
+    private static void CopyDefects(IEnumerable<FurnitureDefectCatalogEntry> source, List<FurnitureDefectCatalogEntry> target)
+    {
+        FurnitureDefects.CopyInto(source, target);
+    }
+
+    private void ApplyPreviewTransform(Vector3 worldPosition)
     {
         if (activeInstance == null)
         {
@@ -335,14 +394,8 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         Vector3 offset = activeInstance.PlacementOffset;
-        Vector3 targetPosition = preservePosition ? activeInstance.transform.position : worldPosition + offset;
-        if (snapToGrid && gridSize > 0f)
-        {
-            targetPosition.x = Mathf.Round(targetPosition.x / gridSize) * gridSize;
-            targetPosition.z = Mathf.Round(targetPosition.z / gridSize) * gridSize;
-        }
-
-        activeInstance.transform.position = targetPosition;
+        Vector3 targetPosition = worldPosition + offset;
+        activeInstance.transform.position = FurniturePlacementMath.SnapToGrid(targetPosition, snapToGrid, gridSize);
         ApplyRotation();
         AlignInstanceToSurface(worldPosition.y + placementYOffset + offset.y);
         UpdatePlacementValidity();
@@ -355,9 +408,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        Vector3 euler = activeInstance.DefaultEulerAngles;
-        euler.y = currentYaw;
-        activeInstance.transform.rotation = Quaternion.Euler(euler);
+        activeInstance.transform.rotation = Quaternion.Euler(FurniturePlacementMath.PlacementEuler(activeInstance.DefaultEulerAngles, currentYaw));
         UpdatePlacementValidity();
     }
 
@@ -378,8 +429,9 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         bool hasSurface = TryGetPlacementPoint(out Vector3 placementPoint, out Room placementPointRoom);
         Bounds bounds = activeInstance.CalculateWorldBounds();
-        Room boundsRoom = ResolveRoomForBounds(bounds);
+        Room boundsRoom = ResolveFurnitureRoom(activeInstance);
         Room room = ResolvePlacementRoom(bounds, placementPointRoom, boundsRoom);
+        lastPlacementRoom = room;
         bool overlaps = CheckOverlaps(activeInstance, bounds, out Collider blockingCollider);
         lastPlacementValidity = hasSurface && room != null && !overlaps;
         EmitValidationDebug(hasSurface, placementPoint, placementPointRoom, boundsRoom, room, overlaps, blockingCollider, bounds);
@@ -389,10 +441,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private bool CheckOverlaps(FurnitureInstance instance, Bounds bounds, out Collider blockingCollider)
     {
         blockingCollider = null;
-        Vector3 halfExtents = bounds.extents;
-        halfExtents.x = Mathf.Max(0.01f, halfExtents.x - overlapPadding);
-        halfExtents.y = Mathf.Max(0.01f, halfExtents.y - overlapPadding);
-        halfExtents.z = Mathf.Max(0.01f, halfExtents.z - overlapPadding);
+        Vector3 halfExtents = FurniturePlacementMath.OverlapHalfExtents(bounds.extents, overlapPadding);
 
         int queryMask = Physics.DefaultRaycastLayers & ~placementSurfaceMask.value;
         if (LayerUtility.TryGetLayer(LayerUtility.CeilLayerName, out int ceilLayer))
@@ -464,21 +513,6 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         return pickedInstance != null;
     }
 
-    private void SelectPlacedInstance(FurnitureInstance instance)
-    {
-        if (instance == null)
-        {
-            return;
-        }
-
-        activeItem = null;
-        activeInstance = instance;
-        currentYaw = activeInstance.transform.eulerAngles.y;
-        state = PlacementState.PlacedSelected;
-        CachePreviewRenderers(activeInstance.gameObject);
-        ApplyPreviewTint(validTint);
-    }
-
     private void BeginRepositionPlacedInstance(FurnitureInstance instance, Vector3 placementPoint)
     {
         if (instance == null)
@@ -497,7 +531,13 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         CachePreviewRenderers(activeInstance.gameObject);
         activeInstance.SetPlaced(false);
         state = PlacementState.PreviewFollowing;
-        ApplyPreviewTransform(placementPoint, false);
+        NotifySelectedFurnitureChanged();
+        ApplyPreviewTransform(placementPoint);
+    }
+
+    private void NotifySelectedFurnitureChanged()
+    {
+        SelectedFurnitureChanged?.Invoke(SelectedFurniture);
     }
 
     public void RefreshRestoredFurniture()
@@ -556,9 +596,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                     continue;
                 }
 
-                if (!found ||
-                    currentHit.point.y < bestHit.point.y ||
-                    (Mathf.Approximately(currentHit.point.y, bestHit.point.y) && currentHit.distance < bestHit.distance))
+                if (FurniturePlacementMath.IsBetterFloorHit(found, currentHit.point.y, currentHit.distance, bestHit.point.y, bestHit.distance))
                 {
                     bestHit = currentHit;
                     room = hitRoom;
@@ -618,12 +656,12 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                 continue;
             }
 
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
+            if (!room.TryGetOrderedVertices(cachedRoomVertices))
             {
                 continue;
             }
 
-            if (IsPointInsidePolygonXZ(worldPosition, cachedRoomFootprint))
+            if (PolygonXZ.ContainsPoint(worldPosition, cachedRoomVertices))
             {
                 return room;
             }
@@ -632,72 +670,22 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         return null;
     }
 
-    private Room ResolveRoomForBounds(Bounds bounds)
+    // The room the furniture stands in by the shared rule (FurnitureRoomResolver): its whole footprint or its
+    // pivot inside the room's outline, keeping its current room while that still holds.
+    private Room ResolveFurnitureRoom(FurnitureInstance instance)
     {
-        if (roomManager == null)
+        if (roomManager == null || instance == null)
         {
             return null;
         }
 
         roomManager.GetAllRooms(cachedRooms);
-        for (int i = 0; i < cachedRooms.Count; i++)
-        {
-            Room room = cachedRooms[i];
-            if (room == null)
-            {
-                continue;
-            }
-
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
-            {
-                continue;
-            }
-
-            if (IsBoundsFootprintInsidePolygonXZ(bounds, cachedRoomFootprint))
-            {
-                return room;
-            }
-        }
-
-        return null;
+        return FurnitureRoomResolver.Resolve(instance, cachedRooms);
     }
 
     private Room ResolvePlacementRoom(Bounds bounds, Room placementPointRoom, Room boundsRoom)
     {
-        if (placementPointRoom != null)
-        {
-            return placementPointRoom;
-        }
-
-        return boundsRoom;
-    }
-
-    private bool TryBuildRoomPlacementFootprint(Room room, List<Vector3> results)
-    {
-        if (results == null)
-        {
-            return false;
-        }
-
-        results.Clear();
-        if (room == null)
-        {
-            return false;
-        }
-
-        IReadOnlyList<Vector3> vertices = room.BoundaryVertices;
-        if (vertices == null || vertices.Count < 3)
-        {
-            return false;
-        }
-
-        Vector3 placementOffset = room.Data != null ? room.Data.PlacementOffset : Vector3.zero;
-        for (int i = 0; i < vertices.Count; i++)
-        {
-            results.Add(vertices[i] + placementOffset);
-        }
-
-        return results.Count >= 3;
+        return placementPointRoom != null ? placementPointRoom : boundsRoom;
     }
 
     private void RefreshRoomFloorPlacementSurfaces()
@@ -712,61 +700,6 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         {
             room?.RefreshVisual();
         }
-    }
-
-    private static bool IsPointInsidePolygonXZ(Vector3 point, IReadOnlyList<Vector3> polygon)
-    {
-        if (polygon == null || polygon.Count < 3)
-        {
-            return false;
-        }
-
-        bool inside = false;
-        float x = point.x;
-        float z = point.z;
-
-        for (int i = 0, j = polygon.Count - 1; i < polygon.Count; j = i++)
-        {
-            Vector3 pi = polygon[i];
-            Vector3 pj = polygon[j];
-
-            bool intersects = ((pi.z > z) != (pj.z > z)) &&
-                              (x < (pj.x - pi.x) * (z - pi.z) / Mathf.Max(0.000001f, pj.z - pi.z) + pi.x);
-            if (intersects)
-            {
-                inside = !inside;
-            }
-        }
-
-        return inside;
-    }
-
-    private static bool IsBoundsFootprintInsidePolygonXZ(Bounds bounds, IReadOnlyList<Vector3> polygon)
-    {
-        if (polygon == null || polygon.Count < 3)
-        {
-            return false;
-        }
-
-        float y = bounds.center.y;
-        Vector3[] testPoints =
-        {
-            new Vector3(bounds.center.x, y, bounds.center.z),
-            new Vector3(bounds.min.x, y, bounds.min.z),
-            new Vector3(bounds.min.x, y, bounds.max.z),
-            new Vector3(bounds.max.x, y, bounds.min.z),
-            new Vector3(bounds.max.x, y, bounds.max.z),
-        };
-
-        for (int i = 0; i < testPoints.Length; i++)
-        {
-            if (!IsPointInsidePolygonXZ(testPoints[i], polygon))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private void CachePreviewRenderers(GameObject root)
@@ -832,7 +765,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
         Bounds bounds = activeInstance.CalculateWorldBounds();
         Vector3 position = activeInstance.transform.position;
-        position.y += surfaceY - bounds.min.y;
+        position.y = FurniturePlacementMath.RestOnSurfaceY(position.y, bounds.min.y, surfaceY);
         activeInstance.transform.position = position;
     }
 
@@ -902,32 +835,24 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return "NoSurface";
         }
 
-        if (placementRoom == null)
+        if (placementRoom != null)
         {
-            if (pointerRoom == null && boundsRoom == null)
-            {
-                return "PointerAndBoundsOutsideRooms";
-            }
-
-            if (pointerRoom != null && boundsRoom == null)
-            {
-                return "BoundsOutsidePointerRoom";
-            }
-
-            if (pointerRoom != null && boundsRoom != null && pointerRoom != boundsRoom)
-            {
-                return "PointerRoomAndBoundsRoomMismatch";
-            }
-
-            return "RoomRejected";
+            return overlaps ? "Overlap" : "Valid";
         }
 
-        if (overlaps)
+        if (pointerRoom == null && boundsRoom == null)
         {
-            return "Overlap";
+            return "PointerAndBoundsOutsideRooms";
         }
 
-        return "Valid";
+        if (pointerRoom != null && boundsRoom == null)
+        {
+            return "BoundsOutsidePointerRoom";
+        }
+
+        return pointerRoom != null && pointerRoom != boundsRoom
+            ? "PointerRoomAndBoundsRoomMismatch"
+            : "RoomRejected";
     }
 
     private string BuildRoomContainmentDebug(Vector3 placementPoint, Bounds bounds)
@@ -957,20 +882,20 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
                 builder.Append("; ");
             }
 
-            if (!TryBuildRoomPlacementFootprint(room, cachedRoomFootprint))
+            if (!room.TryGetOrderedVertices(cachedRoomVertices))
             {
                 builder.Append(room.name).Append("(invalidPolygon)");
                 continue;
             }
 
-            bool pointInside = IsPointInsidePolygonXZ(placementPoint, cachedRoomFootprint);
-            bool boundsInside = IsBoundsFootprintInsidePolygonXZ(bounds, cachedRoomFootprint);
+            bool pointInside = PolygonXZ.ContainsPoint(placementPoint, cachedRoomVertices);
+            bool boundsInside = PolygonXZ.ContainsBoundsFootprint(bounds, cachedRoomVertices);
             builder.Append(room.name)
                 .Append("(point=").Append(pointInside)
                 .Append(",bounds=").Append(boundsInside)
                 .Append(",offset=").Append(FormatVector(room.Data != null ? room.Data.PlacementOffset : Vector3.zero))
-                .Append(",verts=").Append(cachedRoomFootprint.Count)
-                .Append(",cornerMask=").Append(BuildBoundsCornerMask(bounds, cachedRoomFootprint))
+                .Append(",verts=").Append(cachedRoomVertices.Count)
+                .Append(",cornerMask=").Append(BuildBoundsCornerMask(bounds, cachedRoomVertices))
                 .Append(")");
         }
 
@@ -979,11 +904,11 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
     private static string BuildBoundsCornerMask(Bounds bounds, IReadOnlyList<Vector3> polygon)
     {
-        Vector3[] corners = GetBoundsFootprintPoints(bounds);
+        Vector3[] corners = BoundsXZ.GetFootprintPoints(bounds);
         char[] mask = new char[corners.Length];
         for (int i = 0; i < corners.Length; i++)
         {
-            mask[i] = IsPointInsidePolygonXZ(corners[i], polygon) ? '1' : '0';
+            mask[i] = PolygonXZ.ContainsPoint(corners[i], polygon) ? '1' : '0';
         }
 
         return new string(mask);
@@ -991,21 +916,8 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
     private static string FormatBoundsCorners(Bounds bounds)
     {
-        Vector3[] corners = GetBoundsFootprintPoints(bounds);
+        Vector3[] corners = BoundsXZ.GetFootprintPoints(bounds);
         return $"{FormatVector(corners[0])}|{FormatVector(corners[1])}|{FormatVector(corners[2])}|{FormatVector(corners[3])}|{FormatVector(corners[4])}";
-    }
-
-    private static Vector3[] GetBoundsFootprintPoints(Bounds bounds)
-    {
-        float y = bounds.center.y;
-        return new[]
-        {
-            new Vector3(bounds.center.x, y, bounds.center.z),
-            new Vector3(bounds.min.x, y, bounds.min.z),
-            new Vector3(bounds.min.x, y, bounds.max.z),
-            new Vector3(bounds.max.x, y, bounds.min.z),
-            new Vector3(bounds.max.x, y, bounds.max.z),
-        };
     }
 
     private static string FormatVector(Vector3 value)
@@ -1065,11 +977,6 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
     private bool IsNonBlockingPlacementLabel(GameObject hitObject)
     {
-        if (hitObject.GetComponentInParent<WallLengthLabelClickHandler>() != null)
-        {
-            return true;
-        }
-
         string objectName = hitObject.name;
         if (objectName.StartsWith("LengthLabel_", StringComparison.Ordinal) ||
             objectName == "RoomTypeLabel" ||

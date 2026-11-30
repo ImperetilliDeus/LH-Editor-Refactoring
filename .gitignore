@@ -16,6 +16,8 @@ tools/FurnitureAuthoringTool/artifacts/
 tools/FurnitureAuthoringTool/*.log
 tools/FurnitureAuthoringTool/**/bin/
 tools/FurnitureAuthoringTool/**/obj/
+core/**/bin/
+core/**/obj/
 
 # Addressables / asset import artifacts
 Assets/AddressableAssetsData/*/*.bin*
@@ -57,6 +59,10 @@ Assets/TutorialInfo.meta
 !tools/FurnitureAuthoringTool/**/*.sln
 !tools/FurnitureAuthoringTool/**/*.csproj
 
+# Allow tracked .NET core build sources under core
+!core/*.sln
+!core/**/*.csproj
+
 # Unity / Mono generated files
 *.pidb.meta
 *.pdb.meta
@@ -73,3 +79,7 @@ sysinfo.txt
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# Python generated files
+__pycache__/
+*.pyc

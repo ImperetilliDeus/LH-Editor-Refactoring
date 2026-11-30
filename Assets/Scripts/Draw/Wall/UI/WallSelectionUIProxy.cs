@@ -15,6 +15,11 @@ public class WallSelectionUIProxy : MonoBehaviour
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+            {
+                return;
+            }
+
             owner?.HandlePointerClick();
         }
     }
@@ -31,12 +36,6 @@ public class WallSelectionUIProxy : MonoBehaviour
     private Image startCapImage;
     private Image endCapImage;
     private bool isSelected;
-    private bool hasTemporaryStyleOverride;
-    private Color temporaryFillColor;
-    private Color temporaryOutlineColor;
-    private Vector2 temporaryOutlineDistance;
-    private float temporaryThicknessMultiplier = 1f;
-    private bool temporaryShowEndCaps;
 
     private void Awake()
     {
@@ -75,32 +74,6 @@ public class WallSelectionUIProxy : MonoBehaviour
         EnsureReferences();
         EnsureUI();
         ApplyInteractionState();
-        ApplyCurrentStyle();
-    }
-
-    public void SetTemporaryVisualOverride(Color fillColor, Color outlineColor, Vector2 outlineDistance, float thicknessMultiplier, bool showEndCaps)
-    {
-        hasTemporaryStyleOverride = true;
-        temporaryFillColor = fillColor;
-        temporaryOutlineColor = outlineColor;
-        temporaryOutlineDistance = outlineDistance;
-        temporaryThicknessMultiplier = Mathf.Max(1f, thicknessMultiplier);
-        temporaryShowEndCaps = showEndCaps;
-        EnsureReferences();
-        EnsureUI();
-        ApplyCurrentStyle();
-    }
-
-    public void ClearTemporaryVisualOverride()
-    {
-        if (!hasTemporaryStyleOverride)
-        {
-            return;
-        }
-
-        hasTemporaryStyleOverride = false;
-        EnsureReferences();
-        EnsureUI();
         ApplyCurrentStyle();
     }
 
@@ -162,8 +135,7 @@ public class WallSelectionUIProxy : MonoBehaviour
         float width = Mathf.Max(1f, delta.magnitude);
         float angle = Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg;
         rootRect.localRotation = Quaternion.Euler(0f, 0f, angle);
-        float thicknessMultiplier = hasTemporaryStyleOverride ? temporaryThicknessMultiplier : 1f;
-        float thickness = Mathf.Max(selectionManager.WallUIThicknessPixels, selectionManager.WallUIThicknessPixels * thicknessMultiplier);
+        float thickness = selectionManager.WallUIThicknessPixels;
         rootRect.sizeDelta = new Vector2(width, thickness);
         rootRect.localScale = Vector3.one;
         WallSelectionCanvasOrderingUtility.PlaceBelowSelectableControls(rootRect, targetCanvas.transform);
@@ -289,13 +261,6 @@ public class WallSelectionUIProxy : MonoBehaviour
 
         if (rootImage == null)
         {
-            return;
-        }
-
-        if (hasTemporaryStyleOverride)
-        {
-            rootImage.color = Color.clear;
-            ApplyEndCapStyle(Color.clear, false);
             return;
         }
 

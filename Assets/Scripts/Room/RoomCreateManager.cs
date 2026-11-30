@@ -21,7 +21,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
     [SerializeField] private RoomHandleManager roomHandleManager;
     [SerializeField] private ModeManager modeManager;
     [SerializeField] private EditorViewModeManager viewModeManager;
-    [SerializeField] private UndoRedoManager undoRedoManager;
 
     [Header("Input")]
     [SerializeField] private RoomCreationShapeMode creationShapeMode = RoomCreationShapeMode.RectangleDrag;
@@ -111,7 +110,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         }
 
         List<Room> createdRooms = new List<Room>();
-        List<Room> deletedRooms = new List<Room>();
         Room createdRoom = roomManager != null
             ? roomManager.CreateRoomFromPolygon(polygonVertices)
             : null;
@@ -119,21 +117,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         if (createdRoom != null)
         {
             createdRooms.Add(createdRoom);
-        }
-
-        if (undoRedoManager != null)
-        {
-            if (deletedRooms.Count > 0)
-            {
-                undoRedoManager.RecordRoomsReplaced(deletedRooms, createdRooms);
-            }
-            else
-            {
-                for (int i = 0; i < createdRooms.Count; i++)
-                {
-                    undoRedoManager.RecordRoomCreated(createdRooms[i]);
-                }
-            }
         }
 
         if (createdRooms.Count > 0)
@@ -172,7 +155,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
 
         if (createdRoom != null)
         {
-            undoRedoManager?.RecordRoomCreated(createdRoom);
             SetSelectedRoom(createdRoom);
             polygonDraftVertices.Clear();
             HidePreviewObjects();
@@ -296,17 +278,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
 
     private void EndSelectedRoomDrag()
     {
-        if (undoRedoManager != null &&
-            selectedRoom != null &&
-            selectedRoom.ManualBoundaryVertices != null &&
-            selectedRoom.ManualBoundaryVertices.Count >= 3)
-        {
-            undoRedoManager.RecordRoomPolygonChanged(
-                selectedRoom,
-                cachedDraggedRoomVertices,
-                selectedRoom.ManualBoundaryVertices);
-        }
-
         isDraggingSelectedRoom = false;
         cachedDraggedRoomVertices.Clear();
         roomHandleManager?.MarkDirty();
@@ -416,15 +387,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
 
             previewBoundaries[i].SetEndpoints(previewSegments[i].start, previewSegments[i].end);
         }
-    }
-
-    private void CancelRectangleDrag()
-    {
-        isDraggingRectangle = false;
-        CancelSelectedRoomDrag();
-        CancelPolygonDraft();
-        ClearPendingRoomSelection();
-        HidePreviewObjects();
     }
 
     private void CancelCurrentInteraction()
@@ -565,7 +527,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         LayerUtility.ResolveObject(ref roomHandleManager);
         LayerUtility.ResolveObject(ref modeManager);
         LayerUtility.ResolveObject(ref viewModeManager);
-        LayerUtility.ResolveObject(ref undoRedoManager);
     }
 
     private void BindModeEvents()
@@ -627,27 +588,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
     {
         CancelCurrentInteraction();
         ClearSelectedRoom();
-    }
-
-    public void SetRectangleCreationMode()
-    {
-        SetCreationShapeMode(RoomCreationShapeMode.RectangleDrag);
-    }
-
-    public void SetPolygonCreationMode()
-    {
-        SetCreationShapeMode(RoomCreationShapeMode.PolygonDraw);
-    }
-
-    private void SetCreationShapeMode(RoomCreationShapeMode mode)
-    {
-        if (creationShapeMode == mode)
-        {
-            return;
-        }
-
-        creationShapeMode = mode;
-        CancelCurrentInteraction();
     }
 
     private bool IsPolygonDrawMode()
@@ -890,7 +830,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
                 continue;
             }
 
-            float area = Mathf.Abs(RoomCreateGeometryService.CalculateSignedAreaXZ(cachedRoomVertices));
+            float area = Mathf.Abs(PolygonXZ.SignedArea(cachedRoomVertices));
             if (area >= bestArea)
             {
                 continue;

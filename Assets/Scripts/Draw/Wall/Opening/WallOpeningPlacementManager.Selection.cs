@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WallOpeningPlacementManager
@@ -23,32 +22,24 @@ public partial class WallOpeningPlacementManager
 
         if (SelectedOpening == opening)
         {
-            SetOpeningDetailMenuVisible(opening != null);
-            RefreshOpeningDetailInputs(true);
-            MarkMarkerVisualsDirty();
+            RefreshOpeningSelectionPresentation(opening != null);
             return;
         }
 
         selectionState.SetSelectedOpening(opening);
-        SetOpeningDetailMenuVisible(opening != null);
-        RefreshOpeningDetailInputs(true);
-        MarkMarkerVisualsDirty();
+        RefreshOpeningSelectionPresentation(opening != null);
     }
 
     public void ClearOpeningSelection()
     {
         if (SelectedOpening == null)
         {
-            SetOpeningDetailMenuVisible(false);
-            RefreshOpeningDetailInputs(true);
-            MarkMarkerVisualsDirty();
+            RefreshOpeningSelectionPresentation(false);
             return;
         }
 
         selectionState.ClearSelectedOpening();
-        SetOpeningDetailMenuVisible(false);
-        RefreshOpeningDetailInputs(true);
-        MarkMarkerVisualsDirty();
+        RefreshOpeningSelectionPresentation(false);
     }
 
     public void DeleteSelectedOpening()
@@ -62,61 +53,48 @@ public partial class WallOpeningPlacementManager
         WallOpeningContainer container = openingToDelete.Container;
         if (container == null)
         {
-            ClearOpeningSelection();
-            Destroy(openingToDelete.gameObject);
+            DeleteOpeningWithoutContainer(openingToDelete);
             return;
         }
 
-        UndoRedoManager.OpeningLayoutSnapshot beforeSnapshot = CaptureLayoutSnapshot(container);
         bool hasRemainingOpenings = HasOtherOpenings(container, openingToDelete);
         ClearOpeningSelection();
-        openingToDelete.transform.SetParent(null, false);
-        openingToDelete.gameObject.SetActive(false);
-        Destroy(openingToDelete.gameObject);
+        DetachAndDestroyOpening(openingToDelete);
         GameObject restoredWall = hasRemainingOpenings ? null : RestoreContainerIfEmpty(container);
-        UndoRedoManager.OpeningLayoutSnapshot afterSnapshot;
+        CompletePostDeleteLayout(container, restoredWall);
+    }
 
+    private void DeleteOpeningWithoutContainer(WallOpening opening)
+    {
+        ClearOpeningSelection();
+        if (opening != null)
+        {
+            DestroyOwnedObject(opening.gameObject);
+        }
+    }
+
+    private void CompletePostDeleteLayout(
+        WallOpeningContainer container,
+        GameObject restoredWall)
+    {
         if (restoredWall != null)
         {
-            afterSnapshot = CaptureLayoutSnapshot(restoredWall.GetComponent<Wall>());
-            if (wallSelectionManager != null)
-            {
-                wallSelectionManager.SetSelectedWallPreservingOpeningSelection(restoredWall);
-            }
+            SelectRestoredWallAfterOpeningDelete(restoredWall);
         }
         else
         {
-            RebuildContainer(container, false);
-            RefreshSelectedWallForContainer(container, container.WallLength * 0.5f);
-            afterSnapshot = CaptureLayoutSnapshot(container);
-        }
-
-        if (undoRedoManager != null)
-        {
-            undoRedoManager.RecordOpeningLayoutChange(beforeSnapshot, afterSnapshot);
+            RebuildContainerAfterOpeningDelete(container);
         }
     }
 
     public void RegisterMarkerUI(WallOpeningMarkerUI markerUI)
     {
-        if (markerUI == null)
-        {
-            return;
-        }
-
-        markerUIs.Add(markerUI);
-        MarkMarkerVisualsDirty();
+        SetMarkerUIRegistered(markerUI, true);
     }
 
     public void UnregisterMarkerUI(WallOpeningMarkerUI markerUI)
     {
-        if (markerUI == null)
-        {
-            return;
-        }
-
-        markerUIs.Remove(markerUI);
-        MarkMarkerVisualsDirty();
+        SetMarkerUIRegistered(markerUI, false);
     }
 
     public void BeginMarkerDrag(WallOpening opening)
@@ -131,8 +109,7 @@ public partial class WallOpeningPlacementManager
             opening,
             markerDragState,
             SetOpeningDetailMenuVisible,
-            RefreshOpeningDetailInputs,
-            CaptureLayoutSnapshot);
+            RefreshOpeningDetailInputs);
     }
 
     public void DragMarker(WallOpening opening, Vector2 screenPosition)
@@ -147,7 +124,7 @@ public partial class WallOpeningPlacementManager
             screenPosition,
             mainCamera,
             (container, targetOpening, projectedDistance) => ClampOpeningCenterDistance(container, targetOpening, projectedDistance),
-            RebuildContainer);
+            UpdateOpeningDragPreview);
     }
 
     public void EndMarkerDrag(WallOpening opening)
@@ -155,9 +132,124 @@ public partial class WallOpeningPlacementManager
         markerDragController.EndDrag(
             opening,
             markerDragState,
-            undoRedoManager,
             RebuildContainer,
-            RefreshSelectedWallForContainer,
-            CaptureLayoutSnapshot);
+            RefreshSelectedWallForContainer);
+    }
+
+    private void RefreshOpeningSelectionPresentation(bool showDetailMenu)
+    {
+        SetOpeningDetailMenuVisible(showDetailMenu);
+        RefreshOpeningDetailInputs(true);
+        MarkMarkerVisualsDirty();
+    }
+
+    private void DetachAndDestroyOpening(WallOpening opening)
+    {
+        if (opening == null)
+        {
+            return;
+        }
+
+        opening.transform.SetParent(null, false);
+        opening.gameObject.SetActive(false);
+        DestroyOwnedObject(opening.gameObject);
+    }
+
+    private void SetMarkerUIRegistered(WallOpeningMarkerUI markerUI, bool registered)
+    {
+        if (markerUI == null)
+        {
+            return;
+        }
+
+        if (registered)
+        {
+            markerViews.Register(markerUI);
+        }
+        else
+        {
+            markerViews.Unregister(markerUI);
+        }
+
+        MarkMarkerVisualsDirty();
+    }
+
+    private void RebuildContainerAfterOpeningDelete(WallOpeningContainer container)
+    {
+        RebuildContainer(container, false);
+        RefreshSelectedWallForContainer(container, container.WallLength * 0.5f);
+    }
+
+    private void SelectRestoredWallAfterOpeningDelete(GameObject restoredWall)
+    {
+        if (wallSelectionManager != null)
+        {
+            wallSelectionManager.SetSelectedWallPreservingOpeningSelection(restoredWall);
+        }
+    }
+
+    private void RefreshSelectedWallForContainer(WallOpeningContainer container, float preferredDistance)
+    {
+        if (container == null || wallSelectionManager == null)
+        {
+            return;
+        }
+
+        GameObject preferredWall = FindClosestSegmentToDistance(container, preferredDistance);
+        if (preferredWall != null)
+        {
+            wallSelectionManager.SetSelectedWallPreservingOpeningSelection(preferredWall);
+        }
+    }
+
+    private GameObject FindClosestSegmentToDistance(WallOpeningContainer container, float preferredDistance)
+    {
+        if (container == null)
+        {
+            return null;
+        }
+
+        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
+        GameObject bestWall = null;
+        float bestDelta = float.MaxValue;
+
+        for (int i = 0; i < walls.Length; i++)
+        {
+            Wall wall = walls[i];
+            if (!CanUseSegmentForSelectionRefresh(wall))
+            {
+                continue;
+            }
+
+            float delta = CalculateSelectionSegmentDistanceDelta(
+                wall,
+                container.WallStart,
+                container.WallDirection,
+                preferredDistance);
+            if (delta >= bestDelta)
+            {
+                continue;
+            }
+
+            bestDelta = delta;
+            bestWall = wall.gameObject;
+        }
+
+        return bestWall;
+    }
+
+    private static float CalculateSelectionSegmentDistanceDelta(
+        Wall wall,
+        Vector3 wallStart,
+        Vector3 wallDirection,
+        float preferredDistance)
+    {
+        float distanceAlongWall = SegmentXZ.MidpointDistanceAlong(wall.Data.startPoint, wall.Data.endPoint, wallStart, wallDirection);
+        return Mathf.Abs(distanceAlongWall - preferredDistance);
+    }
+
+    private static bool CanUseSegmentForSelectionRefresh(Wall wall)
+    {
+        return wall != null && !WallHierarchyUtility.IsHiddenOpeningBaseSegment(wall);
     }
 }

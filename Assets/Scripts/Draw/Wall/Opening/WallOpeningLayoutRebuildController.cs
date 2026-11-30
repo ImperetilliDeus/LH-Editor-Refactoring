@@ -5,6 +5,9 @@ internal sealed class WallOpeningLayoutRebuildController
 {
     private const float EndpointMatchThresholdSqr = 0.0001f;
 
+    private readonly List<OpeningData> openingData = new List<OpeningData>();
+    private readonly List<OpeningWallSegmentPlan> segmentPlans = new List<OpeningWallSegmentPlan>();
+
     public void RebuildContainer(
         WallOpeningContainer container,
         List<Wall> pendingRoomRefreshRemovedWalls,
@@ -58,114 +61,48 @@ internal sealed class WallOpeningLayoutRebuildController
             }
         }
 
+        string textureCode = ResolveTextureCode(container, removedWalls);
         clearGeneratedContainerVisuals?.Invoke(container, cachedWalls, isDragging);
         Transform segmentsRoot = getSegmentsRoot != null ? getSegmentsRoot(container) : container.transform;
 
-        if (cachedOpenings.Count == 0)
-        {
-            createWallSegment?.Invoke(
-                segmentsRoot,
-                "Segment",
-                container.WallStart,
-                container.WallEnd,
-                container.WallThickness,
-                container.WallHeight,
-                container.CenterY,
-                container.OuterStartVertexId,
-                container.OuterEndVertexId,
-                container.SuppressOuterStartHandle,
-                container.SuppressOuterEndHandle,
-                container.VisualState,
-                false,
-                container.OuterStartSplitPoint,
-                container.OuterEndSplitPoint);
-
-            SyncContainerOuterMetadata(container, cachedWalls, collectWalls);
-
-            if (!isDragging && removedWalls.Count > 0)
-            {
-                collectWalls?.Invoke(container.transform, cachedWalls, true);
-                requestRefreshForWallReplacement?.Invoke(removedWalls, cachedWalls);
-            }
-
-            markMarkerVisualsDirty?.Invoke();
-            return;
-        }
-
-        Vector3 startPoint = container.WallStart;
-        Vector3 direction = container.WallDirection;
-        float currentDistance = 0f;
-
+        openingData.Clear();
         for (int i = 0; i < cachedOpenings.Count; i++)
         {
-            WallOpening opening = cachedOpenings[i];
-            if (opening == null)
-            {
-                continue;
-            }
-
-            float halfWidth = opening.Width * 0.5f;
-            float openingStartDistance = opening.CenterDistance - halfWidth;
-            float openingEndDistance = opening.CenterDistance + halfWidth;
-
-            Vector3 segmentStart = startPoint + direction * currentDistance;
-            Vector3 segmentEnd = startPoint + direction * openingStartDistance;
-            createWallSegment?.Invoke(
-                segmentsRoot,
-                "Segment",
-                segmentStart,
-                segmentEnd,
-                container.WallThickness,
-                container.WallHeight,
-                container.CenterY,
-                currentDistance <= 0.001f ? container.OuterStartVertexId : 0,
-                0,
-                currentDistance > 0.001f || container.SuppressOuterStartHandle,
-                true,
-                container.VisualState,
-                false,
-                currentDistance <= 0.001f && container.OuterStartSplitPoint,
-                false);
-
-            Transform openingSegment = createWallSegment?.Invoke(
-                segmentsRoot,
-                "Segment",
-                startPoint + direction * openingStartDistance,
-                startPoint + direction * openingEndDistance,
-                container.WallThickness,
-                container.WallHeight,
-                container.CenterY,
-                0,
-                0,
-                true,
-                true,
-                container.VisualState,
-                true,
-                false,
-                false);
-
-            updateOpeningVisual?.Invoke(container, opening, i, openingSegment);
-            currentDistance = openingEndDistance;
+            openingData.Add(cachedOpenings[i].Data);
         }
 
-        Vector3 lastSegmentStart = startPoint + direction * currentDistance;
-        Vector3 lastSegmentEnd = container.WallEnd;
-        createWallSegment?.Invoke(
-            segmentsRoot,
-            "Segment",
-            lastSegmentStart,
-            lastSegmentEnd,
-            container.WallThickness,
-            container.WallHeight,
-            container.CenterY,
-            0,
-            container.OuterEndVertexId,
-            true,
-            container.SuppressOuterEndHandle,
-            container.VisualState,
-            false,
-            false,
-            container.OuterEndSplitPoint);
+        OpeningSegmentPlanner.PlanRebuild(container.Data, openingData, segmentPlans);
+        for (int i = 0; i < segmentPlans.Count; i++)
+        {
+            OpeningWallSegmentPlan plan = segmentPlans[i];
+            Transform segment = createWallSegment?.Invoke(
+                segmentsRoot,
+                "Segment",
+                plan.start,
+                plan.end,
+                container.WallThickness,
+                container.WallHeight,
+                container.CenterY,
+                plan.startVertexId,
+                plan.endVertexId,
+                plan.suppressStartHandle,
+                plan.suppressEndHandle,
+                container.VisualState,
+                plan.isOpeningSpan,
+                plan.startSplitPoint,
+                plan.endSplitPoint);
+
+            Wall segmentWall = segment != null ? segment.GetComponent<Wall>() : null;
+            if (segmentWall != null)
+            {
+                segmentWall.Data.TextureCode = textureCode;
+            }
+
+            if (plan.isOpeningSpan)
+            {
+                updateOpeningVisual?.Invoke(container, cachedOpenings[plan.openingIndex], plan.openingIndex, segment);
+            }
+        }
 
         SyncContainerOuterMetadata(container, cachedWalls, collectWalls);
 
@@ -176,6 +113,26 @@ internal sealed class WallOpeningLayoutRebuildController
         }
 
         markMarkerVisualsDirty?.Invoke();
+    }
+
+    private static string ResolveTextureCode(WallOpeningContainer container, List<Wall> replacedWalls)
+    {
+        if (!string.IsNullOrWhiteSpace(container.TextureCode))
+        {
+            return container.TextureCode;
+        }
+
+        for (int i = 0; i < replacedWalls.Count; i++)
+        {
+            Wall wall = replacedWalls[i];
+            if (wall != null && wall.Data != null && !string.IsNullOrWhiteSpace(wall.Data.TextureCode))
+            {
+                container.SetTextureCode(wall.Data.TextureCode);
+                return wall.Data.TextureCode;
+            }
+        }
+
+        return string.Empty;
     }
 
     private static void SyncContainerOuterMetadata(

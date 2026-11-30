@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WallOpeningPlacementManager
@@ -15,8 +16,6 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        UndoRedoManager.OpeningLayoutSnapshot beforeSnapshot = CaptureLayoutSnapshot(selectedWall);
-
         Transform containerTransform = GetOrCreateOpeningContainer(selectedWall);
         WallOpeningContainer container = containerTransform != null ? containerTransform.GetComponent<WallOpeningContainer>() : null;
         if (container == null)
@@ -24,38 +23,61 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        float openingWidth = MillimetersToUnits(type == OpeningPlacementType.Door ? defaultDoorWidthMillimeters : defaultWindowWidthMillimeters);
-        float openingHeight = MillimetersToUnits(type == OpeningPlacementType.Door ? defaultDoorHeightMillimeters : defaultWindowHeightMillimeters);
-        float defaultDepthMillimeters = type == OpeningPlacementType.Door
-            ? defaultDoorDepthMillimeters
-            : defaultWindowDepthMillimeters;
-        float defaultBottomOffsetMillimeters = type == OpeningPlacementType.Door
-            ? defaultDoorBottomOffsetMillimeters
-            : defaultWindowBottomOffsetMillimeters;
-
-        float openingDepth = Mathf.Min(MillimetersToUnits(defaultDepthMillimeters), container.WallThickness);
-        float bottomOffset = MillimetersToUnits(defaultBottomOffsetMillimeters);
+        if (!ResolveNewOpeningDimensions(
+                type,
+                container,
+                out float openingWidth,
+                out float openingHeight,
+                out float openingDepth,
+                out float openingBottomY))
+        {
+            return;
+        }
 
         if (!TryResolveNewOpeningSpan(container, openingWidth, out float centerDistance, out openingWidth))
         {
             return;
         }
 
-        float openingBottomY = container.WallBottomY + bottomOffset;
+        WallOpening opening = CreateInitializedOpening(
+            container,
+            type,
+            centerDistance,
+            openingWidth,
+            openingHeight,
+            openingDepth,
+            openingBottomY);
 
-        float maxAllowedHeight = container.WallTopY - openingBottomY;
-        openingHeight = Mathf.Min(openingHeight, maxAllowedHeight);
-        if (openingHeight <= 0.01f)
-        {
-            return;
-        }
+        FinalizeCreatedOpening(container, opening);
+    }
 
+    private void FinalizeCreatedOpening(
+        WallOpeningContainer container,
+        WallOpening opening)
+    {
+        SelectOpening(opening);
+        RebuildContainer(container, false);
+        RefreshSelectedWallForContainer(container, opening.CenterDistance);
+
+        RefreshHandleRegistry();
+    }
+
+    private WallOpening CreateInitializedOpening(
+        WallOpeningContainer container,
+        OpeningPlacementType type,
+        float centerDistance,
+        float openingWidth,
+        float openingHeight,
+        float openingDepth,
+        float openingBottomY)
+    {
         GameObject openingObject = new GameObject(type == OpeningPlacementType.Door ? "Door" : "Window");
         openingObject.transform.SetParent(container.transform, false);
         LayerUtility.ApplyLayer(
             openingObject,
             type == OpeningPlacementType.Door ? LayerUtility.DoorLayerName : LayerUtility.WindowLayerName,
             false);
+
         WallOpening opening = openingObject.AddComponent<WallOpening>();
         opening.Initialize(
             this,
@@ -70,17 +92,48 @@ public partial class WallOpeningPlacementManager
             openingHeight,
             openingDepth,
             openingBottomY);
+        return opening;
+    }
 
-        SelectOpening(opening);
-        RebuildContainer(container, false);
-        RefreshSelectedWallForContainer(container, opening.CenterDistance);
-
-        if (undoRedoManager != null)
+    private bool ResolveNewOpeningDimensions(
+        OpeningPlacementType type,
+        WallOpeningContainer container,
+        out float openingWidth,
+        out float openingHeight,
+        out float openingDepth,
+        out float openingBottomY)
+    {
+        openingWidth = 0f;
+        openingHeight = 0f;
+        openingDepth = 0f;
+        openingBottomY = 0f;
+        if (container == null)
         {
-            undoRedoManager.RecordOpeningLayoutChange(beforeSnapshot, CaptureLayoutSnapshot(container));
+            return false;
         }
 
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
+        bool isDoor = type == OpeningPlacementType.Door;
+        string typeKey = isDoor ? GetCurrentDoorTypeKey() : GetCurrentWindowTypeKey();
+        bool hasDefinition = TryGetOpeningTypeDefinition(type, typeKey, out OpeningTypeCatalogItem definition);
+        return OpeningNewSizeRules.TryResolve(
+            container.Data,
+            MillimetersToUnits(isDoor ? defaultDoorWidthMillimeters : defaultWindowWidthMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorHeightMillimeters : defaultWindowHeightMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorDepthMillimeters : defaultWindowDepthMillimeters),
+            MillimetersToUnits(isDoor ? defaultDoorBottomOffsetMillimeters : defaultWindowBottomOffsetMillimeters),
+            hasDefinition,
+            hasDefinition ? definition.SizeDefinition : default,
+            MinimumWallSegmentLength,
+            out openingWidth,
+            out openingHeight,
+            out openingDepth,
+            out openingBottomY);
+    }
+
+    private static bool ShouldUseReferenceSizeForNewOpening(OpeningTypeCatalogItem definition)
+    {
+        return definition != null &&
+               OpeningNewSizeRules.UsesReferenceSize(definition.SizeDefinition, MinimumWallSegmentLength);
     }
 
     private bool TryResolveNewOpeningSpan(
@@ -97,72 +150,20 @@ public partial class WallOpeningPlacementManager
         }
 
         float minimumSideWall = Mathf.Max(MillimetersToUnits(minimumSideWallMillimeters), MinimumWallSegmentLength);
-        float wallLength = container.WallLength;
-        if (wallLength <= minimumSideWall * 2f + MinimumWallSegmentLength)
-        {
-            return false;
-        }
-
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-
-        float preferredCenter = wallLength * 0.5f;
-        float bestLeftLimit = 0f;
-        float bestRightLimit = 0f;
-        float bestScore = float.MaxValue;
-        bool foundGap = false;
-        float leftLimit = minimumSideWall;
-
-        for (int i = 0; i <= cachedOpenings.Count; i++)
-        {
-            float rightLimit = wallLength - minimumSideWall;
-            if (i < cachedOpenings.Count)
-            {
-                WallOpening nextOpening = cachedOpenings[i];
-                if (nextOpening == null)
-                {
-                    continue;
-                }
-
-                rightLimit = nextOpening.CenterDistance - nextOpening.Width * 0.5f - minimumSideWall;
-            }
-
-            float availableWidth = rightLimit - leftLimit;
-            if (availableWidth >= MinimumWallSegmentLength)
-            {
-                float gapCenter = (leftLimit + rightLimit) * 0.5f;
-                float score = Mathf.Abs(gapCenter - preferredCenter);
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestLeftLimit = leftLimit;
-                    bestRightLimit = rightLimit;
-                    foundGap = true;
-                }
-            }
-
-            if (i < cachedOpenings.Count)
-            {
-                WallOpening previousOpening = cachedOpenings[i];
-                if (previousOpening != null)
-                {
-                    leftLimit = previousOpening.CenterDistance + previousOpening.Width * 0.5f + minimumSideWall;
-                }
-            }
-        }
-
-        if (!foundGap)
-        {
-            return false;
-        }
-
-        float maxWidth = bestRightLimit - bestLeftLimit;
-        resolvedWidth = Mathf.Min(Mathf.Max(desiredWidth, MinimumWallSegmentLength), maxWidth);
-        centerDistance = (bestLeftLimit + bestRightLimit) * 0.5f;
-        return resolvedWidth >= MinimumWallSegmentLength;
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
+        return OpeningLayoutService.TryResolveNewOpeningSpan(
+            container.Data,
+            cachedOpeningData,
+            desiredWidth,
+            minimumSideWall,
+            MinimumWallSegmentLength,
+            out centerDistance,
+            out resolvedWidth);
     }
 
-    public UndoRedoManager.OpeningLayoutSnapshot CaptureLayoutSnapshot(Wall wall)
+    public OpeningLayoutSnapshot CaptureLayoutSnapshot(Wall wall)
     {
         if (wall == null)
         {
@@ -175,15 +176,10 @@ public partial class WallOpeningPlacementManager
             return CaptureLayoutSnapshot(container);
         }
 
-        return new UndoRedoManager.OpeningLayoutSnapshot
-        {
-            hasContainer = false,
-            layoutName = wall.name,
-            wallSnapshot = UndoRedoManager.WallStateSnapshot.Capture(wall.gameObject),
-        };
+        return CreateLayoutSnapshotFromWall(wall);
     }
 
-    public UndoRedoManager.OpeningLayoutSnapshot CaptureLayoutSnapshot(WallOpeningContainer container)
+    public OpeningLayoutSnapshot CaptureLayoutSnapshot(WallOpeningContainer container)
     {
         if (container == null)
         {
@@ -192,26 +188,26 @@ public partial class WallOpeningPlacementManager
 
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-        UndoRedoManager.OpeningStateSnapshot[] openingSnapshots = new UndoRedoManager.OpeningStateSnapshot[cachedOpenings.Count];
-        for (int i = 0; i < cachedOpenings.Count; i++)
-        {
-            WallOpening opening = cachedOpenings[i];
-            openingSnapshots[i] = new UndoRedoManager.OpeningStateSnapshot
-            {
-                type = opening.Type,
-                doorTypeKey = opening.DoorTypeKey,
-                windowTypeKey = opening.WindowTypeKey,
-                doorOpensRight = opening.DoorOpensRight,
-                doorVerticalFlip = opening.DoorVerticalFlip,
-                centerDistance = opening.CenterDistance,
-                width = opening.Width,
-                height = opening.Height,
-                depth = opening.Depth,
-                bottomY = opening.BottomY,
-            };
-        }
+        OpeningData[] openingSnapshots = CaptureOpeningSnapshots(cachedOpenings);
 
-        return new UndoRedoManager.OpeningLayoutSnapshot
+        return CreateLayoutSnapshotFromContainer(container, openingSnapshots);
+    }
+
+    private static OpeningLayoutSnapshot CreateLayoutSnapshotFromWall(Wall wall)
+    {
+        return new OpeningLayoutSnapshot
+        {
+            hasContainer = false,
+            layoutName = wall.name,
+            wallSnapshot = WallStateSnapshot.Capture(wall.gameObject),
+        };
+    }
+
+    private static OpeningLayoutSnapshot CreateLayoutSnapshotFromContainer(
+        WallOpeningContainer container,
+        OpeningData[] openingSnapshots)
+    {
+        return new OpeningLayoutSnapshot
         {
             hasContainer = true,
             layoutName = container.name,
@@ -227,27 +223,36 @@ public partial class WallOpeningPlacementManager
             suppressOuterEndHandle = container.SuppressOuterEndHandle,
             outerStartSplitPoint = container.OuterStartSplitPoint,
             outerEndSplitPoint = container.OuterEndSplitPoint,
+            textureCode = container.TextureCode,
             openings = openingSnapshots,
         };
     }
 
-    public void ApplyLayoutSnapshot(UndoRedoManager.OpeningLayoutSnapshot target, UndoRedoManager.OpeningLayoutSnapshot current)
+    private static OpeningData[] CaptureOpeningSnapshots(List<WallOpening> openings)
+    {
+        OpeningData[] openingSnapshots = new OpeningData[openings.Count];
+        for (int i = 0; i < openings.Count; i++)
+        {
+            WallOpening opening = openings[i];
+            openingSnapshots[i] = opening.Data;
+        }
+
+        return openingSnapshots;
+    }
+
+    public void ApplyLayoutSnapshot(OpeningLayoutSnapshot target, OpeningLayoutSnapshot current)
     {
         RemoveLayout(current);
         RemoveLayout(target);
 
         if (!target.hasContainer)
         {
-            if (target.wallSnapshot.wallObject == null && string.IsNullOrEmpty(target.wallSnapshot.name))
+            if (!CanRestoreWallFromSnapshot(target.wallSnapshot))
             {
                 return;
             }
 
-            GameObject restoredWall = CreateRestoredWall(target.wallSnapshot);
-            if (restoredWall != null && handleManager != null)
-            {
-                handleManager.RegisterWall(restoredWall);
-            }
+            RestoreWallFromSnapshot(target.wallSnapshot);
 
             return;
         }
@@ -255,62 +260,95 @@ public partial class WallOpeningPlacementManager
         int openingCount = target.openings != null ? target.openings.Length : 0;
         if (openingCount == 0)
         {
-            GameObject restoredWall = CreateRestoredWall(BuildWallSnapshotFromContainer(target));
-            if (restoredWall != null && handleManager != null)
-            {
-                handleManager.RegisterWall(restoredWall);
-            }
+            RestoreWallFromEmptyContainerSnapshot(target);
 
             return;
         }
 
-        GameObject containerObject = new GameObject(target.layoutName);
-        containerObject.transform.SetParent(wallRoot, false);
-        containerObject.transform.position = Vector3.zero;
-        containerObject.transform.rotation = Quaternion.identity;
-        containerObject.transform.localScale = Vector3.one;
+        RestoreContainerLayoutFromSnapshot(target, openingCount);
+    }
 
-        WallOpeningContainer container = containerObject.AddComponent<WallOpeningContainer>();
-        container.Initialize(
-            target.wallStart,
-            target.wallEnd,
-            target.wallThickness,
-            target.wallHeight,
-            target.centerY,
-            target.visualState,
-            target.outerStartVertexId,
-            target.outerEndVertexId,
-            target.suppressOuterStartHandle,
-            target.suppressOuterEndHandle,
-            target.outerStartSplitPoint,
-            target.outerEndSplitPoint);
+    private GameObject RestoreWallFromEmptyContainerSnapshot(OpeningLayoutSnapshot layoutSnapshot)
+    {
+        return RestoreWallFromSnapshot(OpeningContainerSnapshotBuilder.BuildWallSnapshot(layoutSnapshot));
+    }
 
-        for (int i = 0; i < openingCount; i++)
-        {
-            UndoRedoManager.OpeningStateSnapshot openingSnapshot = target.openings[i];
-            GameObject openingObject = new GameObject(openingSnapshot.type == OpeningPlacementType.Door ? "Door" : "Window");
-            openingObject.transform.SetParent(container.transform, false);
-            LayerUtility.ApplyLayer(
-                openingObject,
-                openingSnapshot.type == OpeningPlacementType.Door ? LayerUtility.DoorLayerName : LayerUtility.WindowLayerName,
-                false);
-            WallOpening opening = openingObject.AddComponent<WallOpening>();
-            opening.Initialize(
-                this,
-                container,
-                openingSnapshot.type,
-                openingSnapshot.doorTypeKey,
-                openingSnapshot.windowTypeKey,
-                openingSnapshot.doorOpensRight,
-                openingSnapshot.doorVerticalFlip,
-                openingSnapshot.centerDistance,
-                openingSnapshot.width,
-                openingSnapshot.height,
-                openingSnapshot.depth,
-                openingSnapshot.bottomY);
-        }
+    private void RestoreContainerLayoutFromSnapshot(
+        OpeningLayoutSnapshot layoutSnapshot,
+        int openingCount)
+    {
+        WallOpeningContainer container = CreateContainerFromSnapshot(layoutSnapshot);
+        RestoreOpeningsFromSnapshot(container, layoutSnapshot.openings, openingCount);
 
         RebuildContainer(container, false);
+    }
+
+    private static bool CanRestoreWallFromSnapshot(WallStateSnapshot wallSnapshot)
+    {
+        return wallSnapshot.wallObject != null || !string.IsNullOrEmpty(wallSnapshot.name);
+    }
+
+    private GameObject RestoreWallFromSnapshot(WallStateSnapshot wallSnapshot)
+    {
+        GameObject restoredWall = CreateRestoredWall(wallSnapshot);
+        if (restoredWall != null && handleManager != null)
+        {
+            handleManager.RegisterWall(restoredWall);
+        }
+
+        return restoredWall;
+    }
+
+    private WallOpeningContainer CreateContainerFromSnapshot(OpeningLayoutSnapshot layoutSnapshot)
+    {
+        return OpeningContainerFactory.Create(layoutSnapshot, wallRoot, false);
+    }
+
+    private void RestoreOpeningsFromSnapshot(
+        WallOpeningContainer container,
+        OpeningData[] openingSnapshots,
+        int openingCount)
+    {
+        for (int i = 0; i < openingCount; i++)
+        {
+            CreateOpeningFromSnapshot(container, openingSnapshots[i]);
+        }
+    }
+
+    private WallOpening CreateOpeningFromSnapshot(
+        WallOpeningContainer container,
+        OpeningData openingSnapshot)
+    {
+        GameObject openingObject = CreateOpeningObjectFromSnapshot(container, openingSnapshot);
+        WallOpening opening = openingObject.AddComponent<WallOpening>();
+        opening.Initialize(
+            this,
+            container,
+            openingSnapshot.type,
+            openingSnapshot.doorTypeKey,
+            openingSnapshot.windowTypeKey,
+            openingSnapshot.doorOpensRight,
+            openingSnapshot.doorVerticalFlip,
+            openingSnapshot.centerDistance,
+            openingSnapshot.width,
+            openingSnapshot.height,
+            openingSnapshot.depth,
+            openingSnapshot.bottomY);
+        opening.SetFacingMode(openingSnapshot.facingMode);
+        return opening;
+    }
+
+    private static GameObject CreateOpeningObjectFromSnapshot(
+        WallOpeningContainer container,
+        OpeningData openingSnapshot)
+    {
+        GameObject openingObject = new GameObject(openingSnapshot.type == OpeningPlacementType.Door ? "Door" : "Window");
+        openingObject.transform.SetParent(container.transform, false);
+        LayerUtility.ApplyLayer(
+            openingObject,
+            openingSnapshot.type == OpeningPlacementType.Door ? LayerUtility.DoorLayerName : LayerUtility.WindowLayerName,
+            false);
+        return openingObject;
     }
 
     public void RebuildOpeningContainer(WallOpeningContainer container)

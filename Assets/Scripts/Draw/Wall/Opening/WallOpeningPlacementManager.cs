@@ -1,29 +1,18 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInputHandler
 {
-    public enum OpeningPlacementType
-    {
-        Door,
-        Window,
-    }
-
     private struct WallGeometryData
     {
         public Vector3 wallStart;
         public Vector3 wallEnd;
-        public Vector3 wallDirection;
-        public float wallLength;
         public float wallHeight;
         public float wallThickness;
         public float centerY;
         public int outerStartVertexId;
         public int outerEndVertexId;
-        public bool outerStartSplitPoint;
-        public bool outerEndSplitPoint;
         public WallVisualState visualState;
     }
 
@@ -32,7 +21,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     [SerializeField] private Transform wallRoot;
     [SerializeField] private HandleManager handleManager;
     [SerializeField] private WallLengthDisplay wallLengthDisplay;
-    [SerializeField] private UndoRedoManager undoRedoManager;
     [SerializeField] private ModeManager modeManager;
     [SerializeField] private WallSelectionManager wallSelectionManager;
     [SerializeField] private RoomManager roomManager;
@@ -62,34 +50,27 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     [Header("Shared Constraints")]
     [SerializeField] private float minimumSideWallMillimeters = 100f;
 
-    private const float MinimumWallSegmentLength = 0.01f;
+    private const float MinimumWallSegmentLength = GeometryTolerance.MinimumWallLength;
 
     private readonly List<WallOpening> cachedOpenings = new List<WallOpening>();
+    private readonly List<WallOpening> spanChangeOpenings = new List<WallOpening>();
+    private readonly List<OpeningData> cachedOpeningData = new List<OpeningData>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
+    private readonly List<OpeningWallSegmentPlan> cachedPreviewSegments = new List<OpeningWallSegmentPlan>();
     private readonly List<Wall> pendingRoomRefreshRemovedWalls = new List<Wall>();
     private readonly List<OpeningTypeOption> doorTypeOptions = new List<OpeningTypeOption>();
     private readonly List<OpeningTypeOption> windowTypeOptions = new List<OpeningTypeOption>();
-    private readonly HashSet<WallOpeningMarkerUI> markerUIs = new HashSet<WallOpeningMarkerUI>();
-    private readonly List<WallOpeningMarkerUI> removedMarkerUIs = new List<WallOpeningMarkerUI>();
+    private readonly OpeningMarkerViews markerViews = new OpeningMarkerViews();
     private readonly WallOpeningPresentationController presentationController = new WallOpeningPresentationController();
     private readonly WallOpeningMarkerDragState markerDragState = new WallOpeningMarkerDragState();
     private readonly WallOpeningMarkerDragController markerDragController = new WallOpeningMarkerDragController();
     private readonly WallOpeningLayoutRebuildController layoutRebuildController = new WallOpeningLayoutRebuildController();
     private readonly WallOpeningGeometryFactory geometryFactory = new WallOpeningGeometryFactory();
-    private Mesh cachedCubeMesh;
-    private Material cachedDoorMaterial;
-    private Material cachedWindowMaterial;
+    private readonly OpeningVisualResources visualResources = new OpeningVisualResources();
     private readonly WallOpeningSelectionState selectionState = new WallOpeningSelectionState();
     private Transform deactivatedWallsHolder;
     private bool markerVisualsDirty = true;
-    private Vector3 lastCameraPosition;
-    private Quaternion lastCameraRotation;
-    private float lastCameraOrthoSize;
-    private int lastScreenWidth;
-    private int lastScreenHeight;
-    private float lastCanvasScaleFactor;
-    private Camera lastPreviewCanvasWorldCamera;
-    private int lastMarkerGeometryHash;
+    private bool markerGeometryCheckPending = true;
 
     public float MinimumSideWallUnits => MillimetersToUnits(minimumSideWallMillimeters);
     public WallOpening SelectedOpening => selectionState.SelectedOpening;
@@ -117,6 +98,27 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
 
         ResolveReferences();
 
+        ResolveOpeningUIControllers();
+
+        LayerUtility.ResolveCanvasByNameOrFirst(ref previewCanvas, LayerUtility.DefaultCanvasName);
+
+        CreateDeactivatedWallsHolder();
+        EnsureWallRoot();
+        EnsureCachedResources();
+        BindButtons();
+        BindVisualEvents();
+        BindFacingEvents();
+        InitializeOpeningTypeOptions();
+        doorUIController?.Initialize(this);
+        windowUIController?.Initialize(this);
+        SetOpeningDetailMenuVisible(false);
+        RefreshOpeningDetailInputs(true);
+        markerViews.CacheViewState(mainCamera, previewCanvas);
+        EditorInputManager.Instance.RegisterHandler(EditorMode.DetailEdit, this);
+    }
+
+    private void ResolveOpeningUIControllers()
+    {
         if (doorUIController == null)
         {
             doorUIController = GetComponentInChildren<DoorOpeningUIController>(true);
@@ -126,27 +128,15 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
         {
             windowUIController = GetComponentInChildren<WindowOpeningUIController>(true);
         }
+    }
 
-        LayerUtility.ResolveCanvasByNameOrFirst(ref previewCanvas, LayerUtility.DefaultCanvasName);
-
-        // Create a holder for objects that are deactivated during a drag.
-        // This prevents them from being found by GetComponentsInChildren while keeping them
-        // alive for the HandleManager's drag operation.
+    private void CreateDeactivatedWallsHolder()
+    {
+        // This holder keeps drag-deactivated walls alive for HandleManager while hiding them from child scans.
         GameObject tempHolder = new GameObject("DeactivatedWallHolder");
         tempHolder.transform.SetParent(transform, false);
         tempHolder.SetActive(false);
         deactivatedWallsHolder = tempHolder.transform;
-        EnsureWallRoot();
-        EnsureCachedResources();
-        BindButtons();
-        BindVisualEvents();
-        InitializeOpeningTypeOptions();
-        doorUIController?.Initialize(this);
-        windowUIController?.Initialize(this);
-        SetOpeningDetailMenuVisible(false);
-        RefreshOpeningDetailInputs(true);
-        CacheCameraState();
-        EditorInputManager.Instance.RegisterHandler(EditorMode.DetailEdit, this);
     }
 
     private void OnValidate()
@@ -161,37 +151,60 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     {
         UnbindButtons();
         UnbindVisualEvents();
+        UnbindFacingEvents();
         if (EditorInputManager.HasInstance)
         {
             EditorInputManager.Instance.UnregisterHandler(EditorMode.DetailEdit, this);
         }
 
-        if (cachedDoorMaterial != null)
-        {
-            Destroy(cachedDoorMaterial);
-        }
+        visualResources.DestroyCachedMaterials(DestroyOwnedObject);
 
         if (deactivatedWallsHolder != null)
         {
-            Destroy(deactivatedWallsHolder.gameObject);
+            DestroyOwnedObject(deactivatedWallsHolder.gameObject);
         }
+    }
 
-        if (cachedWindowMaterial != null)
+    // EditMode tests drive this manager outside Play mode, where Destroy is not allowed.
+    private static void DestroyOwnedObject(Object target)
+    {
+        if (Application.isPlaying)
         {
-            Destroy(cachedWindowMaterial);
+            Destroy(target);
+        }
+        else
+        {
+            DestroyImmediate(target);
         }
     }
 
     private void Update()
     {
-        if (markerVisualsDirty || HasCameraStateChanged() || HasMarkerGeometryChanged())
+        RefreshFacingIfDirty();
+        bool isDraggingMarker = markerDragState.IsDraggingMarker;
+        bool shouldRefreshMarkerVisuals = markerVisualsDirty || markerViews.HasViewStateChanged(mainCamera, previewCanvas);
+        if (!isDraggingMarker && markerGeometryCheckPending)
         {
-            RefreshOpeningMarkerVisuals();
-            markerVisualsDirty = false;
-            lastMarkerGeometryHash = CalculateMarkerGeometryHash();
+            // The hash scan walks every opening, so it only runs after a signal that geometry may have changed.
+            if (markerViews.HasGeometryChanged(wallRoot))
+            {
+                shouldRefreshMarkerVisuals = true;
+            }
+
+            markerGeometryCheckPending = false;
         }
 
-        CacheCameraState();
+        if (shouldRefreshMarkerVisuals)
+        {
+            markerViews.RefreshAll();
+            markerVisualsDirty = false;
+            if (!isDraggingMarker)
+            {
+                markerViews.CaptureGeometry(wallRoot);
+            }
+        }
+
+        markerViews.CacheViewState(mainCamera, previewCanvas);
 
         if (modeManager != null && !modeManager.IsMode(EditorMode.DetailEdit))
         {
@@ -210,6 +223,13 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     {
         if (modeManager != null && !modeManager.IsMode(EditorMode.DetailEdit))
         {
+            CancelSplitPointPlacementMode();
+            return;
+        }
+
+        if (splitPointPlacementMode)
+        {
+            HandleSplitPointPlacementInput(inputFrame);
             return;
         }
 
@@ -217,410 +237,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
         {
             ClearOpeningSelection();
         }
-    }
-
-    public void SplitSelectedWall()
-    {
-        if (!CanEditOpenings())
-        {
-            return;
-        }
-
-        Wall selectedWallComponent = GetSelectedWallComponent();
-        if (selectedWallComponent == null || wallRoot == null)
-        {
-            return;
-        }
-
-        WallOpeningContainer selectedContainer = selectedWallComponent.GetComponentInParent<WallOpeningContainer>();
-        if (selectedContainer != null)
-        {
-            SplitContainerWallSegment(selectedContainer, selectedWallComponent);
-            return;
-        }
-
-        Vector3 startPoint = selectedWallComponent.Data.startPoint;
-        Vector3 endPoint = selectedWallComponent.Data.endPoint;
-        Vector3 midpoint = (startPoint + endPoint) * 0.5f;
-        midpoint.y = startPoint.y;
-
-        if ((midpoint - startPoint).sqrMagnitude <= MinimumWallSegmentLength * MinimumWallSegmentLength ||
-            (endPoint - midpoint).sqrMagnitude <= MinimumWallSegmentLength * MinimumWallSegmentLength)
-        {
-            return;
-        }
-
-        EnsureWallRoot();
-
-        WallVisualState visualState = WallVisualState.Capture(selectedWallComponent.gameObject);
-        float thickness = selectedWallComponent.transform.localScale.x;
-        float height = selectedWallComponent.transform.localScale.y;
-        float centerY = selectedWallComponent.transform.position.y;
-
-        GameObject firstWall = CreateStandaloneWallSegment(
-            $"{selectedWallComponent.name}_A",
-            startPoint,
-            midpoint,
-            thickness,
-            height,
-            centerY,
-            selectedWallComponent.StartVertexId,
-            0,
-            selectedWallComponent.SuppressStartHandle,
-            false,
-            selectedWallComponent.IsStartSplitPoint,
-            true,
-            visualState);
-
-        if (firstWall == null)
-        {
-            return;
-        }
-
-        GameObject secondWall = CreateStandaloneWallSegment(
-            $"{selectedWallComponent.name}_B",
-            midpoint,
-            endPoint,
-            thickness,
-            height,
-            centerY,
-            0,
-            selectedWallComponent.EndVertexId,
-            false,
-            selectedWallComponent.SuppressEndHandle,
-            true,
-            selectedWallComponent.IsEndSplitPoint,
-            visualState);
-
-        if (secondWall == null)
-        {
-            if (handleManager != null)
-            {
-                handleManager.UnregisterWall(firstWall);
-            }
-
-            Destroy(firstWall);
-            return;
-        }
-
-        Wall firstWallComponent = firstWall.GetComponent<Wall>();
-        Wall secondWallComponent = secondWall.GetComponent<Wall>();
-        List<Wall> createdWalls = new List<Wall>();
-        if (firstWallComponent != null)
-        {
-            createdWalls.Add(firstWallComponent);
-        }
-
-        if (secondWallComponent != null)
-        {
-            createdWalls.Add(secondWallComponent);
-        }
-
-        if (handleManager != null)
-        {
-            handleManager.UnregisterWall(selectedWallComponent.gameObject);
-        }
-
-        if (undoRedoManager != null)
-        {
-            undoRedoManager.RecordWallSplit(selectedWallComponent.gameObject, firstWall, secondWall);
-        }
-
-        selectedWallComponent.ClearLengthDisplay(wallLengthDisplay);
-        Wall removedWall = selectedWallComponent;
-        Destroy(selectedWallComponent.gameObject);
-
-        if (createdWalls.Count > 0)
-        {
-            RoomTopologyEvents.RequestRefreshForWallReplacement(new[] { removedWall }, createdWalls);
-        }
-
-        StartCoroutine(RefreshWallRegistryAfterSplit(false));
-
-        if (wallSelectionManager != null)
-        {
-            wallSelectionManager.SetSelectedWall(firstWall);
-        }
-    }
-
-    private IEnumerator RefreshWallRegistryAfterSplit(bool isDragging)
-    {
-        if (isDragging) yield return null; // Only defer if dragging, otherwise refresh immediately
-        handleManager?.RefreshRegisteredWalls();
-    }
-
-    public void ApplyContainerSpanFromExternalDrag(
-        WallOpeningContainer container,
-        Vector3 newStart,
-        Vector3 newEnd,
-        UndoRedoManager.OpeningLayoutSnapshot baselineSnapshot)
-    {
-        if (container == null || !baselineSnapshot.hasContainer)
-        {
-            return;
-        }
-
-        container.SetOuterSplitPointFlags(baselineSnapshot.outerStartSplitPoint, baselineSnapshot.outerEndSplitPoint);
-        container.SetHandleSuppression(baselineSnapshot.suppressOuterStartHandle, baselineSnapshot.suppressOuterEndHandle);
-
-        float oldLength = Vector3.Distance(baselineSnapshot.wallStart, baselineSnapshot.wallEnd);
-        float newLength = Vector3.Distance(newStart, newEnd);
-        if (oldLength <= MinimumWallSegmentLength || newLength <= MinimumWallSegmentLength)
-        {
-            return;
-        }
-
-        bool movedStart = (newStart - baselineSnapshot.wallStart).sqrMagnitude > 0.000001f;
-        bool movedEnd = (newEnd - baselineSnapshot.wallEnd).sqrMagnitude > 0.000001f;
-        Vector3 startDelta = newStart - baselineSnapshot.wallStart;
-        Vector3 endDelta = newEnd - baselineSnapshot.wallEnd;
-        bool translated = movedStart && movedEnd && (startDelta - endDelta).sqrMagnitude <= 0.000001f;
-
-        if (movedStart && !movedEnd &&
-            TryConstrainContainerOuterSplitPointDrag(container, container.OuterStartVertexId, newStart, out Vector3 constrainedStart))
-        {
-            newStart = constrainedStart;
-        }
-
-        if (!movedStart && movedEnd &&
-            TryConstrainContainerOuterSplitPointDrag(container, container.OuterEndVertexId, newEnd, out Vector3 constrainedEnd))
-        {
-            newEnd = constrainedEnd;
-        }
-
-        newLength = Vector3.Distance(newStart, newEnd);
-        if (newLength <= MinimumWallSegmentLength)
-        {
-            return;
-        }
-
-        container.SetWallSpan(newStart, newEnd);
-
-        CollectOpenings(container, cachedOpenings);
-        cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-
-        int openingCount = Mathf.Min(
-            baselineSnapshot.openings != null ? baselineSnapshot.openings.Length : 0,
-            cachedOpenings.Count);
-        for (int i = 0; i < openingCount; i++)
-        {
-            WallOpening opening = cachedOpenings[i];
-            UndoRedoManager.OpeningStateSnapshot openingSnapshot = baselineSnapshot.openings[i];
-            float nextCenterDistance;
-
-            if (translated || (!movedStart && !movedEnd))
-            {
-                nextCenterDistance = openingSnapshot.centerDistance;
-            }
-            else if (movedStart && !movedEnd)
-            {
-                float distanceFromEnd = oldLength - openingSnapshot.centerDistance;
-                nextCenterDistance = newLength - distanceFromEnd;
-            }
-            else if (!movedStart && movedEnd)
-            {
-                nextCenterDistance = openingSnapshot.centerDistance;
-            }
-            else // Both moved (stretch)
-            {
-                nextCenterDistance = oldLength > 0.001f ? (openingSnapshot.centerDistance / oldLength) * newLength : newLength * 0.5f;
-            }
-
-            opening.SetCenterDistance(ClampOpeningCenterDistance(container, opening, nextCenterDistance, opening.Width));
-        }
-
-        RebuildContainer(container, true);
-
-        if (wallSelectionManager != null && wallSelectionManager.SelectedWall == null)
-        {
-            // After clearing selection during drag, re-select the appropriate segment
-            bool startDragged = (newStart - baselineSnapshot.wallStart).sqrMagnitude > 0.001f;
-            float preferredDistance = startDragged ? 0f : newLength;
-            RefreshSelectedWallForContainer(container, preferredDistance);
-        }
-    }
-
-    internal bool TryConstrainContainerOuterSplitPointDrag(
-        WallOpeningContainer container,
-        int draggedVertexId,
-        Vector3 desiredPoint,
-        out Vector3 constrainedPoint)
-    {
-        constrainedPoint = desiredPoint;
-        if (container == null)
-        {
-            return false;
-        }
-
-        bool draggingStart = draggedVertexId == container.OuterStartVertexId;
-        bool draggingEnd = draggedVertexId == container.OuterEndVertexId;
-        if (!draggingStart && !draggingEnd)
-        {
-            return false;
-        }
-
-        CollectOpenings(container, cachedOpenings);
-        if (cachedOpenings.Count == 0)
-        {
-            return true;
-        }
-
-        float effectiveSideWall = Mathf.Max(MillimetersToUnits(minimumSideWallMillimeters), MinimumWallSegmentLength);
-        float minimumRequiredLength = MinimumWallSegmentLength;
-        float maxStartDistance = float.PositiveInfinity;
-        float minEndDistance = float.NegativeInfinity;
-
-        for (int i = 0; i < cachedOpenings.Count; i++)
-        {
-            WallOpening opening = cachedOpenings[i];
-            if (opening == null)
-            {
-                continue;
-            }
-
-            float halfWidth = opening.Width * 0.5f;
-            if (draggingStart)
-            {
-                float distanceFromEnd = container.WallLength - opening.CenterDistance;
-                minimumRequiredLength = Mathf.Max(minimumRequiredLength, distanceFromEnd + halfWidth + effectiveSideWall);
-                maxStartDistance = Mathf.Min(maxStartDistance, opening.CenterDistance - halfWidth - effectiveSideWall);
-            }
-            else
-            {
-                minimumRequiredLength = Mathf.Max(minimumRequiredLength, opening.CenterDistance + halfWidth + effectiveSideWall);
-                minEndDistance = Mathf.Max(minEndDistance, opening.CenterDistance + halfWidth + effectiveSideWall);
-            }
-        }
-
-        Vector3 anchorPoint = draggingStart ? container.WallEnd : container.WallStart;
-        Vector3 desiredOffset = desiredPoint - anchorPoint;
-        desiredOffset.y = 0f;
-        float desiredLength = desiredOffset.magnitude;
-        if (desiredLength >= minimumRequiredLength - 0.0001f)
-        {
-            return true;
-        }
-
-        Vector3 fallbackDirection = draggingStart
-            ? container.WallStart - container.WallEnd
-            : container.WallEnd - container.WallStart;
-        fallbackDirection.y = 0f;
-
-        Vector3 direction = desiredLength > 0.0001f
-            ? desiredOffset / desiredLength
-            : (fallbackDirection.sqrMagnitude > 0.0001f ? fallbackDirection.normalized : Vector3.right);
-
-        constrainedPoint = anchorPoint + direction * minimumRequiredLength;
-        constrainedPoint.y = desiredPoint.y;
-
-        Vector3 wallDirection = container.WallDirection;
-        float desiredDistance = Vector3.Dot(constrainedPoint - container.WallStart, wallDirection);
-        if (draggingStart && maxStartDistance != float.PositiveInfinity)
-        {
-            desiredDistance = Mathf.Min(desiredDistance, maxStartDistance);
-        }
-        else if (draggingEnd && minEndDistance != float.NegativeInfinity)
-        {
-            desiredDistance = Mathf.Max(desiredDistance, minEndDistance);
-        }
-
-        constrainedPoint = container.WallStart + wallDirection * desiredDistance;
-        constrainedPoint.y = desiredPoint.y;
-        return true;
-    }
-    private void RebuildContainer(WallOpeningContainer container, bool isDragging = false)
-    {
-        if (isDragging)
-        {
-            handleManager?.BeginTransientDragRebuild();
-        }
-
-        try
-        {
-        if (!isDragging && deactivatedWallsHolder != null)
-        {
-            for (int i = deactivatedWallsHolder.childCount - 1; i >= 0; i--)
-            {
-                Transform child = deactivatedWallsHolder.GetChild(i);
-                if (child == null)
-                {
-                    continue;
-                }
-
-                Destroy(child.gameObject);
-            }
-        }
-
-        layoutRebuildController.RebuildContainer(
-            container: container,
-            pendingRoomRefreshRemovedWalls: pendingRoomRefreshRemovedWalls,
-            cachedWalls: cachedWalls,
-            cachedOpenings: cachedOpenings,
-            collectOpenings: CollectOpenings,
-            clearGeneratedContainerVisuals: ClearGeneratedContainerVisuals,
-            getSegmentsRoot: GetOrCreateSegmentsRoot,
-            createWallSegment: CreateWallSegment,
-            updateOpeningVisual: UpdateOpeningVisual,
-            collectWalls: (targetTransform, result, includeInactive) => WallHierarchyUtility.CollectWalls(targetTransform, result, includeInactive),
-            requestRefreshForWallReplacement: RoomTopologyEvents.RequestRefreshForWallReplacement,
-            markMarkerVisualsDirty: MarkMarkerVisualsDirty,
-            isDragging: isDragging);
-        }
-        finally
-        {
-            if (isDragging)
-            {
-                handleManager?.EndTransientDragRebuild();
-            }
-        }
-    }
-
-    private void RefreshSelectedWallForContainer(WallOpeningContainer container, float preferredDistance)
-    {
-        if (container == null || wallSelectionManager == null)
-        {
-            return;
-        }
-
-        GameObject preferredWall = FindClosestSegmentToDistance(container, preferredDistance);
-        if (preferredWall != null)
-        {
-            wallSelectionManager.SetSelectedWallPreservingOpeningSelection(preferredWall);
-        }
-    }
-
-    private GameObject FindClosestSegmentToDistance(WallOpeningContainer container, float preferredDistance)
-    {
-        if (container == null)
-        {
-            return null;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>(true);
-        GameObject bestWall = null;
-        float bestDelta = float.MaxValue;
-
-        for (int i = 0; i < walls.Length; i++)
-        {
-            Wall wall = walls[i];
-            if (wall == null || WallHierarchyUtility.IsHiddenOpeningBaseSegment(wall))
-            {
-                continue;
-            }
-
-            Vector3 midpoint = (wall.Data.startPoint + wall.Data.endPoint) * 0.5f;
-            float distanceAlongWall = Vector3.Dot(midpoint - container.WallStart, container.WallDirection);
-            float delta = Mathf.Abs(distanceAlongWall - preferredDistance);
-            if (delta >= bestDelta)
-            {
-                continue;
-            }
-
-            bestDelta = delta;
-            bestWall = wall.gameObject;
-        }
-
-        return bestWall;
     }
 
     private void CollectOpenings(WallOpeningContainer container, List<WallOpening> results)
@@ -641,149 +257,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
         }
     }
 
-    private void ClearGeneratedContainerVisuals(WallOpeningContainer container, List<Wall> wallsInContainer = null, bool isDragging = false)
-    {
-        if (container == null)
-        {
-            return;
-        }
-
-        List<Wall> walls = wallsInContainer;
-        if (walls == null)
-        {
-            WallHierarchyUtility.CollectWalls(container.transform, cachedWalls);
-            walls = cachedWalls;
-        }
-
-        for (int i = 0; i < walls.Count; i++)
-        {
-            if (walls[i] == null)
-            {
-                continue;
-            }
-
-            if (isDragging && wallSelectionManager != null && wallSelectionManager.SelectedWall == walls[i].gameObject)
-            {
-                wallSelectionManager.SetSelectedWallPreservingOpeningSelection(null);
-            }
-
-            walls[i].ClearLengthDisplay(wallLengthDisplay);
-
-            if (isDragging)
-            {
-                if (handleManager != null)
-                {
-                    handleManager.UnregisterWall(walls[i].gameObject);
-                }
-
-                WallSelectionUIProxy selectionProxy = walls[i].GetComponent<WallSelectionUIProxy>();
-                if (selectionProxy != null)
-                {
-                    selectionProxy.DestroyUI();
-                    Destroy(selectionProxy);
-                }
-
-                walls[i].transform.SetParent(deactivatedWallsHolder, false);
-            }
-            else
-            {
-                if (handleManager != null)
-                {
-                    handleManager.UnregisterWall(walls[i].gameObject);
-                }
-                Destroy(walls[i].gameObject);
-            }
-        }
-
-        for (int i = container.transform.childCount - 1; i >= 0; i--)
-        {
-            Transform child = container.transform.GetChild(i);
-            if (child == null)
-            {
-                continue;
-            }
-
-            if (child.GetComponent<WallOpening>() != null)
-            {
-                continue;
-            }
-
-            if (child.GetComponentInChildren<WallOpening>(true) != null)
-            {
-                continue;
-            }
-
-            if (child.name == SegmentGroupName)
-            {
-                continue;
-            }
-
-            Destroy(child.gameObject);
-        }
-    }
-
-    private GameObject CreateStandaloneWallSegment(
-        string segmentName,
-        Vector3 startPoint,
-        Vector3 endPoint,
-        float thickness,
-        float height,
-        float centerY,
-        int startVertexId,
-        int endVertexId,
-        bool suppressStartHandle,
-        bool suppressEndHandle,
-        bool startSplitPoint,
-        bool endSplitPoint,
-        WallVisualState visualState,
-        bool isDragging = false)
-    {
-        return geometryFactory.CreateStandaloneWallSegment(
-            wallRoot,
-            cachedCubeMesh,
-            wallLengthDisplay,
-            handleManager,
-            Destroy,
-            segmentName,
-            startPoint,
-            endPoint,
-            thickness,
-            height,
-            centerY,
-            startVertexId,
-            endVertexId,
-            suppressStartHandle,
-            suppressEndHandle,
-            startSplitPoint,
-            endSplitPoint,
-            visualState, // No change here
-            MinimumWallSegmentLength,
-            isDragging); // Pass isDragging
-    }
-
-    private void CreateFillerSegment(
-        Transform parent,
-        string fillerName,
-        WallOpeningContainer container,
-        WallOpening opening,
-        float segmentHeight,
-        float segmentBottomY)
-    {
-        geometryFactory.CreateFillerSegment(
-            parent,
-            GetCubeMesh(),
-            fillerName,
-            container,
-            opening,
-            segmentHeight,
-            segmentBottomY);
-    }
-
-    private GameObject CreateCubeObject(string objectName, Transform parent, bool withCollider)
-    {
-        return geometryFactory.CreateCubeObject(GetCubeMesh(), objectName, parent, withCollider);
-    }
-
     private void EnsureWallRoot()
     {
         LayerUtility.ResolveWallRoot(ref wallRoot, true);
@@ -793,7 +266,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     {
         LayerUtility.ResolveObject(ref handleManager);
         LayerUtility.ResolveObject(ref wallLengthDisplay);
-        LayerUtility.ResolveObject(ref undoRedoManager);
         LayerUtility.ResolveObject(ref modeManager);
         LayerUtility.ResolveObject(ref wallSelectionManager);
         LayerUtility.ResolveObject(ref roomManager);
@@ -802,21 +274,6 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     private float MillimetersToUnits(float millimeters)
     {
         return MeasurementUnits.MillimetersToUnits(millimeters);
-    }
-
-    public float UnitsToMillimeters(float units)
-    {
-        return MeasurementUnits.UnitsToMillimeters(units);
-    }
-
-    public float GetSelectedOpeningBottomOffsetMillimeters(float fallbackValue, OpeningPlacementType requiredType)
-    {
-        if (SelectedOpening == null || SelectedOpening.Type != requiredType || SelectedOpening.Container == null)
-        {
-            return fallbackValue;
-        }
-
-        return UnitsToMillimeters(SelectedOpening.BottomY - SelectedOpening.Container.WallBottomY);
     }
 
 }

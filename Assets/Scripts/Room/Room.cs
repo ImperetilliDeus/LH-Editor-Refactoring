@@ -19,6 +19,8 @@ public class Room : MonoBehaviour
     public string RoomNativeCode => Data.RoomNativeCode;
     public string FloorTextureCode => Data.FloorTextureCode;
     public string CeilingTextureCode => Data.CeilingTextureCode;
+    public BaseboardMode BaseboardMode => Data.BaseboardMode;
+    public IReadOnlyList<string> BaseboardExcludedWallIds => Data.BaseboardExcludedWallIds;
     public IReadOnlyList<string> AutomaticWallIds => Data.WallIds;
     public IReadOnlyList<string> ManualWallIds => Data.ManualWallIds;
     public IReadOnlyList<string> EffectiveWallIds => Data.EffectiveWallIds;
@@ -137,6 +139,16 @@ public class Room : MonoBehaviour
         EnsureData().ClearManualWallSelection();
     }
 
+    public void SetBaseboardMode(BaseboardMode mode)
+    {
+        EnsureData().BaseboardMode = mode;
+    }
+
+    public void SetBaseboardExcludedWallIds(IEnumerable<string> ids)
+    {
+        EnsureData().SetBaseboardExcludedWallIds(ids);
+    }
+
     public bool ReplaceWallReferences(ICollection<Wall> removedWalls, IEnumerable<Wall> addedWalls)
     {
         if (WallSet == null)
@@ -144,50 +156,96 @@ public class Room : MonoBehaviour
             return false;
         }
 
-        List<string> removedWallIds = new List<string>();
+        // Room walls (the wall set and the manual selection) and baseboard exclusions are followed separately:
+        // the room's walls are exported, so splitting a wall that is only excluded from baseboards must not add
+        // its pieces to them, and splitting a plain room wall must not exclude its pieces from baseboards.
+        RoomData roomData = EnsureData();
+        List<Wall> removedRoomWalls = new List<Wall>();
+        List<string> removedRoomWallIds = new List<string>();
+        List<Wall> removedExcludedWalls = new List<Wall>();
+        List<string> removedExcludedWallIds = new List<string>();
+        bool updateWallSet = false;
         bool changed = false;
         if (removedWalls != null)
         {
             foreach (Wall wall in removedWalls)
             {
-                if (wall != null && WallSet.Remove(wall))
+                if (wall == null)
                 {
-                    if (wall.Data != null && !string.IsNullOrWhiteSpace(wall.Data.id))
-                    {
-                        removedWallIds.Add(wall.Data.id);
-                    }
+                    continue;
+                }
 
+                bool removedFromWallSet = WallSet.Remove(wall);
+                bool trackedByManualSelection = ContainsAnyWallId(roomData.EffectiveWallIds, wall);
+                if (removedFromWallSet || trackedByManualSelection)
+                {
+                    removedRoomWalls.Add(wall);
+                    AddWallId(wall, removedRoomWallIds);
+                    updateWallSet |= removedFromWallSet;
+                    changed = true;
+                }
+
+                if (ContainsAnyWallId(roomData.BaseboardExcludedWallIds, wall))
+                {
+                    removedExcludedWalls.Add(wall);
+                    AddWallId(wall, removedExcludedWallIds);
                     changed = true;
                 }
             }
         }
 
-        List<string> addedWallIds = new List<string>();
+        if (removedRoomWalls.Count == 0 && removedExcludedWalls.Count == 0)
+        {
+            return changed;
+        }
+
+        List<string> addedRoomWallIds = new List<string>();
+        List<string> addedExcludedWallIds = new List<string>();
         if (addedWalls != null)
         {
             foreach (Wall wall in addedWalls)
             {
-                if (wall != null && WallSet.Add(wall))
+                if (wall == null)
                 {
-                    if (wall.Data != null && !string.IsNullOrWhiteSpace(wall.Data.id))
-                    {
-                        addedWallIds.Add(wall.Data.id);
-                    }
+                    continue;
+                }
 
-                    changed = true;
+                if (MatchesAnyReplacedWall(wall, removedRoomWalls))
+                {
+                    AddWallId(wall, addedRoomWallIds);
+                    if (updateWallSet && WallSet.Add(wall))
+                    {
+                        changed = true;
+                    }
+                }
+
+                if (MatchesAnyReplacedWall(wall, removedExcludedWalls))
+                {
+                    AddWallId(wall, addedExcludedWallIds);
                 }
             }
         }
 
         if (changed)
         {
-            EnsureData().SetWallIds(EnumerateWallIds(WallSet));
-            EnsureData().ReplaceManualWallIds(removedWallIds, addedWallIds);
+            if (updateWallSet)
+            {
+                roomData.SetWallIds(EnumerateWallIds(WallSet));
+            }
+
+            if (removedRoomWalls.Count > 0)
+            {
+                roomData.ReplaceManualWallIds(removedRoomWallIds, addedRoomWallIds);
+            }
+
+            if (removedExcludedWalls.Count > 0)
+            {
+                roomData.ReplaceBaseboardExcludedWallIds(removedExcludedWallIds, addedExcludedWallIds);
+            }
         }
 
         return changed;
     }
-
     public void RefreshVisual()
     {
         GetVisualizer(true).RefreshVisual();
@@ -259,6 +317,108 @@ public class Room : MonoBehaviour
         }
 
         return visualizer;
+    }
+
+    private static void AddWallId(Wall wall, List<string> results)
+    {
+        if (wall == null || wall.Data == null || string.IsNullOrWhiteSpace(wall.Data.id) || results == null)
+        {
+            return;
+        }
+
+        if (!results.Contains(wall.Data.id))
+        {
+            results.Add(wall.Data.id);
+        }
+    }
+
+    private static bool ContainsAnyWallId(IReadOnlyList<string> ids, Wall wall)
+    {
+        if (ids == null || wall == null || ids.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < ids.Count; i++)
+        {
+            string id = ids[i];
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                continue;
+            }
+
+            if (wall.Data != null && string.Equals(id, wall.Data.id, System.StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
+            if (container != null && string.Equals(id, container.PersistentWallId, System.StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool MatchesAnyReplacedWall(Wall candidate, List<Wall> removedWalls)
+    {
+        if (candidate == null || removedWalls == null || removedWalls.Count == 0)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < removedWalls.Count; i++)
+        {
+            if (SegmentsOverlapXZ(candidate, removedWalls[i]))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool SegmentsOverlapXZ(Wall candidate, Wall removed)
+    {
+        if (candidate == null || removed == null || candidate.Data == null || removed.Data == null)
+        {
+            return false;
+        }
+
+        Vector3 removedStart = removed.Data.startPoint;
+        Vector3 removedEnd = removed.Data.endPoint;
+        Vector3 candidateStart = candidate.Data.startPoint;
+        Vector3 candidateEnd = candidate.Data.endPoint;
+        Vector3 removedDirection = removedEnd - removedStart;
+        removedDirection.y = 0f;
+        float removedLength = removedDirection.magnitude;
+        if (removedLength <= 0.0001f)
+        {
+            return false;
+        }
+
+        removedDirection /= removedLength;
+        if (DistanceToSegmentLineXZ(candidateStart, removedStart, removedDirection) > 0.05f ||
+            DistanceToSegmentLineXZ(candidateEnd, removedStart, removedDirection) > 0.05f)
+        {
+            return false;
+        }
+
+        float candidateStartDistance = Vector3.Dot(candidateStart - removedStart, removedDirection);
+        float candidateEndDistance = Vector3.Dot(candidateEnd - removedStart, removedDirection);
+        float min = Mathf.Min(candidateStartDistance, candidateEndDistance);
+        float max = Mathf.Max(candidateStartDistance, candidateEndDistance);
+        return max > -0.01f && min < removedLength + 0.01f;
+    }
+
+    private static float DistanceToSegmentLineXZ(Vector3 point, Vector3 lineStart, Vector3 lineDirection)
+    {
+        Vector3 offset = point - lineStart;
+        offset.y = 0f;
+        Vector3 projected = lineDirection * Vector3.Dot(offset, lineDirection);
+        return (offset - projected).magnitude;
     }
 
     private static IEnumerable<string> EnumerateWallIds(IEnumerable<Wall> walls)

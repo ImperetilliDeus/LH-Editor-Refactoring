@@ -16,7 +16,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
     [SerializeField] private HandleManager wallHandleManager;
     [SerializeField] private RoomManager roomManager;
     [SerializeField] private ModeManager modeManager;
-    [SerializeField] private UndoRedoManager undoRedoManager;
 
     [Header("Handle UI")]
     [SerializeField] private Vector2 handleSize = new Vector2(16f, 16f);
@@ -375,7 +374,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
 
     private void EndDrag()
     {
-        Room draggedRoom = draggingGroup != null ? draggingGroup.room : null;
         if (draggingGroup == null)
         {
             return;
@@ -392,12 +390,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
             if (!RoomPolygonValidationUtility.IsValidPolygon(finalVertices, minimumRoomEdgeLength, PolygonAreaEpsilon))
             {
                 roomManager?.UpdateRoomPolygon(draggingGroup.room, dragOriginalVertices);
-                finalVertices = Room.CreateSanitizedPolygonCopy(dragOriginalVertices);
-            }
-
-            if (undoRedoManager != null && draggedRoom != null)
-            {
-                undoRedoManager.RecordRoomPolygonChanged(draggedRoom, dragOriginalVertices, finalVertices);
             }
         }
 
@@ -681,11 +673,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         {
             LayerUtility.ResolveObject(ref modeManager);
         }
-
-        if (undoRedoManager == null)
-        {
-            LayerUtility.ResolveObject(ref undoRedoManager);
-        }
     }
 
     private void RefreshDragPlane()
@@ -853,7 +840,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         for (int i = 0; i < segments.Count; i++)
         {
             SnapManager.WallSnapSegment segment = segments[i];
-            Vector3 candidate = GetClosestPointOnSegmentXZ(worldPoint, segment.start, segment.end);
+            Vector3 candidate = SegmentXZ.ClosestPoint(worldPoint, segment.start, segment.end);
             float dx = worldPoint.x - candidate.x;
             float dz = worldPoint.z - candidate.z;
             float distanceSqr = dx * dx + dz * dz;
@@ -879,24 +866,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         return true;
-    }
-
-    private static Vector3 GetClosestPointOnSegmentXZ(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
-    {
-        Vector2 p = new Vector2(point.x, point.z);
-        Vector2 a = new Vector2(segmentStart.x, segmentStart.z);
-        Vector2 b = new Vector2(segmentEnd.x, segmentEnd.z);
-        Vector2 ab = b - a;
-        float abSqrMagnitude = ab.sqrMagnitude;
-        if (abSqrMagnitude <= 0.0000001f)
-        {
-            return new Vector3(segmentStart.x, point.y, segmentStart.z);
-        }
-
-        float t = Vector2.Dot(p - a, ab) / abSqrMagnitude;
-        t = Mathf.Clamp01(t);
-        Vector2 projected = a + ab * t;
-        return new Vector3(projected.x, point.y, projected.y);
     }
 
     private bool HasCameraStateChanged()

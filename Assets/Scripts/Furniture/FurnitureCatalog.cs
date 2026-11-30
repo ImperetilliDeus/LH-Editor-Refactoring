@@ -13,6 +13,8 @@ public class FurnitureCatalog : ScriptableObject
 [Serializable]
 public class FurnitureCatalogItem
 {
+    public const float DefaultScaleMultiplier = FurnitureCatalogRules.DefaultScaleMultiplier;
+
     public string code;
     public string exportCode;
     public string nativeCode;
@@ -22,13 +24,8 @@ public class FurnitureCatalogItem
     public Vector3 placementOffset;
     public Vector3 defaultEulerAngles;
     public Vector3 boundsSize = Vector3.one;
+    public float scaleMultiplier = DefaultScaleMultiplier;
     public List<FurnitureDefectCatalogEntry> defects = new List<FurnitureDefectCatalogEntry>();
-}
 
-[Serializable]
-public class FurnitureDefectCatalogEntry
-{
-    public string mntnCd;
-    public string locCd;
-    public string mtrlCd;
+    public float ResolvedScaleMultiplier => FurnitureCatalogRules.ResolveScale(scaleMultiplier);
 }

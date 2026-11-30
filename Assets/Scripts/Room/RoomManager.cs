@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
+using WallRoomGraph = RoomPlanarGraph<Wall, VirtualBoundary>;
 
 public class RoomManager : MonoBehaviour
 {
@@ -79,8 +81,10 @@ public class RoomManager : MonoBehaviour
     private readonly List<Room> cachedAvailableRooms = new List<Room>();
     private readonly List<Room> nextRooms = new List<Room>();
     private Material fallbackRoomMaterial;
-    private RoomPlanarGraph cachedGraph;
+    private WallRoomGraph cachedGraph;
     private bool isGraphDirty = true;
+    private int roomsChangedSuppressionDepth;
+    private bool roomsChangedWhileSuppressed;
 
     public string FloorMaterialFolderPath => floorMaterialFolderPath;
     public string WallMaterialFolderPath => wallMaterialFolderPath;
@@ -90,6 +94,37 @@ public class RoomManager : MonoBehaviour
     public string DefaultCeilingTextureCode => defaultCeilingTextureCode ?? string.Empty;
 
     public event System.Action RoomsChanged;
+
+    public void BeginRoomsChangedBatch()
+    {
+        roomsChangedSuppressionDepth++;
+    }
+
+    public void EndRoomsChangedBatch()
+    {
+        if (roomsChangedSuppressionDepth <= 0)
+        {
+            return;
+        }
+
+        roomsChangedSuppressionDepth--;
+        if (roomsChangedSuppressionDepth == 0 && roomsChangedWhileSuppressed)
+        {
+            roomsChangedWhileSuppressed = false;
+            NotifyRoomsChanged();
+        }
+    }
+
+    private void NotifyRoomsChanged()
+    {
+        if (roomsChangedSuppressionDepth > 0)
+        {
+            roomsChangedWhileSuppressed = true;
+            return;
+        }
+
+        RoomsChanged?.Invoke();
+    }
 
     public IReadOnlyList<Material> GetFloorMaterials()
     {
@@ -290,7 +325,7 @@ public class RoomManager : MonoBehaviour
 
         allRooms.Add(room);
         roomsByWalls[wallSet] = room;
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
         return room;
     }
 
@@ -328,7 +363,7 @@ public class RoomManager : MonoBehaviour
         Room room = CreateRoomObject(wallSet ?? new HashSet<Wall>(), sanitizedPolygonVertices, true);
 
         allRooms.Add(room);
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
         return room;
     }
 
@@ -343,7 +378,7 @@ public class RoomManager : MonoBehaviour
 
         Room room = CreateRoomObject(wallSet ?? new HashSet<Wall>(), sanitizedPolygonVertices, isManualRoom);
         allRooms.Add(room);
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
         return room;
     }
 
@@ -364,7 +399,7 @@ public class RoomManager : MonoBehaviour
             return false;
         }
 
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
         return true;
     }
 
@@ -428,7 +463,27 @@ public class RoomManager : MonoBehaviour
 
         if (changed)
         {
-            RoomsChanged?.Invoke();
+            NotifyRoomsChanged();
+        }
+
+        return changed;
+    }
+
+    public bool UpdateRoomBaseboard(Room room, BaseboardMode mode, IEnumerable<string> excludedWallIds)
+    {
+        if (room == null)
+        {
+            return false;
+        }
+
+        bool changed = room.BaseboardMode != mode;
+        room.SetBaseboardMode(mode);
+        List<string> previousExcludedIds = new List<string>(room.BaseboardExcludedWallIds);
+        room.SetBaseboardExcludedWallIds(excludedWallIds);
+        changed |= !previousExcludedIds.SequenceEqual(room.BaseboardExcludedWallIds);
+        if (changed)
+        {
+            NotifyRoomsChanged();
         }
 
         return changed;
@@ -450,7 +505,7 @@ public class RoomManager : MonoBehaviour
             room.ClearManualWallSelection();
         }
 
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
         return true;
     }
 
@@ -469,7 +524,7 @@ public class RoomManager : MonoBehaviour
         }
 
         Destroy(room.gameObject);
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
     }
 
     public void ClearAllRoomsForWorkStateLoad()
@@ -488,7 +543,7 @@ public class RoomManager : MonoBehaviour
         roomsByWalls.Clear();
         ClearRoomRootChildren();
         MarkGraphDirty();
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
     }
 
     public void RebuildRoomLookupForWorkStateLoad()
@@ -556,7 +611,7 @@ public class RoomManager : MonoBehaviour
 
         for (int i = 0; i < cachedGraph.Faces.Count; i++)
         {
-            RoomPlanarGraph.Face face = cachedGraph.Faces[i];
+            WallRoomGraph.Face face = cachedGraph.Faces[i];
             if (face == null || face.Vertices.Count < 3)
             {
                 continue;
@@ -583,7 +638,7 @@ public class RoomManager : MonoBehaviour
         allRooms.Clear();
         allRooms.AddRange(nextRooms);
         RebuildRoomLookup();
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
     }
 
     public void RefreshRoomsForWallReplacement(ICollection<Wall> removedWalls, IEnumerable<Wall> addedWalls)
@@ -614,7 +669,7 @@ public class RoomManager : MonoBehaviour
         }
 
         RebuildRoomLookup();
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
     }
 
     public Room FindRoomByWallSet(HashSet<Wall> wallSet)
@@ -638,7 +693,7 @@ public class RoomManager : MonoBehaviour
         }
     }
 
-    private Room CreateRoomFromFace(RoomPlanarGraph.Face face)
+    private Room CreateRoomFromFace(WallRoomGraph.Face face)
     {
         if (face == null || face.Vertices.Count < 3)
         {
@@ -701,17 +756,7 @@ public class RoomManager : MonoBehaviour
 
     private static string GetEffectiveTextureCode(string selectedCode, string defaultCode)
     {
-        if (!string.IsNullOrWhiteSpace(selectedCode))
-        {
-            return selectedCode.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(defaultCode))
-        {
-            return defaultCode.Trim();
-        }
-
-        return string.Empty;
+        return RoomTextureCodes.Effective(selectedCode, defaultCode);
     }
 
     private RoomGeometry CalculateRoomGeometry(HashSet<Wall> wallSet)
@@ -800,7 +845,7 @@ public class RoomManager : MonoBehaviour
         }
 
         RebuildRoomLookup();
-        RoomsChanged?.Invoke();
+        NotifyRoomsChanged();
     }
 
     private void ClearRoomRootChildren()

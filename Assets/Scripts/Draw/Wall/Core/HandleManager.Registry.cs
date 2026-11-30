@@ -38,45 +38,10 @@ public partial class HandleManager
         wall.SetVertexIds(startId, endId);
     }
 
-    private bool HasValidWallHandleGeometry(Wall wall)
-    {
-        if (wall == null || wall.Data == null)
-        {
-            return false;
-        }
-
-        Vector3 startPoint = wall.Data.startPoint;
-        Vector3 endPoint = wall.Data.endPoint;
-        if (!IsValidHandleWorldPoint(startPoint) || !IsValidHandleWorldPoint(endPoint))
-        {
-            return false;
-        }
-
-        Vector3 delta = endPoint - startPoint;
-        delta.y = 0f;
-        return delta.sqrMagnitude >= minimumWallLength * minimumWallLength;
-    }
-
     private int FindNearestVertexId(Vector3 point)
     {
-        float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        int foundId = -1;
-        float closestSqr = thresholdSqr;
-
-        for (int i = 0; i < vertexGroups.Count; i++)
-        {
-            VertexGroup group = vertexGroups[i];
-            float distanceSqr = (new Vector2(group.worldPoint.x - point.x, group.worldPoint.z - point.z)).sqrMagnitude;
-            if (distanceSqr > closestSqr)
-            {
-                continue;
-            }
-
-            closestSqr = distanceSqr;
-            foundId = group.vertexId;
-        }
-
-        return foundId;
+        VertexGroup group = FindClosestGroup(point, endpointMergeThreshold * endpointMergeThreshold, null);
+        return group != null ? group.vertexId : -1;
     }
 
     private int AllocateVertexId()
@@ -109,7 +74,7 @@ public partial class HandleManager
         }
 
         Vector3 point = isStart ? entry.wallComponent.Data.startPoint : entry.wallComponent.Data.endPoint;
-        if (!IsValidHandleWorldPoint(point))
+        if (!PointXZ.IsFinite(point))
         {
             return;
         }
@@ -133,7 +98,7 @@ public partial class HandleManager
         }
 
         EnsureCanvas();
-        RectTransform rect = CreateHandleRect($"{HandleObjectNamePrefix}{vertexId}", out Image image);
+        RectTransform rect = handleViews.Create(targetCanvas, $"{HandleObjectNamePrefix}{vertexId}", handleSize, IsHandleInteractionModeActive(), out Image image);
 
         VertexGroup group = new VertexGroup
         {
@@ -175,7 +140,7 @@ public partial class HandleManager
                 continue;
             }
 
-            DestroyHandleRect(group.handleRect);
+            VertexHandleViews.Destroy(group.handleRect);
 
             groupsByVertexId.Remove(group.vertexId);
             vertexGroups.RemoveAt(i);
@@ -203,7 +168,7 @@ public partial class HandleManager
             Vector3 point = endpointRef.isStart
                 ? endpointRef.entry.wallComponent.Data.startPoint
                 : endpointRef.entry.wallComponent.Data.endPoint;
-            if (!IsValidHandleWorldPoint(point))
+            if (!PointXZ.IsFinite(point))
             {
                 continue;
             }
@@ -236,12 +201,12 @@ public partial class HandleManager
         for (int i = vertexGroups.Count - 1; i >= 0; i--)
         {
             VertexGroup group = vertexGroups[i];
-            if (group != null && group.endpoints.Count > 0 && IsValidHandleWorldPoint(group.worldPoint))
+            if (group != null && group.endpoints.Count > 0 && PointXZ.IsFinite(group.worldPoint))
             {
                 continue;
             }
 
-            DestroyHandleRect(group?.handleRect);
+            VertexHandleViews.Destroy(group?.handleRect);
 
             if (group != null)
             {
@@ -252,16 +217,6 @@ public partial class HandleManager
         }
     }
 
-    private static bool IsValidHandleWorldPoint(Vector3 point)
-    {
-        return IsFinite(point.x) && IsFinite(point.y) && IsFinite(point.z);
-    }
-
-    private static bool IsFinite(float value)
-    {
-        return !float.IsNaN(value) && !float.IsInfinity(value);
-    }
-
     private VertexGroup TryMergeDraggedGroupToNearby(VertexGroup source)
     {
         if (source == null)
@@ -269,28 +224,7 @@ public partial class HandleManager
             return null;
         }
 
-        float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        VertexGroup target = null;
-        float closestSqr = thresholdSqr;
-
-        for (int i = 0; i < vertexGroups.Count; i++)
-        {
-            VertexGroup candidate = vertexGroups[i];
-            if (candidate == null || candidate == source)
-            {
-                continue;
-            }
-
-            float distanceSqr = (new Vector2(candidate.worldPoint.x - source.worldPoint.x, candidate.worldPoint.z - source.worldPoint.z)).sqrMagnitude;
-            if (distanceSqr > closestSqr)
-            {
-                continue;
-            }
-
-            closestSqr = distanceSqr;
-            target = candidate;
-        }
-
+        VertexGroup target = FindClosestGroup(source.worldPoint, endpointMergeThreshold * endpointMergeThreshold, source);
         if (target == null)
         {
             return source;
@@ -298,6 +232,17 @@ public partial class HandleManager
 
         int oldVertexId = source.vertexId;
         int newVertexId = target.vertexId;
+
+        // Land exactly on the target vertex so the walls really touch, not just share an id.
+        if (TryGetEndpointPoint(target, out Vector3 targetPoint))
+        {
+            ApplyVertexDrag(source, targetPoint);
+            if (draggingGroup != null && draggingGroup.vertexId == oldVertexId)
+            {
+                // A container drag may rebuild its segments and relink the dragging group.
+                source = draggingGroup;
+            }
+        }
 
         for (int i = 0; i < source.endpoints.Count; i++)
         {
@@ -317,6 +262,16 @@ public partial class HandleManager
             {
                 wall.EndVertexId = newVertexId;
             }
+
+            // The container's outer ids drive the next segment rebuild; without this the merge is undone.
+            WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
+            if (container != null &&
+                (container.OuterStartVertexId == oldVertexId || container.OuterEndVertexId == oldVertexId))
+            {
+                container.SetOuterVertexIds(
+                    container.OuterStartVertexId == oldVertexId ? newVertexId : container.OuterStartVertexId,
+                    container.OuterEndVertexId == oldVertexId ? newVertexId : container.OuterEndVertexId);
+            }
         }
 
         RemoveGroupById(oldVertexId);
@@ -329,7 +284,31 @@ public partial class HandleManager
         return source;
     }
 
-    private VertexGroup FindClosestGroupByPoint(Vector3 point, float thresholdSqr)
+    // A real wall endpoint of the group. The group's worldPoint is an average and would leave both walls off.
+    private static bool TryGetEndpointPoint(VertexGroup group, out Vector3 point)
+    {
+        for (int i = 0; i < group.endpoints.Count; i++)
+        {
+            EndpointRef endpointRef = group.endpoints[i];
+            Wall wall = endpointRef?.entry?.wallComponent;
+            if (wall == null)
+            {
+                continue;
+            }
+
+            point = endpointRef.isStart ? wall.Data.startPoint : wall.Data.endPoint;
+            if (PointXZ.IsFinite(point))
+            {
+                return true;
+            }
+        }
+
+        point = default;
+        return false;
+    }
+
+    // Closest group within the threshold; on equal distance the later group wins.
+    private VertexGroup FindClosestGroup(Vector3 point, float thresholdSqr, VertexGroup exclude)
     {
         VertexGroup found = null;
         float closestSqr = thresholdSqr;
@@ -337,14 +316,12 @@ public partial class HandleManager
         for (int i = 0; i < vertexGroups.Count; i++)
         {
             VertexGroup group = vertexGroups[i];
-            if (group == null)
+            if (group == null || group == exclude)
             {
                 continue;
             }
 
-            float dx = group.worldPoint.x - point.x;
-            float dz = group.worldPoint.z - point.z;
-            float distanceSqr = dx * dx + dz * dz;
+            float distanceSqr = PointXZ.DistanceSqr(group.worldPoint, point);
             if (distanceSqr > closestSqr)
             {
                 continue;
@@ -378,56 +355,6 @@ public partial class HandleManager
         RefreshAllGroupWorldPoints();
     }
 
-    private void DestroyAllHandleRects()
-    {
-        HashSet<GameObject> destroyedObjects = new HashSet<GameObject>();
-        for (int i = 0; i < vertexGroups.Count; i++)
-        {
-            DestroyHandleObject(vertexGroups[i]?.handleRect != null ? vertexGroups[i].handleRect.gameObject : null, destroyedObjects);
-        }
-
-        if (targetCanvas == null)
-        {
-            return;
-        }
-
-        for (int i = targetCanvas.transform.childCount - 1; i >= 0; i--)
-        {
-            Transform child = targetCanvas.transform.GetChild(i);
-            if (child != null && child.name.StartsWith(HandleObjectNamePrefix, System.StringComparison.Ordinal))
-            {
-                DestroyHandleObject(child.gameObject, destroyedObjects);
-            }
-        }
-    }
-
-    private void DestroyHandleRect(RectTransform handleRect)
-    {
-        DestroyHandleObject(handleRect != null ? handleRect.gameObject : null, null);
-    }
-
-    private void DestroyHandleObject(GameObject handleObject, HashSet<GameObject> destroyedObjects)
-    {
-        if (handleObject == null)
-        {
-            return;
-        }
-
-        if (destroyedObjects != null && !destroyedObjects.Add(handleObject))
-        {
-            return;
-        }
-
-        if (Application.isPlaying)
-        {
-            Destroy(handleObject);
-        }
-        else
-        {
-            DestroyImmediate(handleObject);
-        }
-    }
-
     private void RemoveGroupById(int vertexId)
     {
         if (!groupsByVertexId.TryGetValue(vertexId, out VertexGroup group))
@@ -435,7 +362,7 @@ public partial class HandleManager
             return;
         }
 
-        DestroyHandleRect(group.handleRect);
+        VertexHandleViews.Destroy(group.handleRect);
 
         groupsByVertexId.Remove(vertexId);
         vertexGroups.Remove(group);

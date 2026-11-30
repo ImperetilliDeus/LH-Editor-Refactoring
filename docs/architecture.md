@@ -30,8 +30,10 @@ flowchart LR
 | 모듈 | 경로 | 책임 |
 |---|---|---|
 | 입력 | `Assets/Scripts/Input` | Unity Input System, 포인터/키보드 상태, UI hit 여부를 `EditorInputFrame`으로 변환합니다. |
+| 코어 | `Assets/Scripts/Core` | asmdef `LH.Core`. Unity 밖(`core/LH.Core.sln`)에서도 빌드되는 백엔드입니다. `Geometry`(다각형·폴리라인·선분·Bounds XZ 계산, 벽 위 1D 구간 계산, 정점 정리, 허용 오차), `Wall`(`WallData`), `Room`(`RoomData`, 방 기하·검증, 방 그래프), `Opening`(문·창 데이터 `OpeningData`·벽 선 데이터 `OpeningContainerData`, 종류 `OpeningPlacementType`, 배치 제한·빈 구간·벽 분할 계산, 프로필 키와 판별, 앞면 방향, 난간 배치, 부품 늘림·크기 규칙, 모델별 배치 `*Geometry`)을 담습니다. `WallOpening`·`WallOpeningContainer`는 이 데이터를 들고 화면과 연결만 합니다. |
+| 공용 | `Assets/Scripts/Common` | asmdef `LH.Common`. Unity 전용 `Platform`(`NativeFileDialog`: Editor 파일 패널과 Windows 빌드용 PowerShell 대화상자)을 기능 간에 공유합니다. |
 | 모드 | `ModeManager.cs` | `EditorMode` 전환, 모드 버튼 바인딩, legacy room mode 정규화를 담당합니다. |
-| 벽 편집 | `Assets/Scripts/Draw/Wall` | 벽 생성/선택/이동/삭제, 스냅, 핸들, opening, Undo/Redo, Top view 렌더링을 담당합니다. |
+| 벽 편집 | `Assets/Scripts/Draw/Wall` | 벽 생성/선택/삭제, 스냅, 핸들(벽 이동의 유일한 경로), opening, Top view 렌더링을 담당합니다. 벽 선택은 `DetailEdit` 단일 선택입니다. Undo/Redo는 제거되었습니다. 핸들 이미지 뷰는 `Draw/Wall/View/VertexHandleViews`(`HandleManager` 소유), opening 마커 갱신 판단은 `Draw/Wall/View/OpeningMarkerViews`(`WallOpeningPlacementManager` 소유)가 맡습니다. |
 | 방 편집 | `Assets/Scripts/Room` | 방 생성, 방 폴리곤 검증, 벽 연결, 가상 경계, 방 메타데이터를 담당합니다. |
 | 도면 오버레이 | `Assets/Scripts/Overlay` | 이미지/PDF import, 보정, 월드 좌표 변환, 오버레이 표시를 담당합니다. |
 | CAD import | `Assets/Scripts/Import` | ACadSharp 기반 DWG/DXF 파싱, 레이어 선택, 벽 오브젝트 생성을 담당합니다. |
@@ -53,7 +55,7 @@ flowchart LR
     Mode --> ViewMode["Top / Perspective View"]
 
     WallEdit --> WallCore["Wall / WallData / WallObjectFactory"]
-    WallCore --> HandleSnapUndo["HandleManager / SnapManager / UndoRedoManager"]
+    WallCore --> HandleSnapUndo["HandleManager / SnapManager"]
     WallCore --> Opening["Door / Window Opening"]
     WallCore --> TopView["TopViewRenderManager"]
 
@@ -90,11 +92,10 @@ flowchart LR
 | 데이터 | 주 소유자 | 저장 대상 | Export 대상 |
 |---|---|---|---|
 | 벽 geometry, height, thickness, vertex id | `Wall`, `WallData` | 예 | 예 |
-| 문/창 opening | `WallOpeningContainer`, `WallOpeningData` | 예 | 예 |
+| 문/창 opening | `WallOpeningContainer`, `WallOpening` | 예 | 예 |
 | 방 polygon, room code, texture code | `Room`, `RoomData` | 예 | 예 |
 | 가구 배치 transform, code, defect tuple | `FurnitureInstance` | 예 | 예 |
 | 도면 오버레이 문서/보정값 | `DrawingOverlayManager`, `DrawingOverlayRuntime` | 현재 아니오 | 아니오 |
-| 편집 명령 이력 | `UndoRedoManager` | 아니오 | 아니오 |
 | 모바일 business element | Export adapter | 부분 구현 | 후속 과제 |
 
 작업 상태(`.lhscene`)는 편집 재개를 위한 내부 상태이고, export JSON은 외부 모바일 뷰어 계약입니다. 두 계약은 같은 데이터에서 만들어지지만 서로 다른 목적을 가지므로 DTO를 분리해야 합니다.
@@ -121,7 +122,6 @@ Default 모드
 -> WallObjectFactory
 -> Wall / WallData 생성
 -> HandleManager 등록
--> UndoRedoManager 기록
 -> TopViewRenderManager 갱신
 ```
 
@@ -129,10 +129,10 @@ Default 모드
 
 ```text
 파일 선택
--> CadWallImportService.LoadAvailableLayers
+-> CadWallImportService.LoadAvailableLayers (경로 확인, FileStream -> CadWallParser)
 -> 레이어/스케일 선택
--> CadWallImportService.Parse
--> CadWallSegment 목록
+-> CadWallImportService.Parse (FileStream -> CadWallParser.Parse, 도면을 한 번만 읽음)
+-> CadWallSegment 목록 (CadWallSegments.CenterAtOrigin)
 -> DwgWallImportSceneApplier
 -> WallObjectFactory로 벽 생성
 -> HandleManager / RoomManager 갱신
@@ -152,8 +152,9 @@ DrawingOverlayImportController
 ### 6.5 저장/로드
 
 ```text
-저장: LhWorkStateBuilder -> LhWorkStateDto -> JsonUtility -> .lhscene
-로드: .lhscene -> JsonUtility -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
+저장: LhWorkStateBuilder(씬 -> LhWorkStateSceneSnapshot) -> LhWorkStateAssembler -> LhWorkStateDto -> LhWorkStateJson.Write(Stream) -> .lhscene
+로드: .lhscene -> LhWorkStateJson.Read(Stream) -> LhWorkStateLoader -> 벽/방/가구 복원 -> UI 갱신
+파일 텍스트: LhJsonText (UTF-8 + BOM으로 쓰고, BOM 유무와 관계없이 읽음)
 ```
 
 ### 6.6 Export
@@ -162,9 +163,10 @@ DrawingOverlayImportController
 LhSceneExporter
 -> WallHierarchyUtility.CollectWalls
 -> RoomManager.RefreshAllRooms
--> LhSceneExportBuilder
+-> LhSceneExportBuilder (씬 -> LhSceneExportSnapshot)
+-> LhSceneExportAssembler (회전: UnityExportRotationMath)
 -> LH.Schema DTO
--> JsonUtility
+-> LhJson
 -> JSON 파일
 ```
 
@@ -189,3 +191,62 @@ LhSceneExporter
 - FurnitureAuthoringTool은 manifest 작성까지는 가능하지만 Unity Build Worker와 LH Editor 런타임 패치 로더가 미완입니다.
 - 복잡한 3D wall join/miter mesh는 후속 설계가 필요합니다.
 - 자동 room split/merge는 현재 주요 사용자 흐름이 아니므로 보류 또는 feature flag 대상입니다.
+
+## 9. 웹 버전 방향과 코어 분리
+
+웹 버전은 Unity WebGL을 쓰지 않습니다. 화면·입력·편집 상호작용은 TypeScript로 새로 만들고, 기하 계산·규칙·저장/export는 Unity에 의존하지 않는 .NET 코어 하나로 모아 데스크톱(Unity)과 웹(.NET `browser-wasm` + `[JSExport]`)이 함께 씁니다. 규칙을 두 언어로 따로 유지하지 않기 위해서입니다.
+
+코어 분리는 기능 단위로 진행합니다. 각 단계에서 그 기능의 죽은 코드·중복을 먼저 지우고, 데이터와 순수 규칙을 백엔드로 옮기고, Unity 쪽에는 화면·입력·변환 어댑터만 남깁니다. 단계마다 `.lhscene`과 export 출력이 바뀌지 않아야 합니다.
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 1 | 기준 출력(golden) 테스트 | 완료 |
+| 2 | 코어 asmdef(`LH.Core`)와 Unity 밖 빌드(`core/`), Unity 호환 shim | 완료 |
+| 3 | 방 + 벽 데이터: `WallData`, `RoomData`, 방 기하·검증, 방 그래프(`RoomBoundaryGraph`·`RoomPlanarGraph`)를 백엔드로 | 완료 |
+| 4a | 벽·opening 1차: 죽은 코드 제거, 동일 중복 통합(`SegmentXZ.ClosestPoint`, `ParametricOpeningProfiles`), 이미 순수한 opening 규칙을 `Core/Opening`으로 이동 | 완료 |
+| 4b | opening 데이터 모델(`OpeningData`)과 벽 선 데이터(`OpeningContainerData`) 도입, opening 종류 enum(`OpeningPlacementType`) 독립, 레이아웃·분할 계산(`OpeningLayoutService`, `OpeningContainerSplitPlanner`, `OpeningSizeLimits`)을 백엔드로 | 완료 |
+| 4c-1 | 벽 선을 문·창 주위 세그먼트로 나누는 계획(`OpeningSegmentPlanner`)을 백엔드로. 재구성과 드래그 미리보기가 같은 계산을 씀 | 완료 |
+| 4c-2 | 문·창 모델 부품 배치를 데이터(`ParametricPartPlacement` 목록)로: 흰 문 3종, 현관문, 흰 두 짝 창, 환기창 2형, 팬트리, 입면 분할 창, 3연동 미닫이 | 완료 |
+| 4c-3 | 루버 환기창 2종·난간·일반 부품 늘림의 계산을 백엔드로(`ParametricPartSnapshot`, `ParametricPartStretch`, `ApartmentVent*OpeningLayout`, `RailingBarLayout`). 부품 복제·캐시·Transform 쓰기·재질은 프론트 | 완료 |
+| 4c-4 | `WallOpeningPlacementManager`의 순수 판단을 백엔드로: 인접 벽과의 재분배 분할·끝점 선택과 바깥 분할점 제약(`OpeningContainerSplitPlanner`), 새 문·창 크기(`OpeningNewSizeRules`, 카탈로그 값은 `OpeningSizeDefinition`), 방향 판정(`OpeningFacing.ResolveFlipped`), 벽 중점 거리(`SegmentXZ.MidpointDistanceAlong`). 오브젝트 생성·파괴·레이캐스트·UI·핸들 갱신은 프론트. partial을 협력 클래스로 쪼개는 구조 분해는 하지 않음 | 완료 |
+| 4c-5 | `HandleManager`: 드래그 특성 테스트(`HandleManagerDragTests`, 19개)를 먼저 고정한 뒤 순수 판단을 백엔드로. 점 검사(`PointXZ`, `SegmentXZ.ConstrainToInterior`), 분할 벽 사슬 요소와 분할점 이동 구간(`LinearChainElementData`, `LinearSplitChainPlanner`), 컨테이너 끝 드래그(`OpeningContainerEndpointDrag`). 가까운 꼭짓점 찾기 3벌을 하나로. 핸들 UI·입력·씬 순회·적용은 프론트 | 완료 |
+| 5 | 가구: 특성 테스트(`FurnitureBehaviourTests`)를 먼저 고정한 뒤, 하자 코드 규칙(`FurnitureDefects`, 저장·로드·export·패널·배치의 복사본 통합), 카탈로그 규칙(`FurnitureCatalogRules`), 배치 계산(`FurniturePlacementMath`), 방 바닥 다각형·포함 규칙(`FurnitureRoomMembership`)을 `Core/Furniture`로. 하자 코드 모델과 `FurnitureDefectCatalogEntry`도 Core로 이동. 레이캐스트·물리·UI·상태 머신은 프론트 | 완료 |
+| 6a | 직렬화: `JsonUtility`와 바이트 단위로 같은 JSON을 쓰고 읽는 `LhJson`(`Core/Serialization`)으로 저장·export를 교체. 저장·export DTO(`LhWorkStateSchema`, `LhSceneSchema`)를 `Core/Persistence`·`Core/Export`로 이동. `LhJsonCompatibilityTests`가 golden·난수 float 26만 개·문자열·null·읽기 규칙을 `JsonUtility`와 비교 | 완료 |
+| 6b | 작업 상태 저장: `LhWorkStateBuilder`는 씬을 `LhWorkStateSceneSnapshot`으로 읽기만 하고, 저장 규칙(벽 선 대표 id, 짧은 벽 제외, 텍스처, opening 정렬, 하자 방 코드)은 `LhWorkStateAssembler`, 저장 다각형 기준 가구 방 보정은 `LhWorkStateFurnitureRooms`가 맡음 | 완료 |
+| 6c | export: 특성 테스트(`LhSceneExportBehaviourTests`, 50개)를 먼저 고정한 뒤, `LhSceneExportBuilder`는 씬을 `LhSceneExportSnapshot`으로 읽기만 하고 규칙은 `LhSceneExportAssembler`·`LhSurfaceMesh`(`Core/Export`)가 맡음. 회전은 `ILhExportRotationMath`로 주입(데스크톱 `UnityExportRotationMath`, 웹용 관리 구현 `LhExportRotationMath`). `LhSceneExportValidator`, `RoomSurfaceOverlapUtility`(방 인덱스 기반), 텍스처 기본값 규칙(`RoomTextureCodes`)도 Core로. 죽은 코드 약 330줄 삭제. 프론트 export 빌더 2,083 -> 357줄 | 완료 |
+| 7 | 입력을 경로 대신 `Stream`으로: 특성 테스트(`CadWallImportServiceTests` 46개, `WorkStateFileBytesTests` 6개)를 먼저 고정한 뒤, DWG/DXF 해석을 `Core/Import`(`CadWallParser`, `CadWallSegments`)로 옮기고 `Stream`으로 읽음. `.lhscene`·export 파일 텍스트는 `LhJsonText`·`LhWorkStateJson.Read/Write(Stream)`. 프론트 `CadWallImportService`·저장 컨트롤러·exporter는 경로 확인과 파일 열기만 함. 파일 바이트(UTF-8 BOM)는 그대로. 도면 오버레이(이미지·PDF)는 데스크톱 전용이라 대상 아님 | 완료 |
+
+### 프론트와 백엔드
+
+- 백엔드는 `Assets/Scripts/Core/<기능>/`입니다. 데이터 클래스와 순수 규칙·계산을 두고, 입력과 출력은 데이터(id, `Vector3`, DTO)입니다. MonoBehaviour·`Transform`·`GameObject`를 받지 않습니다.
+- 프론트는 기존 `Assets/Scripts/<기능>/`입니다. MonoBehaviour(뷰·매니저·패널·입력)와, 씬 오브젝트를 백엔드 데이터로 바꾸는 어댑터를 둡니다.
+- 백엔드가 호출자의 객체를 결과에 실어 돌려줘야 할 때는 제네릭 payload로 받습니다. 예: `RoomBoundaryGraph<TWall, TBoundary>`는 `Wall`·`VirtualBoundary`를 모른 채 같은지만 비교하고, 프론트 `RoomGraphUtility`가 `RoomBoundaryGraph<Wall, VirtualBoundary>`로 호출합니다.
+- 프론트의 공개 API와 이름은 가능하면 유지해 호출부와 기존 테스트를 바꾸지 않습니다.
+
+### 코어 빌드와 Unity 호환 shim
+
+코어 코드는 `UnityEngine.Vector3`·`Mathf`를 그대로 씁니다. Unity에서는 진짜 엔진 타입을, `core/LH.Core.sln` 빌드에서는 `core/UnityShim`의 대체 구현을 컴파일합니다. 코어로 옮길 코드(기하·방 그래프·export·opening 규칙, 약 8,300줄)가 `Vector2/3`를 약 900곳, `Mathf`를 약 220곳에서 쓰기 때문에, 자체 벡터 타입으로 바꾸면 전부 다시 쓰고 Unity 경계마다 변환해야 합니다. shim을 쓰면 이후 단계는 MonoBehaviour·Transform 의존을 걷어내고 파일을 옮기는 작업이 됩니다.
+
+- Unity 비의존은 asmdef `noEngineReferences`가 아니라 `core` 빌드로 강제합니다. shim에 없는 엔진 타입을 쓰면 빌드가 실패합니다.
+- shim은 코어가 실제로 쓰는 멤버만, Unity 공개 C# 소스와 같은 계산식으로 구현합니다.
+- 계산이 같은지는 같은 테스트를 양쪽에서 돌려 확인합니다. `core/LH.Core.Tests`가 Unity의 기하 EditMode 테스트 파일을 그대로 링크해 .NET에서 실행합니다.
+- `netstandard2.1`과 C# 9로 빌드해, Unity Mono에서 쓸 수 없는 API나 문법이 코어에 들어오지 않게 합니다.
+
+### 기준 출력 테스트
+
+`Assets/Tests/Editor/WorkStateGoldenTests.cs`가 `Assets/Tests/Editor/Fixtures/Golden/`의 입력(`real-0805.lhscene`: 실제 작업 파일, `synthetic-current.lhscene`: facing mode·걸레받이 설정을 쓰는 합성 파일)을 에디터와 같은 방식으로 불러옵니다. `WallOpeningPlacementManager`의 벽 분할과 방향 계산까지 거친 뒤, 재저장한 `.lhscene`과 legacy·extended export를 커밋된 기대 파일과 바이트 단위로 비교합니다. 같은 입력을 두 번 불러 결과가 같은지도 확인합니다.
+
+현재 기대 파일에 그대로 담긴 기존 동작:
+
+- 로드할 때 벽 이름을 `wall01`부터 빈 번호 없이 다시 매깁니다.
+- `real-0805`의 opening 벽 16개는 입력 파일에 이미 텍스처 코드가 빈 값으로 저장돼 있습니다. 예전에는 세그먼트를 다시 만들 때마다 코드가 사라졌기 때문입니다. 지금은 컨테이너(`OpeningContainerData.TextureCode`)가 코드를 갖고 재구성 때 세그먼트에 복사하므로, `synthetic-current`의 wall01·wall07은 `W002`를 유지합니다(2026-11-27 기대 파일 갱신).
+
+`ParametricOpeningLayoutGoldenTests`는 카탈로그의 문·창 모델 11종을 한 인스턴스에서 다섯 크기로 차례로 바꾸며 모든 부품의 표시 여부·위치·회전·스케일을 `Fixtures/Golden/parametric-<종류>.txt`와 비교합니다. 숨겨진 부품은 마지막으로 보였을 때의 위치를 그대로 가지므로, 같은 크기로 돌아와도 숨김 부품 값은 처음과 다를 수 있습니다(화면 결과는 같음).
+
+### 코어 이식 시 주의
+
+- 경계값 float 비교는 Unity(Mono)와 .NET에서 결과가 다를 수 있습니다. 예: 폭이 최소 길이와 정확히 같은 opening의 `e <= s + 0.01` 비교가 .NET에서는 참, Unity에서는 거짓이었습니다. 웹(wasm)에서 같은 코어를 쓸 때 정확히 경계인 입력은 데스크톱과 다르게 판정될 수 있으니, 경계 동작에 의존하는 테스트를 두지 않습니다.
+- `JsonUtility`의 숫자 표기는 RapidJSON 구버전 Grisu2입니다. 소수 10번째 자리에서 끝나는 값은 마지막 자리 보정에서 표 범위 밖 메모리를 읽기 때문에, 같은 값도 그 프로세스에서 앞서 무엇을 직렬화했느냐에 따라 마지막 자리가 1 다르게 나옵니다(같은 float로 읽힘). `LhJson`(`JsonNumberFormat`)은 새 Unity 프로세스가 쓰는 값을 항상 똑같이 씁니다. Unity가 쓴 약 80만 개 값과 golden의 모든 숫자로 확인했습니다. 그래서 `LhJsonCompatibilityTests`는 이 경우에만 마지막 자리 1 차이를 허용합니다.
+- export 회전: Unity의 `FromToRotation`·`Inverse`·`eulerAngles`는 네이티브 구현이라 관리 코드로 비트 단위 재현이 안 됩니다. 데스크톱은 `UnityExportRotationMath`로 바이트 동일을 유지하고, 웹은 `LhExportRotationMath`를 씁니다. golden 두 fixture를 관리 구현으로 export하면 구조·텍스트는 같고 숫자의 최대 상대 차이는 2.4e-6입니다(`WorkStateGoldenTests.ManagedRotationExports_StayWithinFloatNoiseOfGolden`). 웹 export는 데스크톱과 바이트 단위로는 다를 수 있습니다.
+- 가구의 방 기준 상대 Transform(`LhExportFurnitureSource`)은 아직 프론트가 Unity Transform으로 계산합니다. 웹은 자체 데이터 모델에서 같은 값을 만들어 넣어야 합니다.
+- `draggingGroup` 재연결 의심(4c-5에서 확인): 흔한 사슬 드래그와 컨테이너 두 개 사이 분할점 드래그에서는 재현되지 않았습니다(`HandleManagerDragTests`가 고정). 이웃 벽 끝점이 그룹을 살려 두기 때문입니다. 드래그 중에 외부에서 `RefreshRegisteredWalls`로 그룹을 모두 다시 만드는 경우만 남은 위험이며, 놓을 때 id로 다시 연결되므로 최종 상태는 정상입니다.

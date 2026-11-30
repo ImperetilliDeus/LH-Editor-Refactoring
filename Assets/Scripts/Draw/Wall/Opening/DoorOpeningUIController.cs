@@ -12,9 +12,7 @@ public class DoorOpeningUIController : MonoBehaviour
     [SerializeField] private InputField depthInputField;
     [SerializeField] private InputField bottomOffsetInputField;
     [SerializeField] private TMP_Dropdown typeDropdown;
-    [SerializeField] private Button leftSwingButton;
-    [SerializeField] private Button rightSwingButton;
-    [SerializeField] private Toggle verticalFlipToggle;
+    [SerializeField] private Button flipFacingButton;
 
     private WallOpeningPlacementManager placementManager;
     private readonly List<string> typeOptionKeys = new List<string>();
@@ -95,25 +93,6 @@ public class DoorOpeningUIController : MonoBehaviour
             SetInputFieldValue(depthInputField, defaultDepth, force, false);
             SetInputFieldValue(bottomOffsetInputField, defaultBottomOffset, force, false);
 
-            if (leftSwingButton != null)
-            {
-                leftSwingButton.interactable = false;
-            }
-
-            if (rightSwingButton != null)
-            {
-                rightSwingButton.interactable = false;
-            }
-
-            if (verticalFlipToggle != null)
-            {
-                verticalFlipToggle.interactable = false;
-                if (force || verticalFlipToggle.isOn)
-                {
-                    verticalFlipToggle.SetIsOnWithoutNotify(false);
-                }
-            }
-
             if (typeDropdown != null)
             {
                 typeDropdown.interactable = false;
@@ -126,37 +105,18 @@ public class DoorOpeningUIController : MonoBehaviour
             return;
         }
 
-        bool isDoorSelected = selectedOpening != null && selectedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Door;
+        bool isDoorSelected = selectedOpening != null && selectedOpening.Type == OpeningPlacementType.Door;
         float width = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Width) : defaultWidth;
         float height = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Height) : defaultHeight;
         float depth = isDoorSelected ? placementManager.UnitsToMillimeters(selectedOpening.Depth) : defaultDepth;
         float bottomOffset = isDoorSelected
-            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, WallOpeningPlacementManager.OpeningPlacementType.Door)
+            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, OpeningPlacementType.Door)
             : defaultBottomOffset;
 
         SetInputFieldValue(widthInputField, width, force, isDoorSelected);
         SetInputFieldValue(heightInputField, height, force, isDoorSelected);
         SetInputFieldValue(depthInputField, depth, force, isDoorSelected);
         SetInputFieldValue(bottomOffsetInputField, bottomOffset, force, isDoorSelected);
-
-        if (leftSwingButton != null)
-        {
-            leftSwingButton.interactable = false;
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.interactable = false;
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.interactable = false;
-            if (force || verticalFlipToggle.isOn)
-            {
-                verticalFlipToggle.SetIsOnWithoutNotify(false);
-            }
-        }
 
         if (typeDropdown != null)
         {
@@ -259,19 +219,9 @@ public class DoorOpeningUIController : MonoBehaviour
             typeDropdown.onValueChanged.AddListener(HandleTypeChanged);
         }
 
-        if (leftSwingButton != null)
+        if (flipFacingButton != null)
         {
-            leftSwingButton.onClick.AddListener(HandleLeftSwingClicked);
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.onClick.AddListener(HandleRightSwingClicked);
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.onValueChanged.AddListener(HandleVerticalFlipChanged);
+            flipFacingButton.onClick.AddListener(HandleFlipFacingClicked);
         }
     }
 
@@ -302,19 +252,9 @@ public class DoorOpeningUIController : MonoBehaviour
             typeDropdown.onValueChanged.RemoveListener(HandleTypeChanged);
         }
 
-        if (leftSwingButton != null)
+        if (flipFacingButton != null)
         {
-            leftSwingButton.onClick.RemoveListener(HandleLeftSwingClicked);
-        }
-
-        if (rightSwingButton != null)
-        {
-            rightSwingButton.onClick.RemoveListener(HandleRightSwingClicked);
-        }
-
-        if (verticalFlipToggle != null)
-        {
-            verticalFlipToggle.onValueChanged.RemoveListener(HandleVerticalFlipChanged);
+            flipFacingButton.onClick.RemoveListener(HandleFlipFacingClicked);
         }
     }
 
@@ -343,19 +283,9 @@ public class DoorOpeningUIController : MonoBehaviour
         placementManager?.ApplySelectedDoorTypeFromDropdown(optionIndex);
     }
 
-    private void HandleLeftSwingClicked()
+    private void HandleFlipFacingClicked()
     {
-        placementManager?.ApplySelectedDoorSwingDirection(false);
-    }
-
-    private void HandleRightSwingClicked()
-    {
-        placementManager?.ApplySelectedDoorSwingDirection(true);
-    }
-
-    private void HandleVerticalFlipChanged(bool value)
-    {
-        placementManager?.ApplySelectedDoorVerticalFlip(value);
+        placementManager?.FlipSelectedOpeningFacing(OpeningPlacementType.Door);
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

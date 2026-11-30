@@ -1,0 +1,2349 @@
+# Opening Refactor Handoff - 2026-07-22
+
+## Current Goal
+
+Reduce risk and code growth around opening models, especially `OpeningTypeCatalog`, `ParametricOpeningModel`, and `WallOpeningPlacementManager`.
+
+## Completed In Marker Drag Performance Fix Follow-up
+
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningMarkerDragController.cs`
+  - Changed marker drag to update `WallOpening.CenterDistance` and call a lightweight preview callback.
+  - Removed the per-drag-event `RebuildContainer(container, true)` call from the drag path.
+  - End drag still performs the existing full `RebuildContainer(opening.Container, false)` and undo snapshot recording.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Visuals.cs`
+  - Added `UpdateOpeningDragPreview` to apply the opening transform directly under the container and mark marker visuals dirty.
+  - This moves the dragged door/window and marker without clearing/recreating generated wall segments every pointer movement.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - `Update()` now skips the marker geometry hash scan while marker drag is active.
+  - Marker geometry hash is recalculated again after drag when the full rebuild has completed.
+- Verification:
+  - Unity compile passed with `Logs/opening-marker-drag-preview-compile.log`.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+  - XML results:
+    - `Logs/opening-marker-drag-preview-catalog-tests.xml`
+    - `Logs/opening-marker-drag-preview-rail-regression.xml`
+- Note:
+  - A full `WallOpeningPlacementManagerTests` run was attempted during investigation and exposed existing unrelated failures in `ApplyLayoutSnapshot_DeactivatesRemovedStandaloneWallImmediately` and `ParametricOpeningModel_ResizesStretchParts_WithoutScalingFixedRailingBars`.
+  - Those were not included in the final performance-fix commit scope.
+
+## Completed In Split Handle/Opening Container Follow-up
+
+- `Assets/Scripts/Draw/Wall/Core/HandleManager.Drag.cs`
+  - Split-point handle dragging no longer requests full room-topology and top-view refresh every drag frame.
+  - The existing drag-end refresh still requests the full topology/top-view update after the final split position is committed.
+- `Assets/Scripts/Draw/Wall/Core/WallSelectionState.cs`
+- `Assets/Scripts/Draw/Wall/Core/WallSelectionManager.cs`
+  - Added a single selected-container lookup for DetailEdit selection state.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.StandaloneSplit.cs`
+  - `SplitSelectedWall` can now resolve a default valid split segment from a selected `WallOpeningContainer`.
+  - Container selection chooses the longest usable generated wall segment, avoiding hidden opening-base segments.
+- Verification:
+  - Unity compile passed with `Logs/split-handle-container-fix-compile.log`.
+  - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+- Remaining performance note:
+  - Opening-container span drag still calls `ApplyContainerSpanFromExternalDrag`, which can rebuild the container during drag.
+  - If the red split handle still drops frames on opening-heavy walls, the next target is a lightweight container-span drag preview that defers full `RebuildContainer` until drag end.
+
+## Completed In Split Handle Opening-Boundary Follow-up
+
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Split-handle constraints now reserve only `MinimumWallSegmentLength` around opening spans during outer container endpoint drag.
+  - This lets a split point slide freely along door/window walls except directly over a door/window span.
+  - Opening distance constraints are applied even when the dragged endpoint already satisfies the minimum container length.
+- `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+  - Updated the outer split constraint expectation from `minimumSideWallMillimeters` clearance to the smaller split-handle opening-boundary clearance.
+- Verification:
+  - Unity compile passed with `Logs/split-handle-opening-boundary-compile.log`.
+  - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+
+## Completed In Split Handle Opening-Crossing Follow-up
+
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Removed opening spans from the outer split minimum-length calculation.
+  - The split handle now avoids only the active opening span itself; if the pointer is beyond the opening span, the split point can continue to that side.
+  - If the pointer lands inside an opening span, the split point is moved to the nearest opening boundary.
+- `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+  - Extended the outer split constraint test to verify that a desired point beyond an opening span is not clamped back to the original side.
+- Verification:
+  - Unity compile passed with `Logs/split-handle-opening-crossing-compile.log`.
+  - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary` passed: 1 total, 1 passed, 0 failed.
+
+## Completed In Split Handle Opening Ownership Transfer Follow-up
+
+- User-reported regression after allowing split handles to cross openings:
+  - Top view still showed openings after crossing, but 3D view rebuilt the crossed opening area as wall.
+  - Opening positions could jump after the split handle passed a door/window.
+- Root cause:
+  - Split dragging resized the existing `WallOpeningContainer` every drag frame.
+  - `RepositionOpeningsAfterContainerSpanChange` clamped opening `CenterDistance` into the resized container.
+  - When the split point crossed an opening, the opening needed to move to the adjacent layout, but ownership stayed in the old container.
+- Implementation:
+  - `Assets/Scripts/Draw/Wall/Core/HandleManager.cs`
+    - Added drag-start opening layout snapshot storage for opening containers touched by a handle drag.
+  - `Assets/Scripts/Draw/Wall/Core/HandleManager.Drag.cs`
+    - Container span preview now uses the drag-start opening layout snapshot when available instead of repeatedly using the already-mutated container state.
+    - Drag end attempts to repartition an opening container with an adjacent standalone wall when an opening crossed the split point.
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+    - Added `TryRepartitionContainerWithAdjacentWallAtSplit`.
+    - The helper partitions opening snapshots by final split position using the drag-start world positions, removes the current container/adjacent wall layout, then recreates left/right layouts through the existing split layout creation path.
+    - It refuses to repartition if the final split point is inside an opening span.
+  - `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+    - Added a regression test for moving a crossed opening into the adjacent layout while preserving its world position-derived center distance.
+- Verification:
+  - Unity compile passed with `Logs/split-opening-cross-layout-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed with `Logs/split-opening-cross-layout-tests.xml`: 3 total, 3 passed, 0 failed.
+    - `WallOpeningPlacementManagerTests.RepartitionContainerWithAdjacentWallAtSplit_MovesCrossedOpeningToAdjacentLayout`
+    - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary`
+    - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary`
+
+## Completed In WorkState Nested Opening Wall Normalization Follow-up
+
+- User-reported issue with `WorkStates/lh_work_state0803.json`:
+  - Loading the workstate feels slow.
+  - A roughly 12.45m wall that should contain 4 windows behaves like only the left segment is selected.
+  - Adding a split point places it around the logical wall midpoint over a window.
+  - Dragging the split point causes frame drops, crossed openings can become wall-like in 3D, and crossed openings can stop receiving clicks until another opening is selected.
+- Workstate inspection:
+  - The file has 37 walls, 4 rooms, 0 furniture.
+  - The reported 12.45m wall is not stored as one wall with 4 openings.
+  - It is stored as multiple overlapping opening-container walls on the same line, all sharing the right endpoint:
+    - `wall32`: ~12.468m, 1 window
+    - `wall33`: ~10.416m, 1 window
+    - `wall34`: ~8.118m, 1 window
+    - `wall35`: ~4.427m, 1 window
+  - This causes selection overlay, split default segment resolution, handle drag, and opening ownership transfer to operate on overlapping containers instead of one logical wall.
+- Implementation:
+  - `Assets/Scripts/ProjectPersistence/LhWorkStateLoader.cs`
+    - Added load-time normalization for nested/overlapping opening walls.
+    - If two opening walls are collinear, have compatible wall metadata, one is contained in the other, and they share an endpoint, the shorter wall's openings are converted to the longer wall's distance space and merged.
+    - Merged wall ids are remapped in room wall id lists so room restoration still resolves the surviving wall.
+  - `Assets/Tests/Editor/LhWorkStateOpeningRestoreTests.cs`
+    - Added a regression test for loading nested same-endpoint opening walls as one container with four openings.
+- Verification:
+  - Unity compile passed with `Logs/workstate-overlap-opening-merge-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed with `Logs/workstate-overlap-opening-merge-tests.xml`: 2 total, 2 passed, 0 failed.
+    - `LhWorkStateOpeningRestoreTests.Load_CoalescesNestedOpeningWallsSharingEndpoint`
+    - `LhWorkStateOpeningRestoreTests.Load_RestoresDoorOpeningOnWall`
+  - Broader WorkState loader regression tests passed with `Logs/workstate-loader-overlap-regression-tests.xml`: 19 total, 19 passed, 0 failed.
+
+## Completed In Split Outer Handle Minimum-Length Follow-up
+
+- User-reported issue after loading the corrected workstate:
+  - A split point near the first window could not be dragged beyond the wall segment immediately to its right.
+  - Dragging the split point also still felt like it dropped frames.
+- Root cause:
+  - `HandleManager.CanApplySplitPointDrag` and `ConstrainSplitPointDragAgainstOpeningContainers` used `GetMinimumContainerLengthForEndpointDrag` for opening-container outer split points.
+  - That helper considers generated internal wall segment endpoints in the container, including points around openings.
+  - For an outer split handle, this preserved all generated opening segments inside the current container during drag, so the handle could be blocked before it crossed the first opening/short segment.
+  - Opening ownership transfer already repairs crossed openings at drag end using the drag-start snapshot, so this minimum-length preservation is too strict for outer split handles.
+- Implementation:
+  - `Assets/Scripts/Draw/Wall/Core/HandleManager.Drag.cs`
+    - Added `IsDraggingOuterSplitPoint`.
+    - For container outer split-point drag only, minimum container length now falls back to `minimumWallLength` instead of internal generated-segment preservation.
+    - Non-split container endpoint drags still use the stricter existing generated-segment minimum-length calculation.
+- Verification:
+  - Unity compile passed with `Logs/split-outer-handle-minlength-compile.log`.
+  - Targeted Unity EditMode tests passed with `Logs/split-outer-handle-minlength-tests.xml`: 7 total, 7 passed, 0 failed.
+    - `HandleManagerModeTests`: 4 total, 4 passed, 0 failed.
+    - `WallOpeningPlacementManagerTests.RepartitionContainerWithAdjacentWallAtSplit_MovesCrossedOpeningToAdjacentLayout`
+    - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary`
+    - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary`
+- Remaining performance note:
+  - Dragging an opening-container outer split point can still call `ApplyContainerSpanFromExternalDrag` and `RebuildContainer(container, true)` during drag.
+  - If frame drops remain after this movement fix, the next focused change should defer/heavily lighten container rebuild during split-handle drag, then do the full rebuild and opening ownership transfer on drag end.
+
+## Completed In Split Container Lightweight Preview Follow-up
+
+- User-reported issue:
+  - Creating a split point on a wall with openings is slow.
+  - Dragging that split point is severely slow.
+  - The split point still may feel blocked around openings.
+- Root cause confirmed:
+  - The largest drag-time cost was `ApplyContainerSpanFromExternalDrag` calling `RebuildContainer(container, true)` on every split-handle drag tick.
+  - `RebuildContainer` clears/recreates generated wall segments, updates opening visuals, creates filler segments, marks marker visuals, and syncs container metadata.
+  - With multiple openings, this was doing Unity object/renderer/marker churn continuously while the pointer moved.
+- Implementation:
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+    - Added optional `rebuildDuringDrag` parameter to `ApplyContainerSpanFromExternalDrag`.
+    - Added lightweight span preview path that reuses existing generated wall segment objects.
+    - The preview path updates segment endpoints, handle metadata, split flags, and opening transforms without clearing/recreating the container layout.
+    - It falls back to the existing full rebuild if the generated segment count/layout is not the expected `openings * 2 + 1`.
+  - `Assets/Scripts/Draw/Wall/Core/HandleManager.Drag.cs`
+    - Split-handle container span drag now calls `ApplyContainerSpanFromExternalDrag(..., rebuildDuringDrag: false)`.
+    - Other container endpoint drag call sites keep the default full rebuild behavior.
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+    - Added reusable preview segment storage for the lightweight preview.
+  - `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+    - Added a regression test proving lightweight preview reuses generated segment objects and updates endpoint geometry.
+- Verification:
+  - Unity compile passed with `Logs/split-container-lightweight-preview-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed with `Logs/split-container-lightweight-preview-tests.xml`: 8 total, 8 passed, 0 failed.
+    - `HandleManagerModeTests`: 4 total, 4 passed, 0 failed.
+    - `WallOpeningPlacementManagerTests.ApplyContainerSpanFromExternalDrag_LightweightPreview_ReusesGeneratedSegments`
+    - `WallOpeningPlacementManagerTests.RepartitionContainerWithAdjacentWallAtSplit_MovesCrossedOpeningToAdjacentLayout`
+    - `WallOpeningPlacementManagerTests.ConstrainContainerOuterSplitPointDrag_ClampsDraggedStartBeforeOpeningBoundary`
+    - `WallOpeningPlacementManagerTests.SplitContainerWallSegment_DoesNotSplit_WhenSplitPointTouchesOpeningBoundary`
+- Remaining behavior note:
+  - Opening ownership transfer is still drag-end based and primarily covers container plus adjacent standalone wall.
+  - If crossing remains blocked in a specific layout after this performance fix, inspect whether both sides of the split point are opening containers and extend repartition to container+container.
+
+## Completed In Split Click Placement Follow-up
+
+- User-requested UX change:
+  - The wall split button no longer immediately creates a split point at an inferred midpoint.
+  - Pressing the split button now enters split-point placement mode; each wall click creates a split point at the clicked wall position.
+  - Escape or right click cancels split-point placement mode.
+- Implementation:
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+    - Changed the split button listener to enter placement mode.
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.SplitPlacement.cs`
+    - Added DetailEdit input handling for split-point placement mode.
+    - Placement ignores non-wall UI, allows wall UI/world wall clicks, raycasts to the wall, and passes the hit point into split creation.
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.StandaloneSplit.cs`
+    - Split creation now supports an explicit world point.
+    - Standalone walls project the clicked point onto the wall axis and reject positions too close to endpoints.
+  - `Assets/Scripts/Draw/Wall/Opening/OpeningContainerSplitPlanner.cs`
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+    - Opening containers now support explicit clicked-point split distance instead of only selected-segment midpoint distance.
+    - Existing opening-span rejection remains in place, so split points are not created directly on a door/window span.
+  - `Assets/Scripts/Draw/Wall/Core/HandleManager.Drag.cs`
+    - Split handle drag constraint now uses the logical linear wall/container axis.
+    - It no longer picks the farthest pair among all connected opposite endpoints, which could produce an off-wall slider axis when generated opening segments or perpendicular walls are connected.
+  - `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+    - Added a regression test for clicked world-point projection into opening-container split distance.
+    - Updated the private reflection helper to resolve overloaded private methods by parameter compatibility.
+- Verification:
+  - Unity compile passed with `Logs/split-click-placement-final-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed:
+    - `Logs/split-click-placement-final-new-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-click-placement-final-boundary-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-click-placement-final-constraint-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-click-placement-final-repartition-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-click-placement-final-handle-mode-tests.xml`: 4 total, 4 passed, 0 failed.
+- Follow-up adjustment:
+  - Split-point placement mode now stays active after a successful split point is created.
+  - This allows continuous split placement across multiple wall clicks until the user exits with right click or Escape.
+- Follow-up verification:
+  - Unity compile passed with `Logs/split-continuous-placement-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed:
+    - `Logs/split-continuous-placement-new-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-continuous-placement-boundary-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-continuous-placement-handle-mode-tests.xml`: 4 total, 4 passed, 0 failed.
+- Note:
+  - A full `WallOpeningPlacementManagerTests` run was also attempted and still includes pre-existing unrelated failures in `ApplyLayoutSnapshot_DeactivatesRemovedStandaloneWallImmediately` and `ParametricOpeningModel_ResizesStretchParts_WithoutScalingFixedRailingBars`.
+  - The old `SplitContainerWallSegment` reflection ambiguity from this change was fixed in the test helper and the targeted split boundary test now passes.
+
+## Completed In Split Creation/Material Follow-up
+
+- User-reported issues:
+  - Split-point creation works but has a small delay after clicking a wall in split placement mode.
+  - S003 glass suddenly renders hot pink, indicating an incompatible or missing shader.
+- Root cause:
+  - Container split creation still did full synchronous layout replacement work, then requested a global topology refresh and scanned the entire wall root to reselect the nearest replacement wall.
+  - `WhiteWindow_ClearGlass.mat` is a resource material using the built-in `Standard` shader. In SRP/URP projects that material can render as hot pink, and the material rule code reused it without checking pipeline compatibility.
+- Implementation:
+  - `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+    - Container split now captures removed container walls and directly tracks the walls created by the split layouts.
+    - After split creation, it requests `RoomTopologyEvents.RequestRefreshForWallReplacement` when replacement walls are available instead of always calling `RequestRefreshAll`.
+    - Replacement selection now picks from the newly created walls instead of scanning the full wall root.
+  - `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.MaterialRules.cs`
+    - Resource profile materials are cached/used only when their shader is compatible with the current render pipeline.
+    - In SRP/URP, built-in non-URP shaders are rejected so S003 glass falls back to a runtime URP-compatible transparent material.
+  - `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+    - Added a regression test that white-window glass resolves to a compatible shader in the current render pipeline.
+- Verification:
+  - Unity compile passed with `Logs/split-material-followup-final-compile.log`.
+  - `dotnet build Assembly-CSharp.csproj` passed.
+  - `dotnet build LH.Editor.Tests.csproj` passed.
+  - Targeted Unity EditMode tests passed:
+    - `Logs/split-material-followup-final-material-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-material-followup-final-click-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-material-followup-final-boundary-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-material-followup-final-repartition-test.xml`: 1 total, 1 passed, 0 failed.
+    - `Logs/split-material-followup-final-handle-mode-tests.xml`: 4 total, 4 passed, 0 failed.
+
+## Completed In This Session
+
+- `S003` was confirmed as a window-like pass-through opening.
+- `Assets/Resources/OpeningTypeCatalog.asset`
+  - `S003` changed to `openingType: 1` (`Window`).
+  - `S003` keeps `modelLayoutKind: 2` (`WindowLike`).
+  - `S003` keeps `collisionPolicy: 1` (`PassThrough`).
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.cs`
+  - Added `WhiteSwingDoorProfile = "WHITE_SWING_DOOR_V1"`.
+  - Added runtime dispatch for `WHITE_SWING_DOOR_V1`.
+  - Added `ApplyWhiteSwingDoorLayout`.
+  - Added `ResolveWhiteSwingDoorAuthoredPartSize`.
+- `Assets/Tests/Editor/OpeningTypeCatalogTests.cs`
+  - Added catalog validation tests.
+  - Tests use reflection because `LH.Editor.Tests.asmdef` does not directly reference `Assembly-CSharp`.
+  - Coverage:
+    - duplicate `typeKey` detection
+    - supported parametric profile keys
+    - positive reference/authored sizes
+    - valid min/max size ranges
+    - `S003` is `Window + WindowLike + PassThrough`
+
+## Completed In Follow-up Session
+
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteDoorAuthoredSizes.cs`
+  - Fixed `WHITE_GLASS_FRAME_DOOR_V1` authored-size resolution for `Stretch_Top_Rail` and `Stretch_Bottom_Rail`.
+  - These rail parts now resolve from the authored rail size instead of falling back to `MinimumSize`.
+- `Assets/Scripts/Editor/OpeningModelViewerSyncWindow.cs`
+  - Updated runtime script sync to copy all `ParametricOpeningModel*.cs` partial files.
+  - The viewer main script `.meta` GUID is still preserved because existing viewer prefabs reference it.
+  - Partial script `.meta` files are copied with their source files.
+- `Assets/Tests/Editor/WallOpeningPlacementManagerTests.cs`
+  - Added a regression test for `WhiteGlassFrameDoor` rail scaling.
+- `Assets/Scripts/Furniture/FurniturePlacementManager.cs`
+  - Disabled forced furniture placement validation logs by default.
+  - `enableValidationDebugLogs` now controls normal logging behavior unless `ForceValidationDebugLogs` is intentionally re-enabled in code.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteDoorLayouts.cs`
+  - Reduced this partial to thin adapter methods.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteDoorLayoutRules.cs`
+  - Extracted white door layout calculations into `WhiteDoorOpeningLayout`.
+  - `ParametricOpeningModel` still owns part lookup and transform application through the existing `ApplyKnownPart` callback.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteDoorAuthoredSizes.cs`
+  - Replaced the nested `PartState` partial with an internal static `WhiteDoorOpeningPartSizes` helper.
+  - `PartState.ResolveAuthoredPartSize` still owns dispatch and calls the helper for white door profiles.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.EntranceDoorAuthoredSizes.cs`
+  - Extracted entrance-door authored-size rules into `EntranceDoorOpeningPartSizes`.
+  - `PartState.ResolveAuthoredPartSize` still owns dispatch and calls this helper for single entrance, lockset, and side-panel entrance door profiles.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteWindowAuthoredSizes.cs`
+  - Extracted white two-panel window authored-size rules into `WhiteWindowOpeningPartSizes`.
+  - `PartState.ResolveAuthoredPartSize` still owns dispatch and calls this helper for `WHITE_TWO_PANEL_WINDOW_V1`.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.MaterialRules.cs`
+  - Extracted profile material resolution, generated material caching, resource material loading, and shader selection into `ParametricOpeningMaterialRules`.
+  - `ParametricOpeningModel.ApplyProfileMaterials` is a thin adapter that walks cached parts and applies resolved materials.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.TransformRules.cs`
+  - Extracted stretch and axis-anchor rules into `ParametricOpeningPartTransformRules`.
+  - Moved `AxisAnchor` from a private nested enum to an internal top-level enum so the helper can return the same rule result type.
+  - `PartState` construction still owns state capture and now delegates stretch/anchor decisions to the helper.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.RailingLayout.cs`
+  - Moved balcony railing vertical bar activation, spacing, and positioning into a focused partial.
+  - This remains a partial instead of an external helper because it needs access to private cached `PartState` collections.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.PartTransforms.cs`
+  - Moved general part transform application into a focused partial without behavior changes.
+  - Extracted methods:
+    - `ApplyPart`
+    - `ResolveScaleForSize`
+    - `ResolveScaleAxis`
+    - `ResolveNextSize`
+    - `ResolveNextAxisSize`
+    - `ResolveStretchScale`
+    - `ResolveAxisPosition`
+  - `PartState` remains a private nested type.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.PartState.cs`
+  - Moved the private nested `PartState` type into its own partial file without behavior changes.
+  - Authored-size dispatch and approximate mesh-size fallback remain inside `PartState`.
+  - `PartState` remains private.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.EntranceDoorLayouts.cs`
+  - Moved `ApplySingleEntranceDoorLayout` into a focused partial without behavior changes.
+  - The method still uses `ApplyKnownPart` for part lookup and transform application.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.WhiteWindowLayouts.cs`
+  - Moved `ApplyWhiteTwoPanelWindowLayout` into a focused partial without behavior changes.
+  - The method still uses `ApplyKnownPart` for part lookup and transform application.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.PartLookup.cs`
+  - Moved `ApplyKnownPart` and `FindPart` into a focused partial without behavior changes.
+  - Layout partials continue to use this private adapter for part lookup and transform application.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.PartCache.cs`
+  - Moved `EnsureCached` into a focused partial without behavior changes.
+  - Parametric part discovery, `PartState` construction, and railing vertical bar cache sorting remain unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.SizeResolution.cs`
+  - Moved size/reference conversion helpers into a focused partial without behavior changes.
+  - Extracted methods:
+    - `ClampSize`
+    - `ToModelLocalSize`
+    - `ResolveReferenceSize`
+    - `IsDefaultReferenceSize`
+    - `ToRootLocalSize`
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.ProfileClassification.cs`
+  - Moved profile classification helpers from `ParametricOpeningModel.cs` into a focused partial without behavior changes.
+  - Extracted methods:
+    - `NormalizeProfileKey`
+    - `IsDoorProfile`
+    - `IsSingleEntranceDoorProfile`
+    - `IsEntranceDoorSidePanelProfile`
+    - `IsWindowProfile`
+    - `ContainsAny`
+  - Similar private helper methods still exist inside top-level helper classes such as `ParametricOpeningPartTransformRules`, `ParametricOpeningMaterialRules`, and authored-size helpers. These were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/ParametricOpeningModel.MaterialRules.cs`
+  - Moved `ApplyProfileMaterials` adapter from `ParametricOpeningModel.cs` into this material-focused partial without behavior changes.
+  - `ParametricOpeningMaterialRules` still owns material selection and material creation.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningTypeResolver.cs`
+  - Added an internal static helper for opening catalog lookup.
+  - Moved definition lookup by `OpeningPlacementType` and type/display key out of `WallOpeningPlacementManager.TypeCatalog.cs`.
+  - Added `ResolveTypeKey(WallOpening)` for the existing door/window key selection logic.
+  - `WallOpeningPlacementManager.TypeCatalog.cs` still owns catalog loading, option cache construction, and UI option application.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added an internal static helper for opening layout constraint calculations.
+  - Moved center-distance, width, height, and bottom-offset clamping calculations out of `WallOpeningPlacementManager.Rules.cs`.
+  - `WallOpeningPlacementManager.Rules.cs` remains a thin adapter that collects current openings, resolves catalog constraints, and preserves existing private method call sites.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningVisualResources.cs`
+  - Added an internal helper for cached cube mesh creation, placeholder material creation, and material cleanup.
+  - Removed direct cube mesh/material cache fields from `WallOpeningPlacementManager`.
+  - `WallOpeningPlacementManager.Visuals.cs` now delegates visual resource lookup to the helper while keeping opening transform/model/filler orchestration unchanged.
+  - Existing wall/segment creation paths now request the cube mesh through `GetCubeMesh()` instead of reading a field directly.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningPlaceholderVisualBuilder.cs`
+  - Added an internal static helper for opening placeholder component setup.
+  - Moved `MeshFilter`, `BoxCollider`, and `MeshRenderer` ensure/apply logic out of `WallOpeningPlacementManager.Visuals.cs`.
+  - `WallOpeningPlacementManager.Visuals.cs` still owns opening transform placement, catalog/model-prefab decision flow, filler segment creation, and marker creation.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningModelPrefabApplier.cs`
+  - Added an internal static helper for applying or clearing opening model prefabs from `OpeningTypeCatalogItem`.
+  - Moved the `OpeningTypeCatalogItem` to `WallOpening.ApplyModelPrefab` field mapping out of `WallOpeningPlacementManager.Visuals.cs`.
+  - `WallOpeningPlacementManager.Visuals.cs` still owns catalog definition lookup and placeholder visibility decision.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningVisualTransformBuilder.cs`
+  - Added an internal static helper for applying opening parent, position, rotation, and scale.
+  - Moved segment-root and standalone opening transform placement out of `WallOpeningPlacementManager.Visuals.cs`.
+  - `WallOpeningPlacementManager.Visuals.cs` uses the returned parent for existing filler segment creation.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `RefreshOpeningSelectionPresentation`.
+  - Centralized the repeated detail menu refresh, detail input refresh, and marker dirty calls used by `SelectOpening` and `ClearOpeningSelection`.
+  - Selection state changes, delete behavior, marker drag behavior, undo recording, and rebuild flow were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `DetachAndDestroyOpening`.
+  - Moved the selected-opening detach, deactivate, and destroy sequence out of `DeleteSelectedOpening`.
+  - Container-empty restore, container rebuild, wall selection refresh, snapshot capture, and undo recording were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `CapturePostDeleteLayoutSnapshot`.
+  - Moved the post-delete choice between restored-wall and container layout snapshot capture out of `DeleteSelectedOpening`.
+  - Container-empty restore, container rebuild, wall selection refresh, and undo recording were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `RecordOpeningDeleteUndo`.
+  - Moved the delete undo null-check and `RecordOpeningLayoutChange` call out of `DeleteSelectedOpening`.
+  - Delete flow state changes and snapshot capture were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `SetMarkerUIRegistered`.
+  - Centralized marker UI register/unregister null checks, add/remove calls, and marker dirty marking.
+  - Marker registration public API and marker refresh behavior were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `RebuildContainerAfterOpeningDelete`.
+  - Moved the post-delete container rebuild and selected-wall refresh path out of `DeleteSelectedOpening`.
+  - Restored-wall handling, snapshot capture, and undo recording were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `SelectRestoredWallAfterOpeningDelete`.
+  - Moved the restored-wall selection-manager null check and selection call out of `DeleteSelectedOpening`.
+  - Container rebuild, snapshot capture, and undo recording were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `TryResolveNewOpeningSpan`.
+  - Moved the gap selection and default new-opening span calculation out of `WallOpeningPlacementManager.LayoutSnapshots.cs`.
+  - `WallOpeningPlacementManager.LayoutSnapshots.cs` still owns opening collection/sorting, default size resolution, object creation, rebuild, UI selection, undo recording, and wall registry refresh.
+  - No behavior changes were intended.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `ResolveNewOpeningDimensions`.
+  - Moved door/window default width, height, depth, bottom offset selection and unit conversion out of `CreateOpeningOnSelectedWall`.
+  - Kept new-opening span resolution, object creation, rebuild, selection, undo, and wall registry refresh unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateInitializedOpening`.
+  - Moved new opening `GameObject` creation, parent assignment, layer assignment, `WallOpening` component creation, and initialization out of `CreateOpeningOnSelectedWall`.
+  - Kept selection, rebuild, undo recording, and wall registry refresh unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `FinalizeCreatedOpening`.
+  - Moved new opening selection, container rebuild, selected-wall refresh, undo recording, and wall registry refresh out of `CreateOpeningOnSelectedWall`.
+  - Opening validation, dimension resolution, span resolution, and initialized opening creation were left unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateOpeningFromSnapshot`.
+  - Moved snapshot opening `GameObject` creation, parent assignment, layer assignment, `WallOpening` component creation, and snapshot-based initialization out of `ApplyLayoutSnapshot`.
+  - Kept container creation, rebuild, and snapshot branching unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateContainerFromSnapshot`.
+  - Moved restored opening-container `GameObject` creation, transform reset, `WallOpeningContainer` component creation, and layout-snapshot initialization out of `ApplyLayoutSnapshot`.
+  - Kept opening count branching, child opening restoration, and rebuild unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `RestoreWallFromSnapshot`.
+  - Centralized restored-wall creation and handle-manager registration for both no-container snapshots and empty-container snapshots.
+  - Kept wall snapshot selection and early-return branching unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CanRestoreWallFromSnapshot`.
+  - Moved no-container wall snapshot validity check out of `ApplyLayoutSnapshot`.
+  - Kept the exact restore condition unchanged: an existing `wallObject` or a non-empty snapshot name.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `RestoreWallFromEmptyContainerSnapshot`.
+  - Moved the empty-container snapshot conversion and restored-wall registration call out of `ApplyLayoutSnapshot`.
+  - Kept the `openingCount == 0` branch and wall snapshot construction behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `RestoreOpeningsFromSnapshot`.
+  - Moved the child opening restore loop out of `ApplyLayoutSnapshot`.
+  - Kept opening snapshot order, opening count handling, container creation, and rebuild unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CaptureOpeningSnapshots`.
+  - Moved sorted opening-to-snapshot array construction out of `CaptureLayoutSnapshot(WallOpeningContainer)`.
+  - Kept opening collection, center-distance sort order, and layout snapshot field assignment unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateLayoutSnapshotFromContainer`.
+  - Moved container layout snapshot field assignment out of `CaptureLayoutSnapshot(WallOpeningContainer)`.
+  - Kept opening collection, sorting, opening snapshot capture, and all copied layout fields unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateLayoutSnapshotFromWall`.
+  - Moved no-container wall layout snapshot construction out of `CaptureLayoutSnapshot(Wall)`.
+  - Kept null handling, container snapshot delegation, wall name assignment, and wall-state capture unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `ApplyWidthDefinitionConstraint` and `ApplyHeightDefinitionConstraint`.
+  - Moved catalog width/height definition clamp application out of `ClampWidth` and `ClampHeight`.
+  - Kept initial min/max clamp order and final definition-bounded clamp behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `ApplyCenterDistanceNeighborLimits`.
+  - Moved neighbor-opening min/max distance updates out of `ClampCenterDistance`.
+  - Kept target width resolution, midpoint fallback, and final center-distance clamp unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `ApplyWidthNeighborLimits`.
+  - Moved neighbor-opening left/right width limit updates out of `ClampWidth`.
+  - Kept max-width calculation, initial width clamp, and definition-bounded clamp behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `TryUpdateBestOpeningGap`.
+  - Moved best-gap score comparison and left/right limit selection out of `TryResolveNewOpeningSpan`.
+  - Kept gap scanning order, available-width threshold, preferred-center scoring, and final span resolution unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `TryResolveOpeningGapRightLimit`.
+  - Moved new-opening gap right-limit calculation out of `TryResolveNewOpeningSpan`.
+  - Kept null next-opening handling, end-of-wall fallback, gap scanning order, and left-limit updates unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningLayoutService.cs`
+  - Added `UpdateOpeningGapLeftLimit`.
+  - Moved new-opening gap left-limit advancement out of `TryResolveNewOpeningSpan`.
+  - Kept index bounds handling, null previous-opening behavior, and gap scanning order unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `CompletePostDeleteLayout`.
+  - Moved post-delete restored-wall selection vs. container rebuild branching and after-snapshot capture out of `DeleteSelectedOpening`.
+  - Kept deletion ordering, restore/rebuild behavior, after-snapshot source, and undo recording unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Added `DeleteOpeningWithoutContainer`.
+  - Moved the container-missing delete fallback out of `DeleteSelectedOpening`.
+  - Kept selection clearing and opening `GameObject` destruction behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/OpeningContainerFactory.cs`
+  - Added an internal helper for creating and initializing `WallOpeningContainer` objects.
+  - Moved repeated container `GameObject` creation, transform reset, optional wall-layer application, component creation, and `Initialize` calls out of `WallOpeningPlacementManager.LayoutContainers.cs` and `WallOpeningPlacementManager.LayoutSnapshots.cs`.
+  - Preserved the existing layer behavior: selected-wall and split-container creation still apply the wall layer, while snapshot container restore keeps the prior no-layer path.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Reused `RestoreWallFromSnapshot` inside `RestoreContainerIfEmpty`.
+  - Removed the local duplicate restored-wall creation and handle-manager registration block.
+  - Kept empty-container detection, snapshot capture/removal, topology refresh, wall registry refresh, and marker dirty behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `SplitDistanceOverlapsOpeningSpan`.
+  - Moved split-point overlap detection for existing openings out of `SplitContainerWallSegment`.
+  - Kept split-distance bounds checking, opening collection/sorting, warning message/context, snapshot partitioning, layout rebuild, and selection refresh unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `PartitionOpeningsForSplit`.
+  - Moved split-time opening snapshot creation and left/right list partitioning out of `SplitContainerWallSegment`.
+  - Kept snapshot field mapping, left-side distance preservation, right-side distance rebasing by `splitDistance`, split layout creation, topology refresh, and selection refresh unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Reused `CreateOpeningFromSnapshot` inside `CreateSplitContainerLayout`.
+  - Removed the local duplicate split-layout opening `GameObject` creation, parent/layer assignment, `WallOpening` component creation, and snapshot initialization block.
+  - Kept split container creation, standalone-wall fallback, opening order, and rebuild behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreateSplitLayouts`.
+  - Moved the paired left/right `CreateSplitContainerLayout` calls out of `SplitContainerWallSegment`.
+  - Kept left/right layout names, endpoints, outer vertex IDs, handle suppression flags, split-point flags, opening lists, topology refresh, registry refresh, and replacement wall selection unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreateSplitOpeningContainer`.
+  - Moved split-layout `OpeningContainerFactory.Create` argument mapping out of `CreateSplitContainerLayout`.
+  - Kept layout name, wall root parent, start/end points, source snapshot wall dimensions/visual state, outer vertex IDs, handle suppression flags, split-point flags, and wall-layer application unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreateStandaloneSplitWallLayout`.
+  - Moved the no-opening split fallback's `CreateStandaloneWallSegment` argument mapping out of `CreateSplitContainerLayout`.
+  - Kept layout name, start/end points, source snapshot wall dimensions/visual state, outer vertex IDs, handle suppression flags, and split-point flags unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `ApplyHiddenBaseWallVisual`.
+  - Moved hidden base-wall visual renderer disabling and top-material clearing out of `CreateWallSegment`.
+  - Kept wall object creation/configuration, failure cleanup, handle registration, and return behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreateSegmentsRoot`.
+  - Moved segment-root `GameObject` creation, parent assignment, transform reset, and wall-layer application out of `GetOrCreateSegmentsRoot`.
+  - Kept null handling, existing-root lookup/reuse, segment root name, layer assignment, and returned transform unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CanSelectReplacementWall`.
+  - Moved replacement-wall candidate filtering out of `FindClosestVisibleWallToPoint`.
+  - Kept wall collection, active-in-hierarchy requirement, hidden opening base segment exclusion, midpoint distance scoring, best-wall update, and null fallback unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `RemoveContainerLayout`.
+  - Moved container layout lookup, child wall length-display clearing, handle-manager unregistration, deactivate, and destroy behavior out of `RemoveLayout`.
+  - Kept wall-root null handling, container-vs-standalone branching, missing-container no-op behavior, and standalone removal behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `RemoveStandaloneLayout`.
+  - Moved standalone wall lookup, handle-manager unregistration, length-display clearing, deactivate, and destroy behavior out of `RemoveLayout`.
+  - Kept wall-root null handling, container-vs-standalone branching, matching-wall lookup behavior, missing-wall no-op behavior, and container removal behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `IsMatchingStandaloneWall`.
+  - Moved standalone wall name and endpoint comparison out of `FindMatchingStandaloneWall`.
+  - Kept wall-root null handling, wall collection, null-wall skip, direct wall-root parent check, snapshot wall-data null requirement, endpoint tolerance, and null fallback unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ClearDeactivatedWallsHolder`.
+  - Moved non-drag rebuild cleanup of deactivated wall-holder children out of `RebuildContainer`.
+  - Kept transient drag rebuild begin/end behavior, non-drag-only cleanup timing, null-holder behavior, child destruction order, and layout rebuild controller arguments unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ResolveOpeningCenterDistanceAfterSpanChange`.
+  - Moved opening center-distance recalculation for external container span drags out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept movement classification, drag constraint application, wall span update, opening collection/sorting, clamp call, rebuild, and selection refresh unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ApplyOuterSplitOpeningConstraint`.
+  - Moved per-opening outer split drag constraint accumulation out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept null-opening skip behavior, effective side-wall calculation, start/end drag branching, minimum required length updates, start-distance cap, and end-distance floor unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ClampOuterSplitConstrainedDistance`.
+  - Moved constrained wall-distance cap/floor application out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept desired-point projection, start cap, end floor, infinity sentinels, constrained point reconstruction, and desired Y restoration unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `TryResolveOuterSplitMinimumLengthPoint`.
+  - Moved outer split minimum-length constrained point calculation out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept desired-point no-op return behavior, anchor selection, horizontal offset calculation, fallback direction, zero-length fallback, minimum-length projection, and desired Y restoration unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `TryResolveOuterSplitDragTarget`.
+  - Moved outer split dragged-vertex start/end classification out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept null-container handling, outer start/end vertex comparison, non-outer vertex rejection, and subsequent constraint flow unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `CanUseSegmentForSelectionRefresh`.
+  - Moved selection-refresh segment candidate filtering out of `FindClosestSegmentToDistance`.
+  - Kept container null handling, hidden opening base segment exclusion, midpoint distance scoring, best-wall update, and null fallback unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `CalculateSelectionSegmentDistanceDelta`.
+  - Moved selection-refresh midpoint projection and preferred-distance delta calculation out of `FindClosestSegmentToDistance`.
+  - Kept segment candidate filtering, wall direction projection, absolute delta scoring, best-wall update, and null fallback unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `MoveWallToDeactivatedHolderForDrag`.
+  - Moved drag rebuild wall handle/UI cleanup and deactivated-holder reparenting out of `ClearGeneratedContainerVisuals`.
+  - Kept null-wall skip behavior, selected-wall clearing order, length-display clearing order, handle unregistration, selection proxy cleanup, drag/non-drag branching, and non-drag destroy behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `DestroyGeneratedWall`.
+  - Moved non-drag generated-wall handle unregister and destroy behavior out of `ClearGeneratedContainerVisuals`.
+  - Kept null-wall skip behavior, selected-wall clearing order, length-display clearing order, drag/non-drag branching, handle unregistration, and destroy timing unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ShouldPreserveContainerChildDuringVisualClear`.
+  - Moved container child preservation checks out of `ClearGeneratedContainerVisuals`.
+  - Kept reverse child iteration, null-child skip behavior, direct `WallOpening` preservation, nested `WallOpening` preservation, segment-group preservation, and orphan child destroy behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ClearSelectedGeneratedWallDuringDrag`.
+  - Moved drag-only selected generated-wall clearing out of `ClearGeneratedContainerVisuals`.
+  - Kept null-wall skip behavior, drag-only selection clearing, selected-wall comparison, opening-selection-preserving clear call, length-display clearing order, and drag/non-drag cleanup order unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `CanUseSelectedOpeningBottomOffset`.
+  - Moved selected-opening bottom-offset guard logic out of `GetSelectedOpeningBottomOffsetMillimeters`.
+  - Kept fallback behavior, required opening type check, selected opening container check, bottom offset calculation, and millimeter conversion unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `UpdateDefaultBottomOffsetMillimeters`.
+  - Moved door/window default bottom-offset assignment out of `ApplySelectedOpeningBottomOffsetFromInput`.
+  - Kept parse failure handling, selected-opening type guard, refresh timing, container guard, bottom position clamp, height clamp, and rebuild-with-undo behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ResolveSelectedOpeningDepthFromInputMillimeters`.
+  - Moved selected-opening depth millimeter conversion, wall-thickness clamp, and catalog depth clamp out of `ApplySelectedOpeningDepthFromInput`.
+  - Kept parse failure handling, default depth update fallback, selected-opening guard, depth assignment, and rebuild-with-undo behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `CanApplySelectedOpeningDimension`.
+  - Moved selected-opening dimension type guard logic out of `ApplySelectedOpeningDimensionFromInput`.
+  - Kept parse failure handling, default dimension update fallback, refresh timing, container/apply delegate guards, unit conversion, apply failure handling, and rebuild-with-undo behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningWidthConstraint`.
+  - Moved selected-opening type-size width clamp and assignment out of `ApplySelectedOpeningTypeSizeConstraints`.
+  - Kept selected-opening/container guard, width clamp inputs, minimum segment threshold, width assignment, height/depth constraint order, and rebuild caller behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningHeightConstraint`.
+  - Moved selected-opening type-size height clamp and assignment out of `ApplySelectedOpeningTypeSizeConstraints`.
+  - Kept selected-opening/container guard, height clamp inputs, minimum segment threshold, height assignment, width/depth constraint order, and rebuild caller behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningDepthConstraint`.
+  - Moved selected-opening type-size depth catalog clamp, wall-thickness clamp, and assignment out of `ApplySelectedOpeningTypeSizeConstraints`.
+  - Kept selected-opening/container guard, catalog definition lookup, depth clamp inputs, minimum segment threshold, depth assignment, width/height constraint order, and rebuild caller behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `DestroyWallObject`.
+  - Moved repeated wall GameObject deactivate/destroy calls out of standalone layout removal and opening-container conversion.
+  - Kept handle unregister order, pending room-refresh tracking, length-display clearing, GameObject active-state change, and destroy timing unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `IsContainerEmpty`.
+  - Moved empty-container opening collection/count check out of `RestoreContainerIfEmpty`.
+  - Kept null-container guard, cached opening collection, restore skip behavior, snapshot capture, layout removal, wall restore, registry refresh, and marker-dirty timing unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `RefreshAfterEmptyContainerRestore`.
+  - Moved empty-container restore topology refresh, wall registry refresh coroutine, and marker-dirty notification out of `RestoreContainerIfEmpty`.
+  - Kept wall snapshot creation, layout removal, wall restore, topology refresh order, registry refresh argument, marker refresh timing, and restored wall return behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `BuildLayoutSnapshotFromContainer`.
+  - Moved the container-to-layout-snapshot adapter object construction out of `BuildWallSnapshotFromContainer(WallOpeningContainer)`.
+  - Kept null-container fallback values, wall snapshot adapter call, visual state transfer, vertex/handle/split-point fields, and empty-container restore behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `BuildWallDataFromLayoutSnapshot`.
+  - Moved `WallData` construction out of `BuildWallSnapshotFromContainer(OpeningLayoutSnapshot)`.
+  - Kept wall snapshot name, visual state, wall data values, vertex ids, handle suppression flags, split-point flags, and restore adapter behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `ApplyPersistentWallId`.
+  - Moved selected-wall persistent id transfer out of `GetOrCreateOpeningContainer`.
+  - Kept container creation inputs, selected-wall data null guard, persistent id source, handle unregister order, pending room-refresh tracking, length-display clearing, and wall destroy behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `RemoveOriginalWallAfterContainerCreation`.
+  - Moved original selected-wall cleanup out of `GetOrCreateOpeningContainer` after opening-container creation.
+  - Kept persistent id application order, handle unregister guard, pending room-refresh tracking, length-display clearing, wall GameObject deactivate/destroy behavior, and returned container transform unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreateOpeningContainerFromWall`.
+  - Moved selected-wall geometry capture, opening-container factory creation, and persistent wall-id application out of `GetOrCreateOpeningContainer`.
+  - Kept existing-container reuse guard, factory arguments, persistent id application timing, original-wall removal order, and returned container transform unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `TryGetContainerSplitDistance`.
+  - Moved selected segment midpoint projection and minimum split-distance validation out of `SplitContainerWallSegment`.
+  - Kept null guards, midpoint calculation, wall-direction projection, minimum segment threshold, early-return behavior, and downstream split layout creation unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `CreatePopulatedSplitOpeningContainer`.
+  - Moved split opening-container creation, opening snapshot restore loop, and rebuild call out of `CreateSplitContainerLayout`.
+  - Kept minimum length guard, empty-opening standalone branch, container factory inputs, opening restore order, and rebuild argument unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningWidthFromInput` and `ApplySelectedOpeningHeightFromInput`.
+  - Moved repeated door/window width and height dimension-input lambdas out of the public input entrypoints.
+  - Kept public methods, default-value update delegates, parsing/refresh behavior, clamp calls, minimum segment threshold, setter calls, and undo rebuild flow unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningBottomOffset`.
+  - Moved bottom-offset unit conversion, bottom clamp, bottom assignment, height reclamp, and height assignment out of `ApplySelectedOpeningBottomOffsetFromInput`.
+  - Kept parsing behavior, default bottom-offset updates, selected-opening/container guards, setter order, and undo rebuild flow unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `ApplySelectedOpeningTypeFromDropdown`.
+  - Moved repeated door/window dropdown type-key resolution, type-key assignment, size constraint application, and undo rebuild flow out of the public dropdown entrypoints.
+  - Kept public methods, selected-opening type guards, option index inputs, key resolver calls, setter calls, size constraint timing, and undo rebuild flow unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `RestoreContainerLayoutFromSnapshot`.
+  - Moved container snapshot creation, opening snapshot restore loop, and rebuild call out of `ApplyLayoutSnapshot`.
+  - Kept current/target layout removal order, wall-only restore branches, opening count handling, container creation inputs, opening restore order, and rebuild argument unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutSnapshots.cs`
+  - Added `CreateOpeningObjectFromSnapshot`.
+  - Moved snapshot-restored opening `GameObject` creation, parent assignment, and layer application out of `CreateOpeningFromSnapshot`.
+  - Kept door/window object naming, parent transform assignment, layer selection, `WallOpening` component creation, initialize arguments, and restore order unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `RefreshMarkerVisualOrQueueRemoval`.
+  - Moved per-marker null handling, stale marker queueing, and visual refresh call out of `RefreshOpeningMarkerVisuals`.
+  - Kept empty marker guard, removed-marker list clearing, null marker removal behavior, marker refresh order, and post-loop removal behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `HasMainCameraStateChanged`, `HasScreenStateChanged`, and `HasPreviewCanvasStateChanged`.
+  - Moved camera transform/ortho comparison, screen size comparison, and preview canvas comparison out of `HasCameraStateChanged`.
+  - Kept null camera behavior, position/rotation/ortho comparisons, screen width/height comparisons, preview canvas fallback values, canvas camera comparison, and final OR aggregation unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Added `AddOpeningGeometryToHash`.
+  - Moved per-opening transform, opening dimension, and container geometry hash accumulation out of `CalculateMarkerGeometryHash`.
+  - Kept wall-root guard, opening collection, opening count hash seed, inactive/null opening skip behavior, hash multiplication order, included fields, and final hash result unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `ClearContainerWallRegistrations`.
+  - Moved container child wall collection, length-display clearing, and handle unregister loop out of `RemoveContainerLayout`.
+  - Kept missing-container guard, cached wall collection, null-wall skip behavior, clear-before-unregister order, handle manager guard, container deactivate/destroy behavior, and remove-layout caller behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `DestroyContainerObject`.
+  - Moved container GameObject deactivate/destroy calls out of `RemoveContainerLayout`.
+  - Kept missing-container guard, wall registration cleanup order, null-container guard, active-state change, destroy call, and remove-layout caller behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `DestroyCreatedStandaloneSplitWall`.
+  - Moved first split-wall unregister/destroy rollback out of `SplitSelectedWall` when second wall creation fails.
+  - Kept second-wall failure guard, handle manager guard, unregister-before-destroy order, destroy call, early return behavior, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `CollectCreatedStandaloneSplitWalls`.
+  - Moved created split-wall `Wall` component lookup and list construction out of `SplitSelectedWall`.
+  - Kept first/second wall lookup order, null component skip behavior, created wall list order, topology refresh input, undo recording timing, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RecordStandaloneSplitReplacement`.
+  - Moved selected-wall unregister and undo split recording out of `SplitSelectedWall`.
+  - Kept created-wall collection timing, handle manager guard, unregister-before-undo order, undo manager guard, record inputs, selected-wall cleanup, topology refresh, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RemoveStandaloneSplitSourceWall`.
+  - Moved selected source wall length-display clearing and GameObject destroy out of `SplitSelectedWall`.
+  - Kept removed-wall reference capture timing, clear-before-destroy order, topology refresh input, registry refresh timing, selected-wall update, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RequestStandaloneSplitTopologyRefresh`.
+  - Moved standalone split wall replacement topology refresh request out of `SplitSelectedWall`.
+  - Kept created-wall count guard, removed-wall array construction, created wall list input, registry refresh timing, selected-wall update, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `SelectStandaloneSplitFirstWall`.
+  - Moved standalone split first-wall selection out of `SplitSelectedWall`.
+  - Kept registry refresh timing, wall selection manager guard, selected GameObject, selection update order, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `CanSplitStandaloneWallAtMidpoint`.
+  - Moved standalone split midpoint minimum-length guard out of `SplitSelectedWall`.
+  - Kept start/end/midpoint calculation, squared-distance comparisons, minimum segment threshold, early return behavior, and standalone split behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `HasContainerSpanEndpointMoved`.
+  - Moved container span endpoint moved threshold check out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept baseline point comparison, squared-distance threshold, moved-start/moved-end values, translated calculation inputs, drag constraint behavior, and container span drag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `IsContainerSpanTranslated`.
+  - Moved container span translation delta calculation and threshold check out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept moved-start/moved-end inputs, baseline delta comparisons, squared-distance threshold, translated value, opening center-distance resolution inputs, and container span drag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `TryConstrainContainerStartEndpointDrag`.
+  - Moved start endpoint outer split constraint guard and apply call out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept moved-start/moved-end guard, dragged vertex id, desired start point, constrained start assignment, out default value, and container span drag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `TryConstrainContainerEndEndpointDrag`.
+  - Moved end endpoint outer split constraint guard and apply call out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept moved-start/moved-end guard, dragged vertex id, desired end point, constrained end assignment, out default value, and container span drag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `HasValidContainerSpanLength`.
+  - Moved container span minimum length checks out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept old/new span distance calculation, `MinimumWallSegmentLength` threshold semantics, pre-constraint guard, post-constraint guard, and early-return behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RefreshSelectedWallAfterContainerSpanDrag`.
+  - Moved post-rebuild selected-wall refresh guard, start-drag detection, preferred distance selection, and `RefreshSelectedWallForContainer` call out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept null selection-manager guard, existing-selected-wall guard, start delta threshold, preferred start/end distance choice, and selection refresh behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RepositionOpeningsAfterContainerSpanChange`.
+  - Moved collected opening sort, baseline opening count clamp, center-distance resolution, clamping, and `SetCenterDistance` loop out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept cached opening reuse, sort order, baseline snapshot pairing, moved-start/moved-end/translated inputs, old/new length inputs, and opening reposition behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RestoreContainerSpanDragSnapshotSettings`.
+  - Moved baseline outer split point flag and handle suppression restoration out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept snapshot inputs, container flag restoration order, handle suppression restoration order, and span drag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ApplyContainerSpanEndpointConstraints`.
+  - Moved start/end endpoint constraint helper calls and constrained endpoint assignments out of `ApplyContainerSpanFromExternalDrag`.
+  - Kept moved-start/moved-end inputs, start constraint order, end constraint order, ref endpoint updates, and post-constraint length validation behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Added a new partial file with `.meta`.
+  - Moved `ApplyContainerSpanFromExternalDrag` and its focused span drag helpers out of the main `WallOpeningPlacementManager.cs`.
+  - Kept method bodies, access modifiers, helper call order, endpoint constraint flow, opening reposition flow, rebuild call, and selection refresh behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Moved `TryConstrainContainerOuterSplitPointDrag` and its outer split constraint calculation helpers from the main `WallOpeningPlacementManager.cs`.
+  - Kept cached opening collection, empty-opening return behavior, side-wall/minimum-length calculations, drag target resolution, minimum-length fallback point resolution, constrained distance clamping, and constrained point output behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Added `AccumulateOuterSplitOpeningConstraints`.
+  - Moved outer split cached-opening iteration, null-opening skip, and per-opening constraint accumulation call out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept cached opening source, iteration order, null skip behavior, wall length input, effective side-wall input, and ref constraint accumulation behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.ContainerSpanDrag.cs`
+  - Added `ApplyOuterSplitDistanceConstraints`.
+  - Moved constrained point wall-distance projection, distance clamp call, wall point reconstruction, and desired Y restoration out of `TryConstrainContainerOuterSplitPointDrag`.
+  - Kept wall direction/start inputs, drag side flags, max/min distance constraints, clamp order, returned point coordinates, and constrained point behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `RebuildContainerLayout`.
+  - Moved the `WallOpeningLayoutRebuildController.RebuildContainer` argument wiring out of `RebuildContainer`.
+  - Kept transient drag begin/end scope, deactivated wall clearing guard, rebuild controller inputs, callback wiring, and `isDragging` propagation unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Selection.cs`
+  - Moved `RefreshSelectedWallForContainer` and its segment selection helper methods from the main `WallOpeningPlacementManager.cs`.
+  - Kept container/null guards, closest segment search, hidden opening base segment filter, midpoint distance calculation, preferred distance comparison, and preserving-opening-selection call unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Visuals.cs`
+  - Moved `ClearGeneratedContainerVisuals` and its generated wall visual cleanup helpers from the main `WallOpeningPlacementManager.cs`.
+  - Kept optional wall list reuse, cached wall collection fallback, selected generated-wall clear during drag, length display clearing, drag deactivation path, destroy path, preserved child filtering, and handle unregister behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Visuals.cs`
+  - Moved `CreateFillerSegment` and `CreateCubeObject` from the main `WallOpeningPlacementManager.cs`.
+  - Kept geometry factory delegation, cube mesh lookup, filler segment inputs, cube object inputs, and visual creation behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Moved `CreateStandaloneWallSegment` from the main `WallOpeningPlacementManager.cs`.
+  - Kept standalone wall geometry factory delegation, wall root/cube mesh/length display/handle manager inputs, vertex/handle/split flags, visual state, minimum segment length, and dragging flag behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.UI.cs`
+  - Moved `UnitsToMillimeters`, `GetSelectedOpeningBottomOffsetMillimeters`, and `CanUseSelectedOpeningBottomOffset` from the main `WallOpeningPlacementManager.cs`.
+  - Kept public UI-facing API names, selected opening/type/container guard, fallback return behavior, bottom offset calculation, and unit conversion behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.StandaloneSplit.cs`
+  - Added a new partial file with `.meta`.
+  - Moved `SplitSelectedWall` and focused standalone split helper methods from the main `WallOpeningPlacementManager.cs`.
+  - Kept edit-mode guard, selected wall/container branch, midpoint guard, standalone segment creation, failure cleanup, undo recording, source wall removal, topology refresh, registry refresh coroutine, and first-wall selection behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.Rebuild.cs`
+  - Added a new partial file with `.meta`.
+  - Moved `RebuildContainer`, `RebuildContainerLayout`, and `ClearDeactivatedWallsHolder` from the main `WallOpeningPlacementManager.cs`.
+  - Kept transient drag begin/end scope, non-drag deactivated holder clearing, rebuild controller callback wiring, cached list inputs, and destroy behavior unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.cs`
+  - Added `ResolveOpeningUIControllers` and `CreateDeactivatedWallsHolder`.
+  - Moved UI controller fallback lookup and drag deactivated-wall holder creation out of `Awake`.
+  - Kept initialization order, lookup type, holder name, parent, inactive state, assigned transform, and awake registration flow unchanged.
+- `Assets/Scripts/Draw/Wall/Opening/WallOpeningPlacementManager.LayoutContainers.cs`
+  - Added `SelectClosestVisibleWallAfterContainerSplit`.
+  - Moved post-container-split closest visible wall lookup and selection update out of `SplitContainerWallSegment`.
+  - Kept selection-manager guard, split point input, closest visible wall lookup, null replacement guard, and selected wall assignment behavior unchanged.
+
+## Verification State
+
+- Unity script compilation succeeded after the reflection-based test adjustment.
+- Unity script compilation also succeeded after the follow-up changes.
+- Unity script compilation succeeded after extracting `WhiteDoorOpeningLayout`.
+- Unity script compilation succeeded after extracting `WhiteDoorOpeningPartSizes`.
+- Unity script compilation succeeded after extracting `EntranceDoorOpeningPartSizes`.
+- Unity script compilation succeeded after extracting `WhiteWindowOpeningPartSizes`.
+- Unity script compilation succeeded after extracting `ParametricOpeningMaterialRules`.
+- Unity script compilation succeeded after extracting `ParametricOpeningPartTransformRules`.
+- Unity script compilation succeeded after moving railing vertical bar layout into `ParametricOpeningModel.RailingLayout.cs`.
+- Unity script compilation succeeded after moving general part transform application into `ParametricOpeningModel.PartTransforms.cs`.
+- Unity script compilation succeeded after moving private `PartState` into `ParametricOpeningModel.PartState.cs`.
+- Unity script compilation succeeded after moving single entrance door layout into `ParametricOpeningModel.EntranceDoorLayouts.cs`.
+- Unity script compilation succeeded after moving white two-panel window layout into `ParametricOpeningModel.WhiteWindowLayouts.cs`.
+- Unity script compilation succeeded after moving part lookup/application adapters into `ParametricOpeningModel.PartLookup.cs`.
+- Unity script compilation succeeded after moving part cache construction into `ParametricOpeningModel.PartCache.cs`.
+- Unity script compilation succeeded after moving size/reference conversion helpers into `ParametricOpeningModel.SizeResolution.cs`.
+- Unity script compilation succeeded after moving profile classification helpers into `ParametricOpeningModel.ProfileClassification.cs`.
+- Unity script compilation succeeded after moving `ApplyProfileMaterials` into `ParametricOpeningModel.MaterialRules.cs`.
+- Unity script compilation succeeded after extracting `OpeningTypeResolver`.
+- EditMode test execution issue was diagnosed.
+  - Do not pass `-quit` with `-runTests`; Unity Test Framework schedules the run after editor startup and exits itself when the run completes.
+  - Use a project-relative `-testResults` path such as `Logs\test-results.xml`.
+  - With this corrected invocation, XML results are created.
+- An earlier transform-rules test retry hit Unity's `ProjectAlreadyOpenInAnotherInstance` crash path. Treat that as an environment/Unity process state issue, not a test assertion result.
+- Earlier targeted test commands used `-quit`, so they exited after script compilation without running tests or writing result XML.
+- After the part-transform partial split, a targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the part-state partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the entrance-door layout partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the white-window layout partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the part-lookup partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the part-cache partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the size-resolution partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the profile-classification partial split, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- After the material-adapter move, the same targeted EditMode test command again produced no result XML. The Unity log showed script compilation and clean batchmode exit, but no test execution/result output.
+- Corrected Test Runner verification:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningTypeResolver`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningLayoutService`, Unity script compilation succeeded.
+- After extracting `OpeningLayoutService`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningVisualResources`, Unity script compilation succeeded.
+- After extracting `OpeningVisualResources`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningPlaceholderVisualBuilder`, Unity script compilation succeeded.
+- After extracting `OpeningPlaceholderVisualBuilder`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningModelPrefabApplier`, Unity script compilation succeeded.
+- After extracting `OpeningModelPrefabApplier`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningVisualTransformBuilder`, Unity script compilation succeeded.
+- After extracting `OpeningVisualTransformBuilder`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After centralizing opening selection presentation refresh, Unity script compilation succeeded.
+- After centralizing opening selection presentation refresh, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the opening detach/destroy helper, Unity script compilation succeeded.
+- After extracting the opening detach/destroy helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the post-delete snapshot helper, Unity script compilation succeeded.
+- After extracting the post-delete snapshot helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the opening delete undo helper, Unity script compilation succeeded.
+- After extracting the opening delete undo helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After centralizing marker UI registration, Unity script compilation succeeded.
+- After centralizing marker UI registration, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the opening delete rebuild helper, Unity script compilation succeeded.
+- After extracting the opening delete rebuild helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the restored-wall selection helper, Unity script compilation succeeded.
+- After extracting the restored-wall selection helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting new-opening span calculation into `OpeningLayoutService`, Unity script compilation succeeded.
+- After extracting new-opening span calculation into `OpeningLayoutService`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting new-opening default dimension resolution, Unity script compilation succeeded.
+- After extracting new-opening default dimension resolution, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting initialized opening creation, Unity script compilation succeeded.
+- After extracting initialized opening creation, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting created opening finalization, Unity script compilation succeeded.
+- After extracting created opening finalization, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting snapshot opening restore helper, Unity script compilation succeeded.
+- After extracting snapshot opening restore helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container restore helper, Unity script compilation succeeded.
+- After extracting container restore helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting restored-wall helper, Unity script compilation succeeded.
+- After extracting restored-wall helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting wall-restore validation helper, Unity script compilation succeeded.
+- After extracting wall-restore validation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting empty-container restore helper, Unity script compilation succeeded.
+- After extracting empty-container restore helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening restore loop helper, Unity script compilation succeeded.
+- After extracting opening restore loop helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening snapshot capture helper, Unity script compilation succeeded.
+- After extracting opening snapshot capture helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting layout snapshot builder helper, Unity script compilation succeeded.
+- After extracting layout snapshot builder helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting wall snapshot builder helper, Unity script compilation succeeded.
+- After extracting wall snapshot builder helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting layout definition constraint helpers, Unity script compilation succeeded.
+- After extracting layout definition constraint helpers, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting center-distance neighbor helper, Unity script compilation succeeded.
+- After extracting center-distance neighbor helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting width neighbor helper, Unity script compilation succeeded.
+- After extracting width neighbor helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening gap evaluation helper, Unity script compilation succeeded.
+- After extracting opening gap evaluation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening gap right-limit helper, Unity script compilation succeeded.
+- After extracting opening gap right-limit helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening gap left-limit helper, Unity script compilation succeeded.
+- After extracting opening gap left-limit helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting post-delete layout helper, Unity script compilation succeeded.
+- After extracting post-delete layout helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting delete-without-container helper, Unity script compilation succeeded.
+- After extracting delete-without-container helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningContainerFactory`, Unity script compilation succeeded.
+- After extracting `OpeningContainerFactory`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+  - Unity initially reported another instance had the project open; waiting for Unity cleanup and rerunning with `Unity.com` resolved it.
+- After reusing the restored-wall helper in empty-container restore, Unity script compilation succeeded.
+- After reusing the restored-wall helper in empty-container restore, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the split overlap helper, Unity script compilation succeeded.
+- After extracting the split overlap helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting the split partition helper, Unity script compilation succeeded.
+- After extracting the split partition helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After reusing the snapshot opening helper in split layout creation, Unity script compilation succeeded.
+- After reusing the snapshot opening helper in split layout creation, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting split-layout creation helper, Unity script compilation succeeded.
+- After extracting split-layout creation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting split opening-container helper, Unity script compilation succeeded.
+- After extracting split opening-container helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split-wall helper, Unity script compilation succeeded.
+- After extracting standalone split-wall helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting hidden base-wall visual helper, Unity script compilation succeeded.
+- After extracting hidden base-wall visual helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting segments-root helper, Unity script compilation succeeded.
+- After extracting segments-root helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting replacement-wall filter helper, Unity script compilation succeeded.
+- After extracting replacement-wall filter helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container layout removal helper, Unity script compilation succeeded.
+- After extracting container layout removal helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone layout removal helper, Unity script compilation succeeded.
+- After extracting standalone layout removal helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone wall matching helper, Unity script compilation succeeded.
+- After extracting standalone wall matching helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting deactivated-holder cleanup helper, Unity script compilation succeeded.
+- After extracting deactivated-holder cleanup helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting external-span opening distance helper, Unity script compilation succeeded.
+- After extracting external-span opening distance helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+  - Initial parallel catalog execution hit Unity's single-project instance lock; rerunning the catalog test sequentially with `Unity.com` passed.
+- After extracting outer split opening constraint helper, Unity script compilation succeeded.
+- After extracting outer split opening constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting outer split distance clamp helper, Unity script compilation succeeded.
+- After extracting outer split distance clamp helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting outer split minimum point helper, Unity script compilation succeeded.
+- After extracting outer split minimum point helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting outer split drag target helper, Unity script compilation succeeded.
+- After extracting outer split drag target helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selection segment filter helper, Unity script compilation succeeded.
+- After extracting selection segment filter helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selection segment distance helper, Unity script compilation succeeded.
+- After extracting selection segment distance helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting drag wall deactivation helper, Unity script compilation succeeded.
+- After extracting drag wall deactivation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting generated wall destroy helper, Unity script compilation succeeded.
+- After extracting generated wall destroy helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container child preserve helper, Unity script compilation succeeded.
+- After extracting container child preserve helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting drag selected-wall clear helper, Unity script compilation succeeded.
+- After extracting drag selected-wall clear helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selected bottom-offset guard helper, Unity script compilation succeeded.
+- After extracting selected bottom-offset guard helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting default bottom-offset helper, Unity script compilation succeeded.
+- After extracting default bottom-offset helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selected depth input helper, Unity script compilation succeeded.
+- After extracting selected depth input helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting dimension guard helper, Unity script compilation succeeded.
+- After extracting dimension guard helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting type width constraint helper, Unity script compilation succeeded.
+- After extracting type width constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting type height constraint helper, Unity script compilation succeeded.
+- After extracting type height constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting type depth constraint helper, Unity script compilation succeeded.
+- After extracting type depth constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting wall destroy helper, Unity script compilation succeeded.
+- After extracting wall destroy helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting empty-container check helper, Unity script compilation succeeded.
+- After extracting empty-container check helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting empty-container restore refresh helper, Unity script compilation succeeded.
+- After extracting empty-container restore refresh helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container layout snapshot helper, Unity script compilation succeeded.
+- After extracting container layout snapshot helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting layout wall-data helper, Unity script compilation succeeded.
+- After extracting layout wall-data helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting persistent wall id helper, Unity script compilation succeeded.
+- After extracting persistent wall id helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting original wall removal helper, Unity script compilation succeeded.
+- After extracting original wall removal helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container wall registration cleanup helper, Unity script compilation succeeded.
+- After extracting container wall registration cleanup helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container destroy helper, Unity script compilation succeeded.
+- After extracting container destroy helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split failure cleanup helper, Unity script compilation succeeded.
+- After extracting standalone split failure cleanup helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting created split walls helper, Unity script compilation succeeded.
+- After extracting created split walls helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split record helper, Unity script compilation succeeded.
+- After extracting standalone split record helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split source removal helper, Unity script compilation succeeded.
+- After extracting standalone split source removal helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split topology refresh helper, Unity script compilation succeeded.
+- After extracting standalone split topology refresh helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split selection helper, Unity script compilation succeeded.
+- After extracting standalone split selection helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting standalone split midpoint guard helper, Unity script compilation succeeded.
+- After extracting standalone split midpoint guard helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span endpoint moved helper, Unity script compilation succeeded.
+- After extracting container span endpoint moved helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span translated helper, Unity script compilation succeeded.
+- After extracting container span translated helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container start endpoint constraint helper, Unity script compilation succeeded.
+- After extracting container start endpoint constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container end endpoint constraint helper, Unity script compilation succeeded.
+- After extracting container end endpoint constraint helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span length helper, Unity script compilation succeeded.
+- After extracting container span length helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span selection refresh helper, Unity script compilation succeeded.
+- After extracting container span selection refresh helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span opening reposition helper, Unity script compilation succeeded.
+- After extracting container span opening reposition helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span snapshot settings helper, Unity script compilation succeeded.
+- After extracting container span snapshot settings helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container span endpoint constraints helper, Unity script compilation succeeded.
+- After extracting container span endpoint constraints helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving container span drag helpers into a partial file, Unity script compilation succeeded.
+- After moving container span drag helpers into a partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving outer split constraint helpers into the container span drag partial file, Unity script compilation succeeded.
+- After moving outer split constraint helpers into the container span drag partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting outer split constraint accumulation helper, Unity script compilation succeeded.
+- After extracting outer split constraint accumulation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting outer split distance constraints helper, Unity script compilation succeeded.
+- After extracting outer split distance constraints helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container rebuild layout helper, Unity script compilation succeeded.
+- After extracting container rebuild layout helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving selection refresh helpers into the selection partial file, Unity script compilation succeeded.
+- After moving selection refresh helpers into the selection partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving generated visual clear helpers into the visuals partial file, Unity script compilation succeeded.
+- After moving generated visual clear helpers into the visuals partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving visual geometry wrapper helpers into the visuals partial file, Unity script compilation succeeded.
+- After moving visual geometry wrapper helpers into the visuals partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving standalone wall segment wrapper into the layout containers partial file, Unity script compilation succeeded.
+- After moving standalone wall segment wrapper into the layout containers partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving UI measurement helper APIs into the UI partial file, Unity script compilation succeeded.
+- After moving UI measurement helper APIs into the UI partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving standalone split helpers into a partial file, Unity script compilation succeeded.
+- After moving standalone split helpers into a partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After moving rebuild helpers into a partial file, Unity script compilation succeeded.
+- After moving rebuild helpers into a partial file, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting awake initialization helpers, Unity script compilation succeeded.
+- After extracting awake initialization helpers, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container split selection helper, Unity script compilation succeeded.
+- After extracting container split selection helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting opening-container creation helper, Unity script compilation succeeded.
+- After extracting opening-container creation helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container split-distance helper, Unity script compilation succeeded.
+- After extracting container split-distance helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting populated split opening-container helper, Unity script compilation succeeded.
+- After extracting populated split opening-container helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selected-opening width/height input helpers, Unity script compilation succeeded.
+- After extracting selected-opening width/height input helpers, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selected-opening bottom-offset apply helper, Unity script compilation succeeded.
+- After extracting selected-opening bottom-offset apply helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting selected-opening type dropdown helper, Unity script compilation succeeded.
+- After extracting selected-opening type dropdown helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container layout snapshot restore helper, Unity script compilation succeeded.
+- After extracting container layout snapshot restore helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting snapshot opening object helper, Unity script compilation succeeded.
+- After extracting snapshot opening object helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting marker refresh helper, Unity script compilation succeeded.
+- After extracting marker refresh helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting camera state comparison helpers, Unity script compilation succeeded.
+- After extracting camera state comparison helpers, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting marker geometry hash helper, Unity script compilation succeeded.
+- After extracting marker geometry hash helper, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningContainerSplitPlanner`, Unity script compilation succeeded.
+- `OpeningContainerSplitPlanner` now owns container split distance calculation, split/opening-span overlap detection, and opening snapshot partitioning for container splits.
+- `WallOpeningPlacementManager.LayoutContainers.cs` delegates those pure split-planning operations to the helper and still owns Unity object removal/creation, topology refresh, and selection orchestration.
+- After extracting `OpeningContainerSplitPlanner`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningContainerSnapshotBuilder`, Unity script compilation succeeded.
+- `OpeningContainerSnapshotBuilder` now owns empty opening-container to wall-snapshot conversion and opening-layout-snapshot to wall-snapshot conversion.
+- `WallOpeningPlacementManager.LayoutContainers.cs` and `WallOpeningPlacementManager.LayoutSnapshots.cs` delegate those data conversions to the helper while keeping restore/remove/rebuild orchestration unchanged.
+- After extracting `OpeningContainerSnapshotBuilder`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `OpeningWallLookup`, Unity script compilation succeeded.
+- `OpeningWallLookup` now owns standalone wall matching for layout removal and closest visible replacement wall lookup after container split.
+- `WallOpeningPlacementManager.LayoutContainers.cs` delegates wall search/filter logic to the helper while keeping unregister, destroy, selection, and refresh orchestration unchanged.
+- After extracting `OpeningWallLookup`, corrected Test Runner verification passed:
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After pausing `WallOpeningPlacementManager` splitting and moving to `HandleManager`, extracted `HandleGeometryUtility`.
+- `HandleGeometryUtility` now owns finite world-point validation, wall handle geometry validation, and XZ-plane squared distance calculation.
+- `HandleManager.Registry.cs`, `HandleManager.UI.cs`, and `HandleManager.cs` delegate those pure geometry checks to the helper while keeping vertex id allocation, group merge, UI positioning, and registration orchestration unchanged.
+- After extracting `HandleGeometryUtility`, Unity script compilation succeeded.
+- After extracting `HandleGeometryUtility`, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extending `HandleGeometryUtility` with drag calculations, Unity script compilation succeeded.
+- `HandleGeometryUtility` now also owns pointer drag-threshold comparison and split-point drag projection/clamping to a segment.
+- `HandleManager.Drag.cs` delegates those calculations to the helper while keeping input state, snap lookup, wall mutation, undo, and UI color updates unchanged.
+- After extending `HandleGeometryUtility` with drag calculations, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting handle plane projection into `HandleGeometryUtility`, Unity script compilation succeeded.
+- `HandleGeometryUtility` now owns pointer ray projection onto the drag plane.
+- `HandleManager.TryGetMouseWorldPoint` keeps drag-plane availability state and delegates projection to the helper.
+- After extracting handle plane projection, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting container endpoint drag geometry into `HandleGeometryUtility`, Unity script compilation succeeded.
+- `HandleGeometryUtility` now also owns container endpoint minimum-length calculation and container child endpoint remapping during external span drag.
+- `HandleManager.ContainerDrag.cs` delegates those calculations to the helper while keeping container lookup, wall/opening mutation, renderer movement, undo, and rebuild orchestration unchanged.
+- After extracting container endpoint drag geometry, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting `HandleContainerLookupUtility`, Unity script compilation succeeded.
+- `HandleContainerLookupUtility` now owns opening-container outer wall lookup by container outer vertex ids.
+- `HandleManager.ContainerDrag.cs` delegates that lookup to the helper while keeping child transform mutation, wall/opening mutation, renderer movement, undo, and rebuild orchestration unchanged.
+- After extracting handle container lookup, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting linear-chain span resolution inside `HandleManager.Drag.cs`, Unity script compilation succeeded.
+- `TryApplyLinearSplitChainKeepingDraggedEndpoint` now delegates repeated vertex-order to start/end point resolution to `TryResolveLinearChainElementSpan`.
+- Wall/container mutation order, deferred container application, undo capture, and rebuild orchestration were left unchanged.
+- After extracting linear-chain span resolution, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After extracting original segment length resolution inside `HandleManager.Drag.cs`, Unity script compilation succeeded.
+- The repeated original segment length collection and minimum required total length calculation is now centralized in `TryResolveOriginalSegmentLengths`.
+- Dragged endpoint adjustment, wall/container span application, undo capture, and rebuild orchestration were left unchanged.
+- After extracting original segment length resolution, corrected Test Runner verification passed:
+  - `HandleManagerModeTests` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After reusing the furniture bounds footprint helper, Unity script compilation succeeded.
+- `FurniturePlacementManager.IsBoundsFootprintInsidePolygonXZ` now reuses `GetBoundsFootprintPoints` instead of rebuilding the same five footprint points inline.
+- Bounds containment behavior, room resolution, placement validation, selection, and placement lifecycle flow were left unchanged.
+- After reusing the furniture bounds footprint helper, corrected Test Runner verification passed:
+  - `EditorViewModeManagerTests.FurniturePlacement*` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After simplifying furniture placement room resolution, Unity script compilation succeeded.
+- Removed the unused `currentColliders` cache field and collapsed `ResolvePlacementRoom` to its existing pointer-room-first rule while keeping the reflected private helper available for tests.
+- Placement validation, room containment lookup, active selection state, and placement lifecycle flow were left unchanged.
+- After simplifying furniture placement room resolution, corrected Test Runner verification passed:
+  - `EditorViewModeManagerTests.FurniturePlacement*` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- After flattening furniture placement debug reason resolution, Unity script compilation succeeded.
+- `ResolvePlacementDebugReason` now returns valid/overlap outcomes through the placement-room-present branch and handles rejected room cases with a flatter condition order.
+- Debug reason strings, placement validation, room containment lookup, and placement lifecycle flow were left unchanged.
+- After flattening furniture placement debug reason resolution, corrected Test Runner verification passed:
+  - `EditorViewModeManagerTests.FurniturePlacement*` passed: 4 total, 4 passed, 0 failed.
+  - `OpeningTypeCatalogTests` passed: 4 total, 4 passed, 0 failed.
+  - `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passed: 1 total, 1 passed, 0 failed.
+- Relevant logs:
+  - `Logs/opening-catalog-tests.log`
+  - `Logs/wall-opening-placement-tests-rerun.log`
+  - `Logs/wall-opening-placement-manager-tests.log`
+  - `Logs/wall-opening-placement-manager-tests-rerun.log`
+  - `Logs/white-door-layout-helper-compile.log`
+  - `Logs/white-door-layout-helper-test.log`
+  - `Logs/white-door-authored-size-helper-compile.log`
+  - `Logs/white-door-authored-size-helper-test.log`
+  - `Logs/entrance-door-authored-size-helper-compile.log`
+  - `Logs/entrance-door-authored-size-helper-test.log`
+  - `Logs/white-window-authored-size-helper-compile.log`
+  - `Logs/white-window-authored-size-helper-test.log`
+  - `Logs/parametric-opening-material-rules-compile.log`
+  - `Logs/parametric-opening-material-rules-test.log`
+  - `Logs/parametric-opening-transform-rules-compile.log`
+  - `Logs/parametric-opening-transform-rules-test.log`
+  - `Logs/parametric-opening-railing-layout-compile.log`
+  - `Logs/parametric-opening-railing-layout-test.log`
+  - `Logs/parametric-opening-part-transforms-compile.log`
+  - `Logs/parametric-opening-part-transforms-test.log`
+  - `Logs/parametric-opening-part-state-compile.log`
+  - `Logs/parametric-opening-part-state-test.log`
+  - `Logs/parametric-opening-entrance-layouts-compile.log`
+  - `Logs/parametric-opening-entrance-layouts-test.log`
+  - `Logs/parametric-opening-white-window-layouts-compile.log`
+  - `Logs/parametric-opening-white-window-layouts-test.log`
+  - `Logs/parametric-opening-part-lookup-compile.log`
+  - `Logs/parametric-opening-part-lookup-test.log`
+  - `Logs/parametric-opening-part-cache-compile.log`
+  - `Logs/parametric-opening-part-cache-test.log`
+  - `Logs/parametric-opening-size-resolution-compile.log`
+  - `Logs/parametric-opening-size-resolution-test.log`
+  - `Logs/parametric-opening-profile-classification-compile.log`
+  - `Logs/parametric-opening-profile-classification-test.log`
+  - `Logs/parametric-opening-material-adapter-compile.log`
+  - `Logs/parametric-opening-material-adapter-test.log`
+  - `Logs/test-runner-opening-catalog-no-quit.log`
+  - `Logs/test-runner-opening-catalog-relative-no-quit.log`
+  - `Logs/test-runner-opening-catalog-relative-no-quit.xml`
+  - `Logs/wall-opening-placement-rail-regression-no-quit.log`
+  - `Logs/wall-opening-placement-rail-regression-no-quit.xml`
+  - `Logs/opening-type-resolver-compile.log`
+  - `Logs/opening-type-resolver-catalog-tests.log`
+  - `Logs/opening-type-resolver-catalog-tests.xml`
+  - `Logs/opening-type-resolver-rail-regression.log`
+  - `Logs/opening-type-resolver-rail-regression.xml`
+  - `Logs/opening-layout-service-compile.log`
+  - `Logs/opening-layout-service-final-compile.log`
+  - `Logs/opening-layout-service-catalog-tests.log`
+  - `Logs/opening-layout-service-catalog-tests.xml`
+  - `Logs/opening-layout-service-rail-regression.log`
+  - `Logs/opening-layout-service-rail-regression.xml`
+  - `Logs/opening-visual-resources-compile.log`
+  - `Logs/opening-visual-resources-catalog-tests.log`
+  - `Logs/opening-visual-resources-catalog-tests.xml`
+  - `Logs/opening-visual-resources-rail-regression.log`
+  - `Logs/opening-visual-resources-rail-regression.xml`
+  - `Logs/opening-placeholder-visual-builder-compile.log`
+  - `Logs/opening-placeholder-visual-builder-catalog-tests.log`
+  - `Logs/opening-placeholder-visual-builder-catalog-tests.xml`
+  - `Logs/opening-placeholder-visual-builder-rail-regression.log`
+  - `Logs/opening-placeholder-visual-builder-rail-regression.xml`
+  - `Logs/opening-model-prefab-applier-compile.log`
+  - `Logs/opening-model-prefab-applier-catalog-tests.log`
+  - `Logs/opening-model-prefab-applier-catalog-tests.xml`
+  - `Logs/opening-model-prefab-applier-rail-regression.log`
+  - `Logs/opening-model-prefab-applier-rail-regression.xml`
+  - `Logs/opening-visual-transform-builder-compile.log`
+  - `Logs/opening-visual-transform-builder-catalog-tests.log`
+  - `Logs/opening-visual-transform-builder-catalog-tests.xml`
+  - `Logs/opening-visual-transform-builder-rail-regression.log`
+  - `Logs/opening-visual-transform-builder-rail-regression.xml`
+  - `Logs/opening-selection-presentation-compile.log`
+  - `Logs/opening-selection-presentation-catalog-tests.log`
+  - `Logs/opening-selection-presentation-catalog-tests.xml`
+  - `Logs/opening-selection-presentation-rail-regression.log`
+  - `Logs/opening-selection-presentation-rail-regression.xml`
+  - `Logs/opening-detach-destroy-compile.log`
+  - `Logs/opening-detach-destroy-catalog-tests.log`
+  - `Logs/opening-detach-destroy-catalog-tests.xml`
+  - `Logs/opening-detach-destroy-rail-regression.log`
+  - `Logs/opening-detach-destroy-rail-regression.xml`
+  - `Logs/opening-post-delete-snapshot-compile.log`
+  - `Logs/opening-post-delete-snapshot-catalog-tests.log`
+  - `Logs/opening-post-delete-snapshot-catalog-tests.xml`
+  - `Logs/opening-post-delete-snapshot-rail-regression.log`
+  - `Logs/opening-post-delete-snapshot-rail-regression.xml`
+  - `Logs/opening-delete-undo-helper-compile.log`
+  - `Logs/opening-delete-undo-helper-catalog-tests.log`
+  - `Logs/opening-delete-undo-helper-catalog-tests.xml`
+  - `Logs/opening-delete-undo-helper-rail-regression.log`
+  - `Logs/opening-delete-undo-helper-rail-regression.xml`
+  - `Logs/opening-marker-registration-helper-compile.log`
+  - `Logs/opening-marker-registration-helper-catalog-tests.log`
+  - `Logs/opening-marker-registration-helper-catalog-tests.xml`
+  - `Logs/opening-marker-registration-helper-rail-regression.log`
+  - `Logs/opening-marker-registration-helper-rail-regression.xml`
+  - `Logs/opening-delete-rebuild-helper-compile.log`
+  - `Logs/opening-delete-rebuild-helper-catalog-tests.log`
+  - `Logs/opening-delete-rebuild-helper-catalog-tests.xml`
+  - `Logs/opening-delete-rebuild-helper-rail-regression.log`
+  - `Logs/opening-delete-rebuild-helper-rail-regression.xml`
+  - `Logs/opening-delete-restored-wall-selection-compile.log`
+  - `Logs/opening-delete-restored-wall-selection-catalog-tests.log`
+  - `Logs/opening-delete-restored-wall-selection-catalog-tests.xml`
+  - `Logs/opening-delete-restored-wall-selection-rail-regression.log`
+  - `Logs/opening-delete-restored-wall-selection-rail-regression.xml`
+  - `Logs/opening-span-layout-service-compile.log`
+  - `Logs/opening-span-layout-service-catalog-tests.log`
+  - `Logs/opening-span-layout-service-catalog-tests.xml`
+  - `Logs/opening-span-layout-service-rail-regression.log`
+  - `Logs/opening-span-layout-service-rail-regression.xml`
+  - `Logs/opening-default-dimensions-helper-compile.log`
+  - `Logs/opening-default-dimensions-helper-catalog-tests.log`
+  - `Logs/opening-default-dimensions-helper-catalog-tests.xml`
+  - `Logs/opening-default-dimensions-helper-rail-regression.log`
+  - `Logs/opening-default-dimensions-helper-rail-regression.xml`
+  - `Logs/opening-create-initialized-helper-compile.log`
+  - `Logs/opening-create-initialized-helper-catalog-tests.log`
+  - `Logs/opening-create-initialized-helper-catalog-tests.xml`
+  - `Logs/opening-create-initialized-helper-rail-regression.log`
+  - `Logs/opening-create-initialized-helper-rail-regression.xml`
+  - `Logs/opening-finalize-created-helper-compile.log`
+  - `Logs/opening-finalize-created-helper-catalog-tests.log`
+  - `Logs/opening-finalize-created-helper-catalog-tests.xml`
+  - `Logs/opening-finalize-created-helper-rail-regression.log`
+  - `Logs/opening-finalize-created-helper-rail-regression.xml`
+  - `Logs/opening-snapshot-restore-helper-compile.log`
+  - `Logs/opening-snapshot-restore-helper-catalog-tests.log`
+  - `Logs/opening-snapshot-restore-helper-catalog-tests.xml`
+  - `Logs/opening-snapshot-restore-helper-rail-regression.log`
+  - `Logs/opening-snapshot-restore-helper-rail-regression.xml`
+  - `Logs/opening-container-restore-helper-compile.log`
+  - `Logs/opening-container-restore-helper-catalog-tests.log`
+  - `Logs/opening-container-restore-helper-catalog-tests.xml`
+  - `Logs/opening-container-restore-helper-rail-regression.log`
+  - `Logs/opening-container-restore-helper-rail-regression.xml`
+  - `Logs/opening-restore-wall-helper-compile.log`
+  - `Logs/opening-restore-wall-helper-catalog-tests.log`
+  - `Logs/opening-restore-wall-helper-catalog-tests.xml`
+  - `Logs/opening-restore-wall-helper-rail-regression.log`
+  - `Logs/opening-restore-wall-helper-rail-regression.xml`
+  - `Logs/opening-wall-restore-validation-helper-compile.log`
+  - `Logs/opening-wall-restore-validation-helper-catalog-tests.log`
+  - `Logs/opening-wall-restore-validation-helper-catalog-tests.xml`
+  - `Logs/opening-wall-restore-validation-helper-rail-regression.log`
+  - `Logs/opening-wall-restore-validation-helper-rail-regression.xml`
+  - `Logs/opening-empty-container-restore-helper-compile.log`
+  - `Logs/opening-empty-container-restore-helper-catalog-tests.log`
+  - `Logs/opening-empty-container-restore-helper-catalog-tests.xml`
+  - `Logs/opening-empty-container-restore-helper-rail-regression.log`
+  - `Logs/opening-empty-container-restore-helper-rail-regression.xml`
+  - `Logs/opening-restore-loop-helper-compile.log`
+  - `Logs/opening-restore-loop-helper-catalog-tests.log`
+  - `Logs/opening-restore-loop-helper-catalog-tests.xml`
+  - `Logs/opening-restore-loop-helper-rail-regression.log`
+  - `Logs/opening-restore-loop-helper-rail-regression.xml`
+  - `Logs/opening-capture-snapshots-helper-compile.log`
+  - `Logs/opening-capture-snapshots-helper-catalog-tests.log`
+  - `Logs/opening-capture-snapshots-helper-catalog-tests.xml`
+  - `Logs/opening-capture-snapshots-helper-rail-regression.log`
+  - `Logs/opening-capture-snapshots-helper-rail-regression.xml`
+  - `Logs/opening-layout-snapshot-builder-helper-compile.log`
+  - `Logs/opening-layout-snapshot-builder-helper-catalog-tests.log`
+  - `Logs/opening-layout-snapshot-builder-helper-catalog-tests.xml`
+  - `Logs/opening-layout-snapshot-builder-helper-rail-regression.log`
+  - `Logs/opening-layout-snapshot-builder-helper-rail-regression.xml`
+  - `Logs/opening-wall-snapshot-builder-helper-compile.log`
+  - `Logs/opening-wall-snapshot-builder-helper-catalog-tests.log`
+  - `Logs/opening-wall-snapshot-builder-helper-catalog-tests.xml`
+  - `Logs/opening-wall-snapshot-builder-helper-rail-regression.log`
+  - `Logs/opening-wall-snapshot-builder-helper-rail-regression.xml`
+  - `Logs/opening-layout-definition-constraint-helper-compile.log`
+  - `Logs/opening-layout-definition-constraint-helper-catalog-tests.log`
+  - `Logs/opening-layout-definition-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-layout-definition-constraint-helper-rail-regression.log`
+  - `Logs/opening-layout-definition-constraint-helper-rail-regression.xml`
+  - `Logs/opening-center-distance-neighbor-helper-compile.log`
+  - `Logs/opening-center-distance-neighbor-helper-catalog-tests.log`
+  - `Logs/opening-center-distance-neighbor-helper-catalog-tests.xml`
+  - `Logs/opening-center-distance-neighbor-helper-rail-regression.log`
+  - `Logs/opening-center-distance-neighbor-helper-rail-regression.xml`
+  - `Logs/opening-width-neighbor-helper-compile.log`
+  - `Logs/opening-width-neighbor-helper-catalog-tests.log`
+  - `Logs/opening-width-neighbor-helper-catalog-tests.xml`
+  - `Logs/opening-width-neighbor-helper-rail-regression.log`
+  - `Logs/opening-width-neighbor-helper-rail-regression.xml`
+  - `Logs/opening-gap-evaluation-helper-compile.log`
+  - `Logs/opening-gap-evaluation-helper-catalog-tests.log`
+  - `Logs/opening-gap-evaluation-helper-catalog-tests.xml`
+  - `Logs/opening-gap-evaluation-helper-rail-regression.log`
+  - `Logs/opening-gap-evaluation-helper-rail-regression.xml`
+  - `Logs/opening-gap-right-limit-helper-compile.log`
+  - `Logs/opening-gap-right-limit-helper-catalog-tests.log`
+  - `Logs/opening-gap-right-limit-helper-catalog-tests.xml`
+  - `Logs/opening-gap-right-limit-helper-rail-regression.log`
+  - `Logs/opening-gap-right-limit-helper-rail-regression.xml`
+  - `Logs/opening-gap-left-limit-helper-compile.log`
+  - `Logs/opening-gap-left-limit-helper-catalog-tests.log`
+  - `Logs/opening-gap-left-limit-helper-catalog-tests.xml`
+  - `Logs/opening-gap-left-limit-helper-rail-regression.log`
+  - `Logs/opening-gap-left-limit-helper-rail-regression.xml`
+  - `Logs/opening-post-delete-layout-helper-compile.log`
+  - `Logs/opening-post-delete-layout-helper-catalog-tests.log`
+  - `Logs/opening-post-delete-layout-helper-catalog-tests.xml`
+  - `Logs/opening-post-delete-layout-helper-rail-regression.log`
+  - `Logs/opening-post-delete-layout-helper-rail-regression.xml`
+  - `Logs/opening-delete-without-container-helper-compile.log`
+  - `Logs/opening-delete-without-container-helper-catalog-tests.log`
+  - `Logs/opening-delete-without-container-helper-catalog-tests.xml`
+  - `Logs/opening-delete-without-container-helper-rail-regression.log`
+  - `Logs/opening-delete-without-container-helper-rail-regression.xml`
+  - `Logs/opening-container-factory-compile.log`
+  - `Logs/opening-container-factory-catalog-tests.log`
+  - `Logs/opening-container-factory-catalog-tests.xml`
+  - `Logs/opening-container-factory-rail-regression.log`
+  - `Logs/opening-container-factory-rail-regression.xml`
+  - `Logs/opening-empty-restore-wall-helper-compile.log`
+  - `Logs/opening-empty-restore-wall-helper-catalog-tests.log`
+  - `Logs/opening-empty-restore-wall-helper-catalog-tests.xml`
+  - `Logs/opening-empty-restore-wall-helper-rail-regression.log`
+  - `Logs/opening-empty-restore-wall-helper-rail-regression.xml`
+  - `Logs/opening-split-overlap-helper-compile.log`
+  - `Logs/opening-split-overlap-helper-catalog-tests.log`
+  - `Logs/opening-split-overlap-helper-catalog-tests.xml`
+  - `Logs/opening-split-overlap-helper-rail-regression.log`
+  - `Logs/opening-split-overlap-helper-rail-regression.xml`
+  - `Logs/opening-split-partition-helper-compile.log`
+  - `Logs/opening-split-partition-helper-catalog-tests.log`
+  - `Logs/opening-split-partition-helper-catalog-tests.xml`
+  - `Logs/opening-split-partition-helper-rail-regression.log`
+  - `Logs/opening-split-partition-helper-rail-regression.xml`
+  - `Logs/opening-split-snapshot-helper-reuse-compile.log`
+  - `Logs/opening-split-snapshot-helper-reuse-catalog-tests.log`
+  - `Logs/opening-split-snapshot-helper-reuse-catalog-tests.xml`
+  - `Logs/opening-split-snapshot-helper-reuse-rail-regression.log`
+  - `Logs/opening-split-snapshot-helper-reuse-rail-regression.xml`
+  - `Logs/opening-split-layouts-helper-compile.log`
+  - `Logs/opening-split-layouts-helper-catalog-tests.log`
+  - `Logs/opening-split-layouts-helper-catalog-tests.xml`
+  - `Logs/opening-split-layouts-helper-rail-regression.log`
+  - `Logs/opening-split-layouts-helper-rail-regression.xml`
+  - `Logs/opening-split-container-helper-compile.log`
+  - `Logs/opening-split-container-helper-catalog-tests.log`
+  - `Logs/opening-split-container-helper-catalog-tests.xml`
+  - `Logs/opening-split-container-helper-rail-regression.log`
+  - `Logs/opening-split-container-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-wall-helper-compile.log`
+  - `Logs/opening-standalone-split-wall-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-wall-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-wall-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-wall-helper-rail-regression.xml`
+  - `Logs/opening-hidden-base-wall-visual-helper-compile.log`
+  - `Logs/opening-hidden-base-wall-visual-helper-catalog-tests.log`
+  - `Logs/opening-hidden-base-wall-visual-helper-catalog-tests.xml`
+  - `Logs/opening-hidden-base-wall-visual-helper-rail-regression.log`
+  - `Logs/opening-hidden-base-wall-visual-helper-rail-regression.xml`
+  - `Logs/opening-segments-root-helper-compile.log`
+  - `Logs/opening-segments-root-helper-catalog-tests.log`
+  - `Logs/opening-segments-root-helper-catalog-tests.xml`
+  - `Logs/opening-segments-root-helper-rail-regression.log`
+  - `Logs/opening-segments-root-helper-rail-regression.xml`
+  - `Logs/opening-replacement-wall-filter-helper-compile.log`
+  - `Logs/opening-replacement-wall-filter-helper-catalog-tests.log`
+  - `Logs/opening-replacement-wall-filter-helper-catalog-tests.xml`
+  - `Logs/opening-replacement-wall-filter-helper-rail-regression.log`
+  - `Logs/opening-replacement-wall-filter-helper-rail-regression.xml`
+  - `Logs/opening-remove-container-layout-helper-compile.log`
+  - `Logs/opening-remove-container-layout-helper-catalog-tests.log`
+  - `Logs/opening-remove-container-layout-helper-catalog-tests.xml`
+  - `Logs/opening-remove-container-layout-helper-rail-regression.log`
+  - `Logs/opening-remove-container-layout-helper-rail-regression.xml`
+  - `Logs/opening-remove-standalone-layout-helper-compile.log`
+  - `Logs/opening-remove-standalone-layout-helper-catalog-tests.log`
+  - `Logs/opening-remove-standalone-layout-helper-catalog-tests.xml`
+  - `Logs/opening-remove-standalone-layout-helper-rail-regression.log`
+  - `Logs/opening-remove-standalone-layout-helper-rail-regression.xml`
+  - `Logs/opening-standalone-wall-match-helper-compile.log`
+  - `Logs/opening-standalone-wall-match-helper-catalog-tests.log`
+  - `Logs/opening-standalone-wall-match-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-wall-match-helper-rail-regression.log`
+  - `Logs/opening-standalone-wall-match-helper-rail-regression.xml`
+  - `Logs/opening-clear-deactivated-holder-helper-compile.log`
+  - `Logs/opening-clear-deactivated-holder-helper-catalog-tests.log`
+  - `Logs/opening-clear-deactivated-holder-helper-catalog-tests.xml`
+  - `Logs/opening-clear-deactivated-holder-helper-rail-regression.log`
+  - `Logs/opening-clear-deactivated-holder-helper-rail-regression.xml`
+  - `Logs/opening-external-span-distance-helper-compile.log`
+  - `Logs/opening-external-span-distance-helper-catalog-tests.log`
+  - `Logs/opening-external-span-distance-helper-catalog-tests.xml`
+  - `Logs/opening-external-span-distance-helper-rail-regression.log`
+  - `Logs/opening-external-span-distance-helper-rail-regression.xml`
+  - `Logs/opening-outer-split-constraint-helper-compile.log`
+  - `Logs/opening-outer-split-constraint-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-constraint-helper-rail-regression.log`
+  - `Logs/opening-outer-split-constraint-helper-rail-regression.xml`
+  - `Logs/opening-outer-split-distance-clamp-helper-compile.log`
+  - `Logs/opening-outer-split-distance-clamp-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-distance-clamp-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-distance-clamp-helper-rail-regression.log`
+  - `Logs/opening-outer-split-distance-clamp-helper-rail-regression.xml`
+  - `Logs/opening-outer-split-minimum-point-helper-compile.log`
+  - `Logs/opening-outer-split-minimum-point-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-minimum-point-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-minimum-point-helper-rail-regression.log`
+  - `Logs/opening-outer-split-minimum-point-helper-rail-regression.xml`
+  - `Logs/opening-outer-split-drag-target-helper-compile.log`
+  - `Logs/opening-outer-split-drag-target-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-drag-target-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-drag-target-helper-rail-regression.log`
+  - `Logs/opening-outer-split-drag-target-helper-rail-regression.xml`
+  - `Logs/opening-selection-segment-filter-helper-compile.log`
+  - `Logs/opening-selection-segment-filter-helper-catalog-tests.log`
+  - `Logs/opening-selection-segment-filter-helper-catalog-tests.xml`
+  - `Logs/opening-selection-segment-filter-helper-rail-regression.log`
+  - `Logs/opening-selection-segment-filter-helper-rail-regression.xml`
+  - `Logs/opening-selection-segment-distance-helper-compile.log`
+  - `Logs/opening-selection-segment-distance-helper-catalog-tests.log`
+  - `Logs/opening-selection-segment-distance-helper-catalog-tests.xml`
+  - `Logs/opening-selection-segment-distance-helper-rail-regression.log`
+  - `Logs/opening-selection-segment-distance-helper-rail-regression.xml`
+  - `Logs/opening-drag-wall-deactivation-helper-compile.log`
+  - `Logs/opening-drag-wall-deactivation-helper-catalog-tests.log`
+  - `Logs/opening-drag-wall-deactivation-helper-catalog-tests.xml`
+  - `Logs/opening-drag-wall-deactivation-helper-rail-regression.log`
+  - `Logs/opening-drag-wall-deactivation-helper-rail-regression.xml`
+  - `Logs/opening-generated-wall-destroy-helper-compile.log`
+  - `Logs/opening-generated-wall-destroy-helper-catalog-tests.log`
+  - `Logs/opening-generated-wall-destroy-helper-catalog-tests.xml`
+  - `Logs/opening-generated-wall-destroy-helper-rail-regression.log`
+  - `Logs/opening-generated-wall-destroy-helper-rail-regression.xml`
+  - `Logs/opening-container-child-preserve-helper-compile.log`
+  - `Logs/opening-container-child-preserve-helper-catalog-tests.log`
+  - `Logs/opening-container-child-preserve-helper-catalog-tests.xml`
+  - `Logs/opening-container-child-preserve-helper-rail-regression.log`
+  - `Logs/opening-container-child-preserve-helper-rail-regression.xml`
+  - `Logs/opening-drag-selected-wall-clear-helper-compile.log`
+  - `Logs/opening-drag-selected-wall-clear-helper-catalog-tests.log`
+  - `Logs/opening-drag-selected-wall-clear-helper-catalog-tests.xml`
+  - `Logs/opening-drag-selected-wall-clear-helper-rail-regression.log`
+  - `Logs/opening-drag-selected-wall-clear-helper-rail-regression.xml`
+  - `Logs/opening-selected-bottom-offset-guard-helper-compile.log`
+  - `Logs/opening-selected-bottom-offset-guard-helper-catalog-tests.log`
+  - `Logs/opening-selected-bottom-offset-guard-helper-catalog-tests.xml`
+  - `Logs/opening-selected-bottom-offset-guard-helper-rail-regression.log`
+  - `Logs/opening-selected-bottom-offset-guard-helper-rail-regression.xml`
+  - `Logs/opening-default-bottom-offset-helper-compile.log`
+  - `Logs/opening-default-bottom-offset-helper-catalog-tests.log`
+  - `Logs/opening-default-bottom-offset-helper-catalog-tests.xml`
+  - `Logs/opening-default-bottom-offset-helper-rail-regression.log`
+  - `Logs/opening-default-bottom-offset-helper-rail-regression.xml`
+  - `Logs/opening-selected-depth-input-helper-compile.log`
+  - `Logs/opening-selected-depth-input-helper-catalog-tests.log`
+  - `Logs/opening-selected-depth-input-helper-catalog-tests.xml`
+  - `Logs/opening-selected-depth-input-helper-rail-regression.log`
+  - `Logs/opening-selected-depth-input-helper-rail-regression.xml`
+  - `Logs/opening-dimension-guard-helper-compile.log`
+  - `Logs/opening-dimension-guard-helper-catalog-tests.log`
+  - `Logs/opening-dimension-guard-helper-catalog-tests.xml`
+  - `Logs/opening-dimension-guard-helper-rail-regression.log`
+  - `Logs/opening-dimension-guard-helper-rail-regression.xml`
+  - `Logs/opening-type-width-constraint-helper-compile.log`
+  - `Logs/opening-type-width-constraint-helper-catalog-tests.log`
+  - `Logs/opening-type-width-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-type-width-constraint-helper-rail-regression.log`
+  - `Logs/opening-type-width-constraint-helper-rail-regression.xml`
+  - `Logs/opening-type-height-constraint-helper-compile.log`
+  - `Logs/opening-type-height-constraint-helper-catalog-tests.log`
+  - `Logs/opening-type-height-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-type-height-constraint-helper-rail-regression.log`
+  - `Logs/opening-type-height-constraint-helper-rail-regression.xml`
+  - `Logs/opening-type-depth-constraint-helper-compile.log`
+  - `Logs/opening-type-depth-constraint-helper-catalog-tests.log`
+  - `Logs/opening-type-depth-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-type-depth-constraint-helper-rail-regression.log`
+  - `Logs/opening-type-depth-constraint-helper-rail-regression.xml`
+  - `Logs/opening-wall-destroy-helper-compile.log`
+  - `Logs/opening-wall-destroy-helper-catalog-tests.log`
+  - `Logs/opening-wall-destroy-helper-catalog-tests.xml`
+  - `Logs/opening-wall-destroy-helper-rail-regression.log`
+  - `Logs/opening-wall-destroy-helper-rail-regression.xml`
+  - `Logs/opening-empty-container-check-helper-compile.log`
+  - `Logs/opening-empty-container-check-helper-catalog-tests.log`
+  - `Logs/opening-empty-container-check-helper-catalog-tests.xml`
+  - `Logs/opening-empty-container-check-helper-rail-regression.log`
+  - `Logs/opening-empty-container-check-helper-rail-regression.xml`
+  - `Logs/opening-empty-restore-refresh-helper-compile.log`
+  - `Logs/opening-empty-restore-refresh-helper-catalog-tests.log`
+  - `Logs/opening-empty-restore-refresh-helper-catalog-tests.xml`
+  - `Logs/opening-empty-restore-refresh-helper-rail-regression.log`
+  - `Logs/opening-empty-restore-refresh-helper-rail-regression.xml`
+  - `Logs/opening-container-layout-snapshot-helper-compile.log`
+  - `Logs/opening-container-layout-snapshot-helper-catalog-tests.log`
+  - `Logs/opening-container-layout-snapshot-helper-catalog-tests.xml`
+  - `Logs/opening-container-layout-snapshot-helper-rail-regression.log`
+  - `Logs/opening-container-layout-snapshot-helper-rail-regression.xml`
+  - `Logs/opening-layout-wall-data-helper-compile.log`
+  - `Logs/opening-layout-wall-data-helper-catalog-tests.log`
+  - `Logs/opening-layout-wall-data-helper-catalog-tests.xml`
+  - `Logs/opening-layout-wall-data-helper-rail-regression.log`
+  - `Logs/opening-layout-wall-data-helper-rail-regression.xml`
+  - `Logs/opening-persistent-wall-id-helper-compile.log`
+  - `Logs/opening-persistent-wall-id-helper-catalog-tests.log`
+  - `Logs/opening-persistent-wall-id-helper-catalog-tests.xml`
+  - `Logs/opening-persistent-wall-id-helper-rail-regression.log`
+  - `Logs/opening-persistent-wall-id-helper-rail-regression.xml`
+  - `Logs/opening-original-wall-removal-helper-compile.log`
+  - `Logs/opening-original-wall-removal-helper-catalog-tests.log`
+  - `Logs/opening-original-wall-removal-helper-catalog-tests.xml`
+  - `Logs/opening-original-wall-removal-helper-rail-regression.log`
+  - `Logs/opening-original-wall-removal-helper-rail-regression.xml`
+  - `Logs/opening-container-wall-registration-helper-compile.log`
+  - `Logs/opening-container-wall-registration-helper-catalog-tests.log`
+  - `Logs/opening-container-wall-registration-helper-catalog-tests.xml`
+  - `Logs/opening-container-wall-registration-helper-rail-regression.log`
+  - `Logs/opening-container-wall-registration-helper-rail-regression.xml`
+  - `Logs/opening-container-destroy-helper-compile.log`
+  - `Logs/opening-container-destroy-helper-catalog-tests.log`
+  - `Logs/opening-container-destroy-helper-catalog-tests.xml`
+  - `Logs/opening-container-destroy-helper-rail-regression.log`
+  - `Logs/opening-container-destroy-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-failure-cleanup-helper-compile.log`
+  - `Logs/opening-standalone-split-failure-cleanup-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-failure-cleanup-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-failure-cleanup-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-failure-cleanup-helper-rail-regression.xml`
+  - `Logs/opening-created-split-walls-helper-compile.log`
+  - `Logs/opening-created-split-walls-helper-catalog-tests.log`
+  - `Logs/opening-created-split-walls-helper-catalog-tests.xml`
+  - `Logs/opening-created-split-walls-helper-rail-regression.log`
+  - `Logs/opening-created-split-walls-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-record-helper-compile.log`
+  - `Logs/opening-standalone-split-record-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-record-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-record-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-record-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-source-removal-helper-compile.log`
+  - `Logs/opening-standalone-split-source-removal-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-source-removal-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-source-removal-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-source-removal-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-topology-refresh-helper-compile.log`
+  - `Logs/opening-standalone-split-topology-refresh-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-topology-refresh-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-topology-refresh-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-topology-refresh-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-selection-helper-compile.log`
+  - `Logs/opening-standalone-split-selection-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-selection-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-selection-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-selection-helper-rail-regression.xml`
+  - `Logs/opening-standalone-split-midpoint-guard-helper-compile.log`
+  - `Logs/opening-standalone-split-midpoint-guard-helper-catalog-tests.log`
+  - `Logs/opening-standalone-split-midpoint-guard-helper-catalog-tests.xml`
+  - `Logs/opening-standalone-split-midpoint-guard-helper-rail-regression.log`
+  - `Logs/opening-standalone-split-midpoint-guard-helper-rail-regression.xml`
+  - `Logs/opening-container-span-endpoint-moved-helper-compile.log`
+  - `Logs/opening-container-span-endpoint-moved-helper-catalog-tests.log`
+  - `Logs/opening-container-span-endpoint-moved-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-endpoint-moved-helper-rail-regression.log`
+  - `Logs/opening-container-span-endpoint-moved-helper-rail-regression.xml`
+  - `Logs/opening-container-span-translated-helper-compile.log`
+  - `Logs/opening-container-span-translated-helper-catalog-tests.log`
+  - `Logs/opening-container-span-translated-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-translated-helper-rail-regression.log`
+  - `Logs/opening-container-span-translated-helper-rail-regression.xml`
+  - `Logs/opening-container-start-endpoint-constraint-helper-compile.log`
+  - `Logs/opening-container-start-endpoint-constraint-helper-catalog-tests.log`
+  - `Logs/opening-container-start-endpoint-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-container-start-endpoint-constraint-helper-rail-regression.log`
+  - `Logs/opening-container-start-endpoint-constraint-helper-rail-regression.xml`
+  - `Logs/opening-container-end-endpoint-constraint-helper-compile.log`
+  - `Logs/opening-container-end-endpoint-constraint-helper-catalog-tests.log`
+  - `Logs/opening-container-end-endpoint-constraint-helper-catalog-tests.xml`
+  - `Logs/opening-container-end-endpoint-constraint-helper-rail-regression.log`
+  - `Logs/opening-container-end-endpoint-constraint-helper-rail-regression.xml`
+  - `Logs/opening-container-span-length-helper-compile.log`
+  - `Logs/opening-container-span-length-helper-catalog-tests.log`
+  - `Logs/opening-container-span-length-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-length-helper-rail-regression.log`
+  - `Logs/opening-container-span-length-helper-rail-regression.xml`
+  - `Logs/opening-container-span-selection-refresh-helper-compile.log`
+  - `Logs/opening-container-span-selection-refresh-helper-catalog-tests.log`
+  - `Logs/opening-container-span-selection-refresh-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-selection-refresh-helper-rail-regression.log`
+  - `Logs/opening-container-span-selection-refresh-helper-rail-regression.xml`
+  - `Logs/opening-container-span-reposition-helper-compile.log`
+  - `Logs/opening-container-span-reposition-helper-catalog-tests.log`
+  - `Logs/opening-container-span-reposition-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-reposition-helper-rail-regression.log`
+  - `Logs/opening-container-span-reposition-helper-rail-regression.xml`
+  - `Logs/opening-container-span-snapshot-settings-helper-compile.log`
+  - `Logs/opening-container-span-snapshot-settings-helper-catalog-tests.log`
+  - `Logs/opening-container-span-snapshot-settings-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-snapshot-settings-helper-rail-regression.log`
+  - `Logs/opening-container-span-snapshot-settings-helper-rail-regression.xml`
+  - `Logs/opening-container-span-endpoint-constraints-helper-compile.log`
+  - `Logs/opening-container-span-endpoint-constraints-helper-catalog-tests.log`
+  - `Logs/opening-container-span-endpoint-constraints-helper-catalog-tests.xml`
+  - `Logs/opening-container-span-endpoint-constraints-helper-rail-regression.log`
+  - `Logs/opening-container-span-endpoint-constraints-helper-rail-regression.xml`
+  - `Logs/opening-container-span-drag-partial-compile.log`
+  - `Logs/opening-container-span-drag-partial-catalog-tests.log`
+  - `Logs/opening-container-span-drag-partial-catalog-tests.xml`
+  - `Logs/opening-container-span-drag-partial-rail-regression.log`
+  - `Logs/opening-container-span-drag-partial-rail-regression.xml`
+  - `Logs/opening-container-outer-split-constraint-partial-compile.log`
+  - `Logs/opening-container-outer-split-constraint-partial-catalog-tests.log`
+  - `Logs/opening-container-outer-split-constraint-partial-catalog-tests.xml`
+  - `Logs/opening-container-outer-split-constraint-partial-rail-regression.log`
+  - `Logs/opening-container-outer-split-constraint-partial-rail-regression.xml`
+  - `Logs/opening-outer-split-constraint-accumulation-helper-compile.log`
+  - `Logs/opening-outer-split-constraint-accumulation-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-constraint-accumulation-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-constraint-accumulation-helper-rail-regression.log`
+  - `Logs/opening-outer-split-constraint-accumulation-helper-rail-regression.xml`
+  - `Logs/opening-outer-split-distance-constraints-helper-compile.log`
+  - `Logs/opening-outer-split-distance-constraints-helper-catalog-tests.log`
+  - `Logs/opening-outer-split-distance-constraints-helper-catalog-tests.xml`
+  - `Logs/opening-outer-split-distance-constraints-helper-rail-regression.log`
+  - `Logs/opening-outer-split-distance-constraints-helper-rail-regression.xml`
+  - `Logs/opening-container-rebuild-layout-helper-compile.log`
+  - `Logs/opening-container-rebuild-layout-helper-catalog-tests.log`
+  - `Logs/opening-container-rebuild-layout-helper-catalog-tests.xml`
+  - `Logs/opening-container-rebuild-layout-helper-rail-regression.log`
+  - `Logs/opening-container-rebuild-layout-helper-rail-regression.xml`
+  - `Logs/opening-selection-refresh-partial-move-compile.log`
+  - `Logs/opening-selection-refresh-partial-move-catalog-tests.log`
+  - `Logs/opening-selection-refresh-partial-move-catalog-tests.xml`
+  - `Logs/opening-selection-refresh-partial-move-rail-regression.log`
+  - `Logs/opening-selection-refresh-partial-move-rail-regression.xml`
+  - `Logs/opening-generated-visual-clear-partial-move-compile.log`
+  - `Logs/opening-generated-visual-clear-partial-move-catalog-tests.log`
+  - `Logs/opening-generated-visual-clear-partial-move-catalog-tests.xml`
+  - `Logs/opening-generated-visual-clear-partial-move-rail-regression.log`
+  - `Logs/opening-generated-visual-clear-partial-move-rail-regression.xml`
+  - `Logs/opening-visual-geometry-wrapper-partial-move-compile.log`
+  - `Logs/opening-visual-geometry-wrapper-partial-move-catalog-tests.log`
+  - `Logs/opening-visual-geometry-wrapper-partial-move-catalog-tests.xml`
+  - `Logs/opening-visual-geometry-wrapper-partial-move-rail-regression.log`
+  - `Logs/opening-visual-geometry-wrapper-partial-move-rail-regression.xml`
+  - `Logs/opening-standalone-wall-segment-wrapper-partial-move-compile.log`
+  - `Logs/opening-standalone-wall-segment-wrapper-partial-move-catalog-tests.log`
+  - `Logs/opening-standalone-wall-segment-wrapper-partial-move-catalog-tests.xml`
+  - `Logs/opening-standalone-wall-segment-wrapper-partial-move-rail-regression.log`
+  - `Logs/opening-standalone-wall-segment-wrapper-partial-move-rail-regression.xml`
+  - `Logs/opening-ui-measurement-helper-partial-move-compile.log`
+  - `Logs/opening-ui-measurement-helper-partial-move-catalog-tests.log`
+  - `Logs/opening-ui-measurement-helper-partial-move-catalog-tests.xml`
+  - `Logs/opening-ui-measurement-helper-partial-move-rail-regression.log`
+  - `Logs/opening-ui-measurement-helper-partial-move-rail-regression.xml`
+  - `Logs/opening-standalone-split-partial-move-compile.log`
+  - `Logs/opening-standalone-split-partial-move-catalog-tests.log`
+  - `Logs/opening-standalone-split-partial-move-catalog-tests.xml`
+  - `Logs/opening-standalone-split-partial-move-rail-regression.log`
+  - `Logs/opening-standalone-split-partial-move-rail-regression.xml`
+  - `Logs/opening-rebuild-partial-move-compile.log`
+  - `Logs/opening-rebuild-partial-move-catalog-tests.log`
+  - `Logs/opening-rebuild-partial-move-catalog-tests.xml`
+  - `Logs/opening-rebuild-partial-move-rail-regression.log`
+  - `Logs/opening-rebuild-partial-move-rail-regression.xml`
+  - `Logs/opening-awake-initialization-helpers-compile.log`
+  - `Logs/opening-awake-initialization-helpers-catalog-tests.log`
+  - `Logs/opening-awake-initialization-helpers-catalog-tests.xml`
+  - `Logs/opening-awake-initialization-helpers-rail-regression.log`
+  - `Logs/opening-awake-initialization-helpers-rail-regression.xml`
+  - `Logs/opening-container-split-selection-helper-compile.log`
+  - `Logs/opening-container-split-selection-helper-catalog-tests.log`
+  - `Logs/opening-container-split-selection-helper-catalog-tests.xml`
+  - `Logs/opening-container-split-selection-helper-rail-regression.log`
+  - `Logs/opening-container-split-selection-helper-rail-regression.xml`
+  - `Logs/opening-container-create-helper-compile.log`
+  - `Logs/opening-container-create-helper-catalog-tests.log`
+  - `Logs/opening-container-create-helper-catalog-tests.xml`
+  - `Logs/opening-container-create-helper-rail-regression.log`
+  - `Logs/opening-container-create-helper-rail-regression.xml`
+  - `Logs/opening-container-split-distance-helper-compile.log`
+  - `Logs/opening-container-split-distance-helper-catalog-tests.log`
+  - `Logs/opening-container-split-distance-helper-catalog-tests.xml`
+  - `Logs/opening-container-split-distance-helper-rail-regression.log`
+  - `Logs/opening-container-split-distance-helper-rail-regression.xml`
+  - `Logs/opening-populated-split-container-helper-compile.log`
+  - `Logs/opening-populated-split-container-helper-catalog-tests.log`
+  - `Logs/opening-populated-split-container-helper-catalog-tests.xml`
+  - `Logs/opening-populated-split-container-helper-rail-regression.log`
+  - `Logs/opening-populated-split-container-helper-rail-regression.xml`
+  - `Logs/opening-ui-width-height-input-helper-compile.log`
+  - `Logs/opening-ui-width-height-input-helper-catalog-tests.log`
+  - `Logs/opening-ui-width-height-input-helper-catalog-tests.xml`
+  - `Logs/opening-ui-width-height-input-helper-rail-regression.log`
+  - `Logs/opening-ui-width-height-input-helper-rail-regression.xml`
+  - `Logs/opening-bottom-offset-apply-helper-compile.log`
+  - `Logs/opening-bottom-offset-apply-helper-catalog-tests.log`
+  - `Logs/opening-bottom-offset-apply-helper-catalog-tests.xml`
+  - `Logs/opening-bottom-offset-apply-helper-rail-regression.log`
+  - `Logs/opening-bottom-offset-apply-helper-rail-regression.xml`
+  - `Logs/opening-type-dropdown-helper-compile.log`
+  - `Logs/opening-type-dropdown-helper-catalog-tests.log`
+  - `Logs/opening-type-dropdown-helper-catalog-tests.xml`
+  - `Logs/opening-type-dropdown-helper-rail-regression.log`
+  - `Logs/opening-type-dropdown-helper-rail-regression.xml`
+  - `Logs/opening-container-layout-restore-helper-compile.log`
+  - `Logs/opening-container-layout-restore-helper-catalog-tests.log`
+  - `Logs/opening-container-layout-restore-helper-catalog-tests.xml`
+  - `Logs/opening-container-layout-restore-helper-rail-regression.log`
+  - `Logs/opening-container-layout-restore-helper-rail-regression.xml`
+  - `Logs/opening-snapshot-object-helper-compile.log`
+  - `Logs/opening-snapshot-object-helper-catalog-tests.log`
+  - `Logs/opening-snapshot-object-helper-catalog-tests.xml`
+  - `Logs/opening-snapshot-object-helper-rail-regression.log`
+  - `Logs/opening-snapshot-object-helper-rail-regression.xml`
+  - `Logs/opening-marker-refresh-helper-compile.log`
+  - `Logs/opening-marker-refresh-helper-catalog-tests.log`
+  - `Logs/opening-marker-refresh-helper-catalog-tests.xml`
+  - `Logs/opening-marker-refresh-helper-rail-regression.log`
+  - `Logs/opening-marker-refresh-helper-rail-regression.xml`
+  - `Logs/opening-camera-state-helpers-compile.log`
+  - `Logs/opening-camera-state-helpers-catalog-tests.log`
+  - `Logs/opening-camera-state-helpers-catalog-tests.xml`
+  - `Logs/opening-camera-state-helpers-rail-regression.log`
+  - `Logs/opening-camera-state-helpers-rail-regression.xml`
+  - `Logs/opening-marker-geometry-hash-helper-compile.log`
+  - `Logs/opening-marker-geometry-hash-helper-catalog-tests.log`
+  - `Logs/opening-marker-geometry-hash-helper-catalog-tests.xml`
+  - `Logs/opening-marker-geometry-hash-helper-rail-regression.log`
+  - `Logs/opening-marker-geometry-hash-helper-rail-regression.xml`
+  - `Logs/opening-container-split-planner-compile.log`
+  - `Logs/opening-container-split-planner-catalog-tests.log`
+  - `Logs/opening-container-split-planner-catalog-tests.xml`
+  - `Logs/opening-container-split-planner-rail-regression.log`
+  - `Logs/opening-container-split-planner-rail-regression.xml`
+  - `Logs/opening-container-snapshot-builder-compile.log`
+  - `Logs/opening-container-snapshot-builder-catalog-tests.log`
+  - `Logs/opening-container-snapshot-builder-catalog-tests.xml`
+  - `Logs/opening-container-snapshot-builder-rail-regression.log`
+  - `Logs/opening-container-snapshot-builder-rail-regression.xml`
+  - `Logs/opening-wall-lookup-compile.log`
+  - `Logs/opening-wall-lookup-catalog-tests.log`
+  - `Logs/opening-wall-lookup-catalog-tests.xml`
+  - `Logs/opening-wall-lookup-rail-regression.log`
+  - `Logs/opening-wall-lookup-rail-regression.xml`
+  - `Logs/handle-geometry-utility-compile.log`
+  - `Logs/handle-geometry-utility-handle-tests.log`
+  - `Logs/handle-geometry-utility-handle-tests.xml`
+  - `Logs/handle-geometry-utility-catalog-tests.log`
+  - `Logs/handle-geometry-utility-catalog-tests.xml`
+  - `Logs/handle-geometry-utility-rail-regression.log`
+  - `Logs/handle-geometry-utility-rail-regression.xml`
+  - `Logs/handle-drag-geometry-helpers-compile.log`
+  - `Logs/handle-drag-geometry-helpers-handle-tests.log`
+  - `Logs/handle-drag-geometry-helpers-handle-tests.xml`
+  - `Logs/handle-drag-geometry-helpers-catalog-tests.log`
+  - `Logs/handle-drag-geometry-helpers-catalog-tests.xml`
+  - `Logs/handle-drag-geometry-helpers-rail-regression.log`
+  - `Logs/handle-drag-geometry-helpers-rail-regression.xml`
+  - `Logs/handle-plane-projection-helper-compile.log`
+  - `Logs/handle-plane-projection-helper-handle-tests.log`
+  - `Logs/handle-plane-projection-helper-handle-tests.xml`
+  - `Logs/handle-plane-projection-helper-catalog-tests.log`
+  - `Logs/handle-plane-projection-helper-catalog-tests.xml`
+  - `Logs/handle-plane-projection-helper-rail-regression.log`
+  - `Logs/handle-plane-projection-helper-rail-regression.xml`
+  - `Logs/handle-container-endpoint-geometry-compile.log`
+  - `Logs/handle-container-endpoint-geometry-handle-tests.log`
+  - `Logs/handle-container-endpoint-geometry-handle-tests.xml`
+  - `Logs/handle-container-endpoint-geometry-catalog-tests.log`
+  - `Logs/handle-container-endpoint-geometry-catalog-tests.xml`
+  - `Logs/handle-container-endpoint-geometry-rail-regression.log`
+  - `Logs/handle-container-endpoint-geometry-rail-regression.xml`
+  - `Logs/handle-container-lookup-utility-compile.log`
+  - `Logs/handle-container-lookup-utility-handle-tests.log`
+  - `Logs/handle-container-lookup-utility-handle-tests.xml`
+  - `Logs/handle-container-lookup-utility-catalog-tests.log`
+  - `Logs/handle-container-lookup-utility-catalog-tests.xml`
+  - `Logs/handle-container-lookup-utility-rail-regression.log`
+  - `Logs/handle-container-lookup-utility-rail-regression.xml`
+  - `Logs/handle-linear-chain-span-helper-compile.log`
+  - `Logs/handle-linear-chain-span-helper-handle-tests.log`
+  - `Logs/handle-linear-chain-span-helper-handle-tests.xml`
+  - `Logs/handle-linear-chain-span-helper-catalog-tests.log`
+  - `Logs/handle-linear-chain-span-helper-catalog-tests.xml`
+  - `Logs/handle-linear-chain-span-helper-rail-regression.log`
+  - `Logs/handle-linear-chain-span-helper-rail-regression.xml`
+  - `Logs/handle-original-segment-length-helper-compile.log`
+  - `Logs/handle-original-segment-length-helper-handle-tests.log`
+  - `Logs/handle-original-segment-length-helper-handle-tests.xml`
+  - `Logs/handle-original-segment-length-helper-catalog-tests.log`
+  - `Logs/handle-original-segment-length-helper-catalog-tests.xml`
+  - `Logs/handle-original-segment-length-helper-rail-regression.log`
+  - `Logs/handle-original-segment-length-helper-rail-regression.xml`
+  - `Logs/furniture-bounds-footprint-helper-compile.log`
+  - `Logs/furniture-bounds-footprint-helper-placement-tests.log`
+  - `Logs/furniture-bounds-footprint-helper-placement-tests.xml`
+  - `Logs/furniture-bounds-footprint-helper-catalog-tests.log`
+  - `Logs/furniture-bounds-footprint-helper-catalog-tests.xml`
+  - `Logs/furniture-bounds-footprint-helper-rail-regression.log`
+  - `Logs/furniture-bounds-footprint-helper-rail-regression.xml`
+  - `Logs/furniture-room-resolution-helper-compile.log`
+  - `Logs/furniture-room-resolution-helper-placement-tests.log`
+  - `Logs/furniture-room-resolution-helper-placement-tests.xml`
+  - `Logs/furniture-room-resolution-helper-catalog-tests.log`
+  - `Logs/furniture-room-resolution-helper-catalog-tests.xml`
+  - `Logs/furniture-room-resolution-helper-rail-regression.log`
+  - `Logs/furniture-room-resolution-helper-rail-regression.xml`
+  - `Logs/furniture-debug-reason-helper-compile.log`
+  - `Logs/furniture-debug-reason-helper-placement-tests.log`
+  - `Logs/furniture-debug-reason-helper-placement-tests.xml`
+  - `Logs/furniture-debug-reason-helper-catalog-tests.log`
+  - `Logs/furniture-debug-reason-helper-catalog-tests.xml`
+  - `Logs/furniture-debug-reason-helper-rail-regression.log`
+  - `Logs/furniture-debug-reason-helper-rail-regression.xml`
+
+## Important Context
+
+The user clarified:
+
+- `S003` is a 창호/window-like opening.
+- It is pass-through because a person can pass through it.
+- Actual semantic classification and model generation layout can be different concepts.
+
+Current code does not fully separate those concepts:
+
+- `OpeningPlacementType` controls UI grouping, key selection, catalog lookup, and export `door/window` fields.
+- `OpeningModelLayoutKind` should represent generation/layout behavior.
+- `OpeningCollisionPolicy` should represent pass-through/blocking behavior.
+
+Recommended direction:
+
+- Treat `openingType` as editor/export category for now.
+- Treat `modelLayoutKind` as model-generation behavior.
+- Treat `collisionPolicy` as navigation/collision behavior.
+- Longer term, consider renaming or splitting `OpeningPlacementType` if it continues to mean too many things.
+
+## Next Recommended Work
+
+### 1. Verify tests with the corrected Unity Test Runner command
+
+Run:
+
+```powershell
+& 'C:\Program Files\Unity\Hub\Editor\6000.0.66f2\Editor\Unity.exe' -batchmode -projectPath 'E:\Unity\LH Editor_Refactoring' -runTests -testPlatform EditMode -testFilter OpeningTypeCatalogTests -testResults 'Logs\opening-catalog-tests.xml' -logFile 'E:\Unity\LH Editor_Refactoring\Logs\opening-catalog-tests.log'
+```
+
+Expected:
+
+- result XML is created
+- `OpeningTypeCatalogTests` pass
+- `WallOpeningPlacementManagerTests.ParametricOpeningModel_WhiteGlassFrameDoor_ResizesRailsFromAuthoredRailSize` passes
+
+Important:
+
+- Do not include `-quit` in `-runTests` commands.
+- Prefer a project-relative `-testResults` path under `Logs\`.
+
+### 2. High-priority improvement points
+
+These are the highest-risk code health items found during project review:
+
+- `ParametricOpeningModel`
+  - Current total: about 1666 lines across 3 partial files.
+  - Problem: profile dispatch, layout placement, authored part sizes, material rules, stretch rules, and name matching are still one conceptual class.
+  - Risk: every new door/window type adds more hardcoded branches and name-fragile rules.
+- `WallOpeningPlacementManager`
+  - Current total: about 2547 lines across 8 partial files.
+  - Problem: placement, layout snapshots, UI, selection, visuals, type catalog resolution, and undo recording are strongly coupled.
+  - Risk: split/drag/opening delete behavior can regress because state transitions cross partial-file boundaries.
+- `HandleManager`
+  - Current total: about 3098 lines across 5 partial files, plus `HandleGeometryUtility`.
+  - Problem: handle input, drag rules, registry refresh, UI state, and container drag behavior are mixed.
+  - Risk: wall vertex drag, split point drag, opening container rebuild, and undo capture are tightly coupled.
+- `FurniturePlacementManager`
+  - Current total: about 1251 lines in one file.
+  - Problem: input, placement validation, room containment, overlap checks, selection, deletion, preview tinting, and debug logging live together.
+  - Risk: validation and input changes can easily affect selection and mode transitions.
+- `OpeningModelViewerSyncWindow`
+  - Problem: viewer sync is file-system based and depends on exact script/prefab GUID behavior.
+  - Risk: future partial files or generated dependencies can be omitted unless sync rules stay explicit.
+
+### 3. Continue shrinking `ParametricOpeningModel`
+
+Current problem:
+
+- `ParametricOpeningModel.cs` is still about 1393 lines.
+- New model profiles are implemented as hardcoded C# branches.
+- This will keep growing with every new door/window model.
+
+Already done:
+
+- `ParametricOpeningProfileKeys.cs` exists.
+- `ParametricOpeningModel` keeps compatibility aliases for profile keys.
+- White door layout calculations were extracted to `WhiteDoorOpeningLayout`.
+- White door authored-size rules were extracted to `WhiteDoorOpeningPartSizes`.
+- Entrance-door authored-size rules were extracted to `EntranceDoorOpeningPartSizes`.
+- White two-panel window authored-size rules were extracted to `WhiteWindowOpeningPartSizes`.
+- Profile material rules were extracted to `ParametricOpeningMaterialRules`.
+- Stretch and axis-anchor rules were extracted to `ParametricOpeningPartTransformRules`.
+- Railing vertical bar layout was moved to `ParametricOpeningModel.RailingLayout.cs`.
+
+Recent extraction:
+
+- General part transform application was moved into `ParametricOpeningModel.PartTransforms.cs`.
+- Private `PartState` support was moved into `ParametricOpeningModel.PartState.cs`.
+- Single entrance door layout was moved into `ParametricOpeningModel.EntranceDoorLayouts.cs`.
+- White two-panel window layout was moved into `ParametricOpeningModel.WhiteWindowLayouts.cs`.
+- Part lookup/application adapters were moved into `ParametricOpeningModel.PartLookup.cs`.
+- Part cache construction was moved into `ParametricOpeningModel.PartCache.cs`.
+- Size/reference conversion helpers were moved into `ParametricOpeningModel.SizeResolution.cs`.
+- Profile classification helpers were moved into `ParametricOpeningModel.ProfileClassification.cs`.
+- Material application adapter was moved into `ParametricOpeningModel.MaterialRules.cs`.
+- `ParametricOpeningModel.cs` is now about 109 lines.
+- `PartState` remains private.
+
+Next extraction:
+
+- Pause simple `ParametricOpeningModel.cs` file-splitting for now. The remaining main file is mostly public entrypoints, serialized fields/constants, and high-level dispatch.
+- Do not start deeper behavior-oriented profile dispatch rewrites unless the relevant EditMode tests pass with the corrected command.
+- Recommended next direction:
+  - move to the next high-priority large class, `WallOpeningPlacementManager`, with the same small, behavior-preserving extraction style
+  - first inspect its partial files and identify type/catalog/modelLayout/collisionPolicy resolution methods for a narrow `OpeningTypeResolver` extraction
+
+Do not do a large rewrite in one step. First move code with minimal behavior change.
+
+### 4. Prepare `WallOpeningPlacementManager` split
+
+Do after tests are stable.
+
+Current state:
+
+- `ParametricOpeningModel.cs` is about 131 lines and should stay at public entrypoints, serialized fields/constants, and high-level dispatch for now.
+- `WallOpeningPlacementManager.LayoutContainers.cs` is about 646 lines after `OpeningContainerSplitPlanner`, `OpeningContainerSnapshotBuilder`, and `OpeningWallLookup` extraction.
+- `WallOpeningPlacementManager.UI.cs` is about 603 lines after marker/camera/hash helper cleanup.
+- The remaining `WallOpeningPlacementManager` work should be judged by clear responsibility gain; avoid splitting tiny wrapper methods only to reduce line count.
+
+Suggested extraction order:
+
+1. `OpeningTypeResolver` - started with catalog definition lookup and door/window key resolution.
+2. `OpeningLayoutService` - started with opening clamp calculations and new-opening span calculation.
+3. `OpeningVisualBuilder` - started with visual resource cache, placeholder component setup, model prefab application, and visual transform extraction.
+4. `OpeningSelectionController` - started with selection presentation refresh cleanup, detach/destroy extraction, post-delete snapshot extraction, delete undo extraction, marker registration cleanup, delete rebuild extraction, and restored-wall selection extraction.
+5. `OpeningContainerSplitPlanner` - started with split distance calculation, split overlap detection, and opening snapshot partitioning for container splits.
+6. `OpeningContainerSnapshotBuilder` - started with empty container/layout snapshot to wall-snapshot conversion.
+7. `OpeningWallLookup` - started with standalone wall matching and closest visible replacement wall lookup.
+
+Keep `WallOpeningPlacementManager` as Unity lifecycle/input orchestration.
+
+Next recommended step:
+
+- `WallOpeningPlacementManager.LayoutContainers.cs` has now had the obvious pure helpers moved out. Remaining candidates are mostly Unity object creation/removal wrappers and segment-root plumbing. Prefer pausing further `WallOpeningPlacementManager` splitting unless a concrete bug or cohesive responsibility appears.
+- Next recommended target is `HandleManager`: inspect its partial files and choose a small behavior-preserving extraction around lookup/filter/constraint helpers before considering `FurniturePlacementManager`.
+
+### 5. Continue `HandleManager` split
+
+Current state:
+
+- `HandleManager.Drag.cs` is about 1489 lines and remains the highest-risk file.
+- `HandleManager.ContainerDrag.cs` is about 412 lines after container endpoint geometry and lookup utility extraction.
+- `HandleManager.Registry.cs` is about 484 lines after `HandleGeometryUtility` extraction.
+- `HandleManager.cs` is about 789 lines after handle plane projection extraction.
+- Avoid moving private nested `VertexGroup`, `EndpointRef`, or drag state objects out unless there is a clear behavior-preserving seam.
+
+Next recommended step:
+
+- Inspect `HandleManager.Drag.cs` for pure calculation helpers such as drag threshold checks, camera/plane ray projection, or snap candidate scoring.
+- Prefer extracting stateless helpers that accept primitives/Unity structs and return values. Keep wall mutation, undo capture, container rebuild, and mode/input orchestration inside `HandleManager`.
+- The obvious drag threshold, split-point segment projection, handle plane projection, and container endpoint geometry helpers are now in `HandleGeometryUtility`; container outer-wall lookup is now in `HandleContainerLookupUtility`.
+- Remaining `HandleManager.ContainerDrag.cs` code is mostly Unity object mutation, renderer movement, undo, and rebuild orchestration. Prefer pausing `ContainerDrag` extraction unless another clearly stateless helper appears.
+- The repeated linear-chain vertex-order to start/end span resolution is now centralized in `TryResolveLinearChainElementSpan`.
+- The repeated original segment length and minimum required total length calculation is now centralized in `TryResolveOriginalSegmentLengths`.
+- Pause further `HandleManager.Drag.cs` cleanup unless a concrete bug or clearly pure duplicate calculation appears. Next recommended target is `FurniturePlacementManager` for the next large-class cleanup pass.
+
+### 6. Continue `FurniturePlacementManager` split
+
+Current state:
+
+- `FurniturePlacementManager.cs` is about 1237 lines after reusing `GetBoundsFootprintPoints`, simplifying room resolution, and flattening debug reason resolution.
+- The file still mixes input handling, placement validation, room containment, overlap checks, selection/reposition, preview tinting, debug logging, and mode lifecycle.
+- Avoid moving Unity object creation, mode transitions, active selection state, or placement lifecycle code unless there is a clear behavior-preserving seam.
+
+Next recommended step:
+
+- Inspect placement validation and room containment first for existing duplicate helpers before creating new abstractions.
+- Good candidates should be pure calculations or lookup/formatting helpers that reduce net code lines. If candidates only wrap single-use mutation code, leave them in place.
+
+## Suggested First Message For A New Chat
+
+```text
+이 Unity 프로젝트에서 개구부 모델 리팩터링을 이어서 진행하자.
+먼저 docs/opening-refactor-handoff-2026-07-22.md 를 읽고 현재 상태를 파악해줘.
+그 다음 ParametricOpeningModel 축소 1단계로 profile key 상수 분리부터 진행해줘.
+테스트 실행은 Unity batchmode가 현재 -runTests를 제대로 실행하지 않는 문제가 있었고, 컴파일은 성공했어.
+```

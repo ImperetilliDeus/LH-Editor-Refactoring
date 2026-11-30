@@ -7,7 +7,7 @@ public class RoomVisualizer : MonoBehaviour
     private const string FloorObjectName = "Floor";
     private const string CeilingObjectName = "Ceiling";
     private const float CeilingColliderThickness = 0.02f;
-    private const float FloorWorldY = 0.1f;
+    public const float FloorWorldY = 0.1f;
     private const float RoomUnitToTextureMeter = 0.01f;
 
     private Mesh roomMesh;
@@ -411,27 +411,35 @@ public class RoomVisualizer : MonoBehaviour
 
     private float GetCeilingWorldY()
     {
-        float bestY = observedData != null ? observedData.Geometry.Center.y : transform.position.y;
-        if (observedRoom == null || observedRoom.WallSet == null)
+        float floorY = observedData != null ? observedData.Geometry.Center.y : transform.position.y;
+        float bestY = floorY;
+        bool foundWall = false;
+        if (observedRoom != null && observedRoom.WallSet != null)
+        {
+            foreach (Wall wall in observedRoom.WallSet)
+            {
+                if (wall == null)
+                {
+                    continue;
+                }
+
+                foundWall = true;
+                float wallTopY = wall.Data.centerY + wall.Data.height * 0.5f;
+                if (wallTopY > bestY)
+                {
+                    bestY = wallTopY;
+                }
+            }
+        }
+
+        if (foundWall)
         {
             return bestY;
         }
 
-        foreach (Wall wall in observedRoom.WallSet)
-        {
-            if (wall == null)
-            {
-                continue;
-            }
-
-            float wallTopY = wall.Data.centerY + wall.Data.height * 0.5f;
-            if (wallTopY > bestY)
-            {
-                bestY = wallTopY;
-            }
-        }
-
-        return bestY;
+        // A room drawn without walls gets its ceiling where a default wall ends, as the export does.
+        DrawManager drawManager = FindFirstObjectByType<DrawManager>();
+        return RoomCeiling.FallbackWorldY(floorY, drawManager != null ? drawManager.DefaultWallTopY : RoomCeiling.DefaultWallTopY);
     }
 
     private static Bounds CalculateLocalVertexBounds(List<Vector3> vertices)

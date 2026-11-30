@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Runs Unity's own geometry EditMode tests against the shim, so both runtimes must agree. -->
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The CodePages 9 package below only declares support for net8.0+; the tests only need it to load ACadSharp. -->
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Assets/Tests/Editor/CommonGeometryTests.cs" Link="Editor/CommonGeometryTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/PolylineXZTests.cs" Link="Editor/PolylineXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/SegmentXZTests.cs" Link="Editor/SegmentXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LinearSpanTests.cs" Link="Editor/LinearSpanTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/WallSideXZTests.cs" Link="Editor/WallSideXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/BaseboardLayoutXZTests.cs" Link="Editor/BaseboardLayoutXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/RoomBoundaryGraphTests.cs" Link="Editor/RoomBoundaryGraphTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/ParametricOpeningRulesTests.cs" Link="Editor/ParametricOpeningRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/OpeningLayoutRulesTests.cs" Link="Editor/OpeningLayoutRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/OpeningSegmentPlannerTests.cs" Link="Editor/OpeningSegmentPlannerTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/OpeningPlacementRulesTests.cs" Link="Editor/OpeningPlacementRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/WallDragRulesTests.cs" Link="Editor/WallDragRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/ParametricPartLayoutTests.cs" Link="Editor/ParametricPartLayoutTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/FurnitureRulesTests.cs" Link="Editor/FurnitureRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LhJsonTests.cs" Link="Editor/LhJsonTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LhWorkStateAssemblerTests.cs" Link="Editor/LhWorkStateAssemblerTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LhSceneExportAssemblerTests.cs" Link="Editor/LhSceneExportAssemblerTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/CadWallParserTests.cs" Link="Editor/CadWallParserTests.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.3.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <!-- ACadSharp is built against version 9; .NET 7 ships version 7 of this assembly. -->
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="ACadSharp">
+      <HintPath>../../Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LH.Core/LH.Core.csproj" />
+    <ProjectReference Include="../UnityShim/LH.UnityShim.csproj" />
+  </ItemGroup>
+
+</Project>

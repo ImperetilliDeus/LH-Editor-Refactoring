@@ -4,7 +4,10 @@ using UnityEngine;
 
 namespace LH.Export
 {
-    public static partial class LhSceneExportBuilder
+    // Reads the scene into a LhSceneExportSnapshot and lets LhSceneExportAssembler build the viewer export with
+    // Unity's own rotation maths. Scene-only work stays here: walking the wall hierarchy, the furniture search
+    // and its room assignment, transforms, and the catalog, room manager and room-code lookups.
+    public static class LhSceneExportBuilder
     {
         public enum ExportMode
         {
@@ -12,522 +15,349 @@ namespace LH.Export
             LegacyExact = 1,
         }
 
-        private const int CurrentSchemaVersion = 1;
-        private const float DefaultFloorWorldY = 0.1f;
-        private const float LegacyFloorWorldY = 0.01f;
-
-        private sealed class BuildContext
-        {
-            public readonly Dictionary<Transform, int> wallIdsByRoot = new Dictionary<Transform, int>();
-            public readonly Dictionary<string, int> wallIdsByDataId = new Dictionary<string, int>();
-            public readonly Dictionary<string, WallData> wallDataById = new Dictionary<string, WallData>();
-            public readonly Dictionary<Room, List<FurnitureInstance>> furnitureByRoom = new Dictionary<Room, List<FurnitureInstance>>();
-            public ExportMode exportMode = ExportMode.Extended;
-            public int nextWallId = 1;
-        }
-
         public static LhSceneDto Build(Vector3 startPoint, IEnumerable<Wall> walls, IEnumerable<Room> rooms)
         {
-            List<Room> roomList = CollectRooms(rooms);
-            BuildContext context = new BuildContext
-            {
-                exportMode = ExportMode.Extended,
-            };
-
-            PrimeFurnitureLookup(roomList, context);
-            return new LhSceneDto
-            {
-                version = CurrentSchemaVersion,
-                startPoint = LhVector3Dto.FromVector3(startPoint),
-                wallData = BuildWalls(walls, context),
-                roomData = BuildRooms(roomList, context),
-            };
+            return LhSceneExportAssembler.Build(CreateSnapshot(startPoint, walls, rooms), UnityExportRotationMath.Instance);
         }
 
         public static LhLegacySceneDto BuildLegacy(Vector3 startPoint, IEnumerable<Wall> walls, IEnumerable<Room> rooms)
         {
-            List<Room> roomList = CollectRooms(rooms);
-            BuildContext context = new BuildContext
-            {
-                exportMode = ExportMode.LegacyExact,
-            };
-
-            PrimeFurnitureLookup(roomList, context);
-            return new LhLegacySceneDto
-            {
-                startPoint = LhVector3Dto.FromVector3(startPoint),
-                wallData = BuildLegacyWalls(walls, context),
-                roomData = BuildLegacyRooms(roomList, context),
-            };
+            return LhSceneExportAssembler.BuildLegacy(CreateSnapshot(startPoint, walls, rooms), UnityExportRotationMath.Instance);
         }
 
         public static List<string> CollectLegacyWarnings(IEnumerable<Wall> walls)
         {
-            List<string> warnings = new List<string>();
-            HashSet<Transform> exportedRoots = new HashSet<Transform>();
-            if (walls != null)
+            var snapshot = new LhSceneExportSnapshot();
+            foreach (Transform root in CollectExportRoots(walls))
             {
-                foreach (Wall wall in walls)
-                {
-                    if (wall == null)
-                    {
-                        continue;
-                    }
-
-                    Transform root = GetWallExportRoot(wall.transform);
-                    if (root == null || !exportedRoots.Add(root))
-                    {
-                        continue;
-                    }
-
-                    if (!TryParseWallNameId(root, out _))
-                    {
-                        warnings.Add($"Legacy export warning: wall root '{root.name}' does not contain a numeric suffix, so fallback ids may differ from 55A-style data.");
-                    }
-                }
+                snapshot.Walls.Add(new LhExportWallSource { Name = root.name });
             }
 
-            return warnings;
+            return LhSceneExportAssembler.CollectLegacyWarnings(snapshot);
         }
 
-        private static WallOpening FindOpeningForSegment(Transform segmentRoot, Wall segmentWall, WallOpeningContainer container, HashSet<WallOpening> consumedOpenings)
+        public static LhSceneExportSnapshot CreateSnapshot(Vector3 startPoint, IEnumerable<Wall> walls, IEnumerable<Room> rooms)
         {
-            if (segmentWall == null || container == null)
+            var snapshot = new LhSceneExportSnapshot { StartPoint = startPoint };
+            var rootIndices = new Dictionary<Transform, int>();
+            foreach (Transform root in CollectExportRoots(walls))
             {
-                return null;
+                rootIndices[root] = snapshot.Walls.Count;
+                snapshot.Walls.Add(ReadWall(root));
             }
 
-            if (segmentRoot != null)
+            List<Room> roomList = CollectRooms(rooms);
+            Dictionary<Room, List<FurnitureInstance>> furnitureByRoom = CollectFurnitureByRoom(roomList);
+            for (int i = 0; i < roomList.Count; i++)
             {
-                WallOpening directOpening = segmentRoot.GetComponentInChildren<WallOpening>(true);
-                if (directOpening != null &&
-                    (consumedOpenings == null || !consumedOpenings.Contains(directOpening)))
+                snapshot.Rooms.Add(ReadRoom(roomList[i], rootIndices, furnitureByRoom));
+            }
+
+            DrawManager drawManager = Object.FindFirstObjectByType<DrawManager>();
+            if (drawManager != null)
+            {
+                snapshot.DefaultWallTopY = drawManager.DefaultWallTopY;
+            }
+
+            RoomManager roomManager = RoomManager.Instance;
+            if (roomManager != null)
+            {
+                snapshot.TextureDefaults = new LhExportTextureDefaults
                 {
-                    consumedOpenings?.Add(directOpening);
-                    return directOpening;
-                }
+                    Wall = roomManager.DefaultWallTextureCode,
+                    Floor = roomManager.DefaultFloorTextureCode,
+                    Ceiling = roomManager.DefaultCeilingTextureCode,
+                };
             }
 
-            float segmentMin = GetDistanceAlongContainer(container, segmentWall.Data.startPoint);
-            float segmentMax = GetDistanceAlongContainer(container, segmentWall.Data.endPoint);
-            if (segmentMin > segmentMax)
+            return snapshot;
+        }
+
+        // A wall line with openings exports as one root holding its segment walls; other walls are their own root.
+        private static List<Transform> CollectExportRoots(IEnumerable<Wall> walls)
+        {
+            var roots = new List<Transform>();
+            if (walls == null)
             {
-                float swap = segmentMin;
-                segmentMin = segmentMax;
-                segmentMax = swap;
+                return roots;
             }
 
-            WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
-            for (int i = 0; i < openings.Length; i++)
+            var seenRoots = new HashSet<Transform>();
+            foreach (Wall wall in walls)
             {
-                WallOpening opening = openings[i];
-                if (opening == null)
-                {
-                    continue;
-                }
-
-                if (consumedOpenings != null && consumedOpenings.Contains(opening))
+                if (wall == null)
                 {
                     continue;
                 }
 
-                float openingStart = opening.CenterDistance - opening.Width * 0.5f;
-                float openingEnd = opening.CenterDistance + opening.Width * 0.5f;
-                if (openingEnd + 0.0001f < segmentMin || openingStart - 0.0001f > segmentMax)
+                Transform root = GetWallExportRoot(wall.transform);
+                if (seenRoots.Add(root))
                 {
-                    continue;
+                    roots.Add(root);
                 }
-
-                consumedOpenings?.Add(opening);
-
-                return opening;
             }
 
-            return null;
-        }
-
-        private static float GetDistanceAlongContainer(WallOpeningContainer container, Vector3 point)
-        {
-            Vector3 fromStart = point - container.WallStart;
-            return Vector3.Dot(fromStart, container.WallDirection);
-        }
-
-        private static void NormalizeSegmentRange(ref float start, ref float end)
-        {
-            if (start <= end)
-            {
-                return;
-            }
-
-            float swap = start;
-            start = end;
-            end = swap;
-        }
-
-        private static float GetSegmentOverlap(float leftStart, float leftEnd, float rightStart, float rightEnd)
-        {
-            float overlapStart = Mathf.Max(leftStart, rightStart);
-            float overlapEnd = Mathf.Min(leftEnd, rightEnd);
-            return Mathf.Max(0f, overlapEnd - overlapStart);
-        }
-
-        private static bool ApproximatelyEqual(float left, float right, float tolerance)
-        {
-            return Mathf.Abs(left - right) <= tolerance;
-        }
-
-        private static float GetSegmentSortDistance(WallOpeningContainer container, Wall segmentWall)
-        {
-            if (container == null || segmentWall == null || segmentWall.Data == null)
-            {
-                return 0f;
-            }
-
-            float startDistance = GetDistanceAlongContainer(container, segmentWall.Data.startPoint);
-            float endDistance = GetDistanceAlongContainer(container, segmentWall.Data.endPoint);
-            return Mathf.Min(startDistance, endDistance);
-        }
-
-        private static Vector3 CalculateSurfaceScale(IReadOnlyList<Vector3> boundaryVertices)
-        {
-            if (boundaryVertices == null || boundaryVertices.Count == 0)
-            {
-                return Vector3.one;
-            }
-
-            Vector3 min = boundaryVertices[0];
-            Vector3 max = boundaryVertices[0];
-            for (int i = 1; i < boundaryVertices.Count; i++)
-            {
-                Vector3 vertex = boundaryVertices[i];
-                min = Vector3.Min(min, vertex);
-                max = Vector3.Max(max, vertex);
-            }
-
-            Vector3 size = max - min;
-            if (size.x <= 0.0001f)
-            {
-                size.x = 1f;
-            }
-
-            if (size.z <= 0.0001f)
-            {
-                size.z = 1f;
-            }
-
-            return new Vector3(size.x, 1f, size.z);
-        }
-
-        private static void FillRelativeTransform(Transform root, Transform target, out LhVector3Dto position, out LhVector3Dto angle, out LhVector3Dto scale)
-        {
-            if (root == null || target == null)
-            {
-                position = default;
-                angle = default;
-                scale = default;
-                return;
-            }
-
-            LhDtoFactory.FillTransform(
-                root.InverseTransformPoint(target.position),
-                (Quaternion.Inverse(root.rotation) * target.rotation).eulerAngles,
-                target.localScale,
-                out position,
-                out angle,
-                out scale);
-        }
-
-        private static void FillRelativeTransform(
-            Vector3 rootPosition,
-            Quaternion rootRotation,
-            Vector3 rootScale,
-            Vector3 targetPosition,
-            Quaternion targetRotation,
-            Vector3 targetScale,
-            out LhVector3Dto position,
-            out LhVector3Dto angle,
-            out LhVector3Dto scale)
-        {
-            Vector3 offset = Quaternion.Inverse(rootRotation) * (targetPosition - rootPosition);
-            Vector3 relativePosition = new Vector3(
-                SafeDivide(offset.x, rootScale.x),
-                SafeDivide(offset.y, rootScale.y),
-                SafeDivide(offset.z, rootScale.z));
-            Vector3 relativeScale = new Vector3(
-                SafeDivide(targetScale.x, rootScale.x),
-                SafeDivide(targetScale.y, rootScale.y),
-                SafeDivide(targetScale.z, rootScale.z));
-
-            LhDtoFactory.FillTransform(
-                relativePosition,
-                (Quaternion.Inverse(rootRotation) * targetRotation).eulerAngles,
-                relativeScale,
-                out position,
-                out angle,
-                out scale);
-        }
-
-        private static void GetExportRootTransform(
-            Transform root,
-            WallOpeningContainer container,
-            out Vector3 position,
-            out Quaternion rotation,
-            out Vector3 scale)
-        {
-            if (container == null)
-            {
-                if (root != null && root.TryGetComponent(out Wall wall) && wall.Data != null)
-                {
-                    Vector3 wallStart = wall.Data.startPoint;
-                    Vector3 wallEnd = wall.Data.endPoint;
-                    Vector3 wallDirection = wallEnd - wallStart;
-                    wallDirection.y = 0f;
-                    float wallLength = wallDirection.magnitude;
-                    if (wallLength <= 0.000001f)
-                    {
-                        wallDirection = Vector3.right;
-                        wallLength = 0f;
-                    }
-                    else
-                    {
-                        wallDirection /= wallLength;
-                    }
-
-                    position = (wallStart + wallEnd) * 0.5f;
-                    position.y = wall.Data.centerY;
-                    rotation = Quaternion.FromToRotation(Vector3.right, wallDirection);
-                    scale = new Vector3(wallLength, wall.Data.height, wall.Data.thickness);
-                    return;
-                }
-
-                position = root != null ? root.position : Vector3.zero;
-                rotation = root != null ? root.rotation : Quaternion.identity;
-                scale = root != null ? root.lossyScale : Vector3.one;
-                return;
-            }
-
-            Vector3 start = container.WallStart;
-            Vector3 end = container.WallEnd;
-            Vector3 direction = end - start;
-            direction.y = 0f;
-            float length = direction.magnitude;
-            if (length <= 0.000001f)
-            {
-                direction = Vector3.forward;
-                length = 0f;
-            }
-            else
-            {
-                direction /= length;
-            }
-
-            position = (start + end) * 0.5f;
-            position.y = container.CenterY;
-            rotation = Quaternion.FromToRotation(Vector3.right, direction);
-            scale = new Vector3(length, container.WallHeight, container.WallThickness);
-        }
-
-        private static float SafeDivide(float numerator, float denominator)
-        {
-            return Mathf.Abs(denominator) > 0.000001f ? numerator / denominator : 0f;
-        }
-
-        private static string SanitizeIdToken(string value)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return "item";
-            }
-
-            System.Text.StringBuilder builder = new System.Text.StringBuilder(value.Length);
-            for (int i = 0; i < value.Length; i++)
-            {
-                char current = value[i];
-                if (char.IsLetterOrDigit(current))
-                {
-                    builder.Append(char.ToLowerInvariant(current));
-                    continue;
-                }
-
-                if (builder.Length == 0 || builder[builder.Length - 1] == '_')
-                {
-                    continue;
-                }
-
-                builder.Append('_');
-            }
-
-            return builder.Length > 0 ? builder.ToString().Trim('_') : "item";
+            return roots;
         }
 
         private static Transform GetWallExportRoot(Transform wallTransform)
         {
-            if (wallTransform == null)
-            {
-                return null;
-            }
-
             WallOpeningContainer container = wallTransform.GetComponentInParent<WallOpeningContainer>();
             return container != null ? container.transform : wallTransform;
         }
 
-        private static int ResolveWallExportId(Transform root, BuildContext context)
+        private static LhExportWallSource ReadWall(Transform root)
         {
-            if (context != null && context.exportMode == ExportMode.LegacyExact && TryParseWallNameId(root, out int parsedId))
-            {
-                return parsedId;
-            }
-
-            int nextWallId = context != null ? context.nextWallId : 1;
-            if (context != null)
-            {
-                context.nextWallId++;
-            }
-
-            return nextWallId;
-        }
-
-        private static bool TryParseWallNameId(Transform root, out int wallId)
-        {
-            wallId = 0;
-            if (root == null || string.IsNullOrWhiteSpace(root.name))
-            {
-                return false;
-            }
-
-            string name = root.name;
-            int digitStart = -1;
-            for (int i = 0; i < name.Length; i++)
-            {
-                if (char.IsDigit(name[i]))
-                {
-                    digitStart = i;
-                    break;
-                }
-            }
-
-            return digitStart >= 0 && int.TryParse(name.Substring(digitStart), out wallId) && wallId > 0;
-        }
-
-        private static void RegisterWallDataIds(Transform root, int wallId, BuildContext context)
-        {
-            if (root == null)
-            {
-                return;
-            }
-
             Wall rootWall = root.GetComponent<Wall>();
-            if (rootWall != null)
+            var source = new LhExportWallSource
             {
-                RegisterWallDataId(rootWall.Data, wallId, context);
-                return;
+                Name = root.name,
+                RootWall = rootWall != null ? rootWall.Data : null,
+            };
+
+            Wall[] hierarchyWalls = root.GetComponentsInChildren<Wall>(true);
+            for (int i = 0; i < hierarchyWalls.Length; i++)
+            {
+                source.HierarchyWalls.Add(hierarchyWalls[i] != null ? hierarchyWalls[i].Data : null);
             }
 
-            Wall[] childWalls = root.GetComponentsInChildren<Wall>(true);
-            for (int i = 0; i < childWalls.Length; i++)
+            WallOpeningContainer container = root.GetComponent<WallOpeningContainer>();
+            if (container != null)
             {
-                Wall childWall = childWalls[i];
-                if (childWall == null)
+                source.IsContainer = true;
+                source.Container = container.Data;
+                WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
+                for (int i = 0; i < openings.Length; i++)
                 {
-                    continue;
+                    if (openings[i] != null)
+                    {
+                        source.Openings.Add(ReadOpening(openings[i]));
+                    }
                 }
-
-                RegisterWallDataId(childWall.Data, wallId, context);
             }
+
+            return source;
         }
 
-        private static void RegisterWallDataId(WallData wallData, int wallId, BuildContext context)
+        private static LhExportOpeningSource ReadOpening(WallOpening opening)
         {
-            if (wallData == null || string.IsNullOrWhiteSpace(wallData.id))
+            Transform transform = opening.transform;
+            var source = new LhExportOpeningSource
             {
-                return;
+                Data = opening.Data,
+                IsFacingFlipped = opening.IsFacingFlipped,
+                Position = transform.position,
+                Rotation = UnityExportRotationMath.ToExport(transform.rotation),
+                LossyScale = transform.lossyScale,
+            };
+
+            if (TryResolveOpeningCatalogItem(opening, out OpeningTypeCatalogItem item))
+            {
+                source.Catalog = new LhExportOpeningCatalogInfo
+                {
+                    Found = true,
+                    UseParametricModel = item.UseParametricModel,
+                    ParametricProfileKey = item.ParametricProfileKey,
+                    AuthoredSize = item.AuthoredSize,
+                    ModelLayoutKind = item.ModelLayoutKind.ToString(),
+                    CollisionPolicy = item.CollisionPolicy.ToString(),
+                    Selectable = item.Selectable,
+                };
             }
 
-            context.wallIdsByDataId[wallData.id] = wallId;
-            context.wallDataById[wallData.id] = wallData;
+            return source;
         }
 
-        private static float GetCeilingWorldY(Room room, RoomData roomData, BuildContext context)
+        private static bool TryResolveOpeningCatalogItem(WallOpening opening, out OpeningTypeCatalogItem item)
         {
-            float bestY = roomData != null ? roomData.Geometry.Center.y : 0f;
-            if (roomData == null)
-            {
-                return bestY;
-            }
-
-            bool foundWallData = false;
-            IReadOnlyList<string> wallIds = room != null ? room.EffectiveWallIds : roomData.EffectiveWallIds;
-            for (int i = 0; i < wallIds.Count; i++)
-            {
-                string wallId = wallIds[i];
-                if (string.IsNullOrWhiteSpace(wallId) || !context.wallDataById.TryGetValue(wallId, out WallData wallData))
-                {
-                    continue;
-                }
-
-                foundWallData = true;
-                float wallTopY = wallData.centerY + wallData.height * 0.5f;
-                if (wallTopY > bestY)
-                {
-                    bestY = wallTopY;
-                }
-            }
-
-            if (foundWallData || room == null || room.WallSet == null)
-            {
-                return bestY;
-            }
-
-            foreach (Wall wall in room.WallSet)
-            {
-                if (wall == null || wall.Data == null)
-                {
-                    continue;
-                }
-
-                float wallTopY = wall.Data.centerY + wall.Data.height * 0.5f;
-                if (wallTopY > bestY)
-                {
-                    bestY = wallTopY;
-                }
-            }
-
-            return bestY;
-        }
-
-        private static bool IsLegacyRectSurface(IReadOnlyList<Vector3> boundaryVertices)
-        {
-            if (boundaryVertices == null)
+            item = null;
+            OpeningTypeCatalog catalog = Resources.Load<OpeningTypeCatalog>("OpeningTypeCatalog");
+            if (catalog == null || catalog.Items == null)
             {
                 return false;
             }
 
-            List<Vector3> sanitized = PolygonUtility.CreateSanitizedPolygonCopy(boundaryVertices);
-            if (sanitized.Count != 4)
+            string key = opening.Type == OpeningPlacementType.Door ? opening.DoorTypeKey : opening.WindowTypeKey;
+            if (string.IsNullOrWhiteSpace(key))
             {
                 return false;
             }
 
-            for (int i = 0; i < sanitized.Count; i++)
+            IReadOnlyList<OpeningTypeCatalogItem> items = catalog.Items;
+            for (int i = 0; i < items.Count; i++)
             {
-                Vector3 current = sanitized[i];
-                Vector3 next = sanitized[(i + 1) % sanitized.Count];
-                Vector3 edge = next - current;
-                edge.y = 0f;
-                if (edge.sqrMagnitude <= 0.000001f)
+                OpeningTypeCatalogItem candidate = items[i];
+                if (candidate != null &&
+                    candidate.OpeningType == opening.Type &&
+                    string.Equals(candidate.TypeKey, key, System.StringComparison.Ordinal))
                 {
-                    return false;
-                }
-
-                bool axisAlignedX = Mathf.Abs(edge.x) > 0.0001f && Mathf.Abs(edge.z) <= 0.0001f;
-                bool axisAlignedZ = Mathf.Abs(edge.z) > 0.0001f && Mathf.Abs(edge.x) <= 0.0001f;
-                if (!axisAlignedX && !axisAlignedZ)
-                {
-                    return false;
+                    item = candidate;
+                    return true;
                 }
             }
 
-            return true;
+            return false;
+        }
+
+        private static List<Room> CollectRooms(IEnumerable<Room> rooms)
+        {
+            var results = new List<Room>();
+            if (rooms == null)
+            {
+                return results;
+            }
+
+            foreach (Room room in rooms)
+            {
+                if (room != null)
+                {
+                    results.Add(room);
+                }
+            }
+
+            return results;
+        }
+
+        private static LhExportRoomSource ReadRoom(Room room, Dictionary<Transform, int> rootIndices, Dictionary<Room, List<FurnitureInstance>> furnitureByRoom)
+        {
+            var source = new LhExportRoomSource
+            {
+                Data = room.Data,
+                ObjectName = room.name,
+                RoomCode = RoomCodeResolver.Resolve(room.Data),
+            };
+
+            if (room.WallSet != null)
+            {
+                source.WallSet = new List<LhExportRoomWall>(room.WallSet.Count);
+                foreach (Wall wall in room.WallSet)
+                {
+                    var entry = new LhExportRoomWall();
+                    if (wall != null)
+                    {
+                        entry.Data = wall.Data;
+                        entry.RootIndex = rootIndices.TryGetValue(GetWallExportRoot(wall.transform), out int index) ? index : -1;
+                    }
+
+                    source.WallSet.Add(entry);
+                }
+            }
+
+            if (furnitureByRoom.TryGetValue(room, out List<FurnitureInstance> instances))
+            {
+                for (int i = 0; i < instances.Count; i++)
+                {
+                    FurnitureInstance instance = instances[i];
+                    if (instance != null && instance.IsPlaced)
+                    {
+                        source.Furniture.Add(ReadFurniture(instance, room.transform));
+                    }
+                }
+            }
+
+            return source;
+        }
+
+        private static LhExportFurnitureSource ReadFurniture(FurnitureInstance instance, Transform roomTransform)
+        {
+            Transform transform = instance.transform;
+            var source = new LhExportFurnitureSource
+            {
+                Name = instance.gameObject.name,
+                ExportCode = instance.ExportCode ?? string.Empty,
+                NativeCode = instance.NativeCode ?? string.Empty,
+                Position = roomTransform.InverseTransformPoint(transform.position),
+                EulerAngles = (Quaternion.Inverse(roomTransform.rotation) * transform.rotation).eulerAngles,
+                LocalScale = transform.localScale,
+            };
+
+            if (instance.ExportDefects != null)
+            {
+                source.Defects.AddRange(instance.ExportDefects);
+            }
+
+            return source;
+        }
+
+        // Placed furniture by the room it stands in. The scene search has no defined order, so furniture is sorted
+        // by hierarchy and every export lists it the same way.
+        private static Dictionary<Room, List<FurnitureInstance>> CollectFurnitureByRoom(IReadOnlyList<Room> rooms)
+        {
+            var furnitureByRoom = new Dictionary<Room, List<FurnitureInstance>>();
+            for (int i = 0; i < rooms.Count; i++)
+            {
+                if (!furnitureByRoom.ContainsKey(rooms[i]))
+                {
+                    furnitureByRoom.Add(rooms[i], new List<FurnitureInstance>());
+                }
+            }
+
+            FurnitureInstance[] furnitureInstances = Object.FindObjectsByType<FurnitureInstance>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            System.Array.Sort(furnitureInstances, CompareHierarchyOrder);
+            for (int i = 0; i < furnitureInstances.Length; i++)
+            {
+                FurnitureInstance instance = furnitureInstances[i];
+                if (instance == null || !instance.IsPlaced)
+                {
+                    continue;
+                }
+
+                Room resolvedRoom = FurnitureRoomResolver.Resolve(instance, rooms);
+                if (resolvedRoom == null)
+                {
+                    continue;
+                }
+
+                if (!furnitureByRoom.TryGetValue(resolvedRoom, out List<FurnitureInstance> bucket))
+                {
+                    bucket = new List<FurnitureInstance>();
+                    furnitureByRoom.Add(resolvedRoom, bucket);
+                }
+
+                bucket.Add(instance);
+            }
+
+            return furnitureByRoom;
+        }
+
+        private static int CompareHierarchyOrder(Component left, Component right)
+        {
+            List<int> leftPath = BuildSiblingIndexPath(left.transform);
+            List<int> rightPath = BuildSiblingIndexPath(right.transform);
+            int count = Mathf.Min(leftPath.Count, rightPath.Count);
+            for (int i = 0; i < count; i++)
+            {
+                int comparison = leftPath[i].CompareTo(rightPath[i]);
+                if (comparison != 0)
+                {
+                    return comparison;
+                }
+            }
+
+            return leftPath.Count.CompareTo(rightPath.Count);
+        }
+
+        private static List<int> BuildSiblingIndexPath(Transform transform)
+        {
+            var path = new List<int>();
+            for (Transform current = transform; current != null; current = current.parent)
+            {
+                path.Insert(0, current.GetSiblingIndex());
+            }
+
+            return path;
+        }
+
+        // Kept for LhSceneExportBuilderTests, which builds single windows through it.
+        private static LhWindowDto BuildWindow(WallOpening opening, Vector3 rootPosition, Quaternion rootRotation, Vector3 rootScale, bool legacyExact)
+        {
+            return LhSceneExportAssembler.BuildWindow(
+                ReadOpening(opening),
+                rootPosition,
+                UnityExportRotationMath.ToExport(rootRotation),
+                rootScale,
+                legacyExact,
+                UnityExportRotationMath.Instance);
         }
     }
 }

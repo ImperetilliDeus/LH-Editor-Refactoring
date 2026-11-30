@@ -1,0 +1,398 @@
+{
+    "version": 1,
+    "walls": [
+        {
+            "id": "w-south-a",
+            "name": "wall01",
+            "start": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "end": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 1,
+            "endVertexId": 2,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "facingMode": 0,
+                    "centerDistance": 6.0,
+                    "width": 9.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.51
+                },
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "S003",
+                    "prefabKey": "S003",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "facingMode": 1,
+                    "centerDistance": 20.0,
+                    "width": 12.0,
+                    "height": 12.0,
+                    "depth": 0.5,
+                    "bottomY": 9.0
+                },
+                {
+                    "type": "Window",
+                    "doorTypeKey": "",
+                    "windowTypeKey": "B001",
+                    "prefabKey": "B001",
+                    "doorOpensRight": false,
+                    "doorVerticalFlip": false,
+                    "facingMode": 2,
+                    "centerDistance": 33.0,
+                    "width": 10.0,
+                    "height": 12.0,
+                    "depth": 0.5,
+                    "bottomY": 9.0
+                }
+            ]
+        },
+        {
+            "id": "w-south-b",
+            "name": "wall02",
+            "start": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "end": {
+                "x": 70.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 2,
+            "endVertexId": 3,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "w-east",
+            "name": "wall03",
+            "start": {
+                "x": 70.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "end": {
+                "x": 70.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 3,
+            "endVertexId": 4,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "w-north-b",
+            "name": "wall04",
+            "start": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "end": {
+                "x": 70.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 5,
+            "endVertexId": 4,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "w-north-a",
+            "name": "wall05",
+            "start": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "end": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 5,
+            "endVertexId": 6,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "w-west",
+            "name": "wall06",
+            "start": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "end": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 6,
+            "endVertexId": 1,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": []
+        },
+        {
+            "id": "w-shared",
+            "name": "wall07",
+            "start": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "end": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 30.0
+            },
+            "thickness": 1.5,
+            "height": 22.0,
+            "centerY": 11.01,
+            "textureCode": "W002",
+            "startVertexId": 2,
+            "endVertexId": 5,
+            "suppressStartHandle": false,
+            "suppressEndHandle": false,
+            "startSplitPoint": false,
+            "endSplitPoint": false,
+            "openings": [
+                {
+                    "type": "Door",
+                    "doorTypeKey": "F001",
+                    "windowTypeKey": "",
+                    "prefabKey": "F001",
+                    "doorOpensRight": true,
+                    "doorVerticalFlip": false,
+                    "facingMode": 0,
+                    "centerDistance": 15.0,
+                    "width": 9.0,
+                    "height": 21.0,
+                    "depth": 0.5,
+                    "bottomY": 0.51
+                }
+            ]
+        }
+    ],
+    "rooms": [
+        {
+            "name": "거실",
+            "roomTypeKey": "거실",
+            "roomCode": "900",
+            "roomNativeCode": "",
+            "floorTextureCode": "F003",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.01,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                {
+                    "x": 40.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                {
+                    "x": 40.0,
+                    "y": 0.0,
+                    "z": 30.0
+                },
+                {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 30.0
+                }
+            ],
+            "wallIds": [],
+            "manualWallSelectionEnabled": true,
+            "manualWallIds": [
+                "w-south-a",
+                "w-shared",
+                "w-north-a",
+                "w-west"
+            ],
+            "baseboardMode": 1,
+            "baseboardExcludedWallIds": [
+                "w-shared"
+            ]
+        },
+        {
+            "name": "침실1",
+            "roomTypeKey": "침실1",
+            "roomCode": "903",
+            "roomNativeCode": "",
+            "floorTextureCode": "F003",
+            "ceilingTextureCode": "C001",
+            "isManualRoom": true,
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.01,
+                "z": 0.0
+            },
+            "boundaryVertices": [
+                {
+                    "x": 40.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                {
+                    "x": 70.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                {
+                    "x": 70.0,
+                    "y": 0.0,
+                    "z": 30.0
+                },
+                {
+                    "x": 40.0,
+                    "y": 0.0,
+                    "z": 30.0
+                }
+            ],
+            "wallIds": [
+                "w-south-b",
+                "w-east",
+                "w-north-b",
+                "w-shared"
+            ],
+            "manualWallSelectionEnabled": false,
+            "manualWallIds": [],
+            "baseboardMode": 2,
+            "baseboardExcludedWallIds": []
+        }
+    ],
+    "furniture": [
+        {
+            "catalogCode": "T001",
+            "exportCode": "T001",
+            "nativeCode": "",
+            "name": "T001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 20.0,
+                "y": 3.6,
+                "z": 15.0
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "거실",
+            "defects": [
+                {
+                    "mntnCd": "900",
+                    "locCd": "2",
+                    "mtrlCd": "105"
+                }
+            ]
+        },
+        {
+            "catalogCode": "T001",
+            "exportCode": "T001",
+            "nativeCode": "",
+            "name": "T001",
+            "furnishLocationCode": "2",
+            "position": {
+                "x": 55.0,
+                "y": 3.6,
+                "z": 20.0
+            },
+            "eulerAngles": {
+                "x": 0.0,
+                "y": 90.0,
+                "z": 0.0
+            },
+            "localScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "isPlaced": true,
+            "roomName": "침실1",
+            "defects": [
+                {
+                    "mntnCd": "903",
+                    "locCd": "2",
+                    "mtrlCd": "418"
+                }
+            ]
+        }
+    ]
+}

@@ -5,16 +5,7 @@ public class WallOpening : MonoBehaviour
     private const float MinimumModelBoundsSize = 0.0001f;
     private static readonly Quaternion ModelToOpeningRotation = Quaternion.Euler(0f, -90f, 0f);
 
-    [SerializeField] private WallOpeningPlacementManager.OpeningPlacementType type;
-    [SerializeField] private string doorTypeKey;
-    [SerializeField] private string windowTypeKey;
-    [SerializeField] private bool doorOpensRight;
-    [SerializeField] private bool doorVerticalFlip;
-    [SerializeField] private float centerDistance;
-    [SerializeField] private float width;
-    [SerializeField] private float height;
-    [SerializeField] private float depth;
-    [SerializeField] private float bottomY;
+    [SerializeField] private OpeningData data;
     [SerializeField] private WallOpeningContainer container;
     [SerializeField] private WallOpeningPlacementManager placementManager;
 
@@ -26,23 +17,29 @@ public class WallOpening : MonoBehaviour
     private Transform modelRotationRoot;
     private GameObject activeModelInstance;
     private GameObject activeModelPrefab;
+    private bool facingFlipped;
+    private bool markerHidden;
 
-    public WallOpeningPlacementManager.OpeningPlacementType Type => type;
-    public string DoorTypeKey => doorTypeKey;
-    public string WindowTypeKey => windowTypeKey;
-    public bool DoorOpensRight => doorOpensRight;
-    public bool DoorVerticalFlip => doorVerticalFlip;
-    public float CenterDistance => centerDistance;
-    public float Width => width;
-    public float Height => height;
-    public float Depth => depth;
-    public float BottomY => bottomY;
+    public OpeningData Data => data;
+    public bool IsMarkerHidden => markerHidden;
+    public OpeningPlacementType Type => data.type;
+    public string DoorTypeKey => data.doorTypeKey;
+    public string WindowTypeKey => data.windowTypeKey;
+    public bool DoorOpensRight => data.doorOpensRight;
+    public bool DoorVerticalFlip => data.doorVerticalFlip;
+    public OpeningFacingMode FacingMode => data.facingMode;
+    public bool IsFacingFlipped => facingFlipped;
+    public float CenterDistance => data.centerDistance;
+    public float Width => data.width;
+    public float Height => data.height;
+    public float Depth => data.depth;
+    public float BottomY => data.bottomY;
     public WallOpeningContainer Container => container;
 
     public void Initialize(
         WallOpeningPlacementManager manager,
         WallOpeningContainer ownerContainer,
-        WallOpeningPlacementManager.OpeningPlacementType openingType,
+        OpeningPlacementType openingType,
         string openingDoorTypeKey,
         string openingWindowTypeKey,
         bool openingDoorOpensRight,
@@ -55,69 +52,89 @@ public class WallOpening : MonoBehaviour
     {
         placementManager = manager;
         container = ownerContainer;
-        type = openingType;
-        doorTypeKey = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door
-            ? openingDoorTypeKey ?? string.Empty
-            : string.Empty;
-        windowTypeKey = openingType == WallOpeningPlacementManager.OpeningPlacementType.Window
-            ? openingWindowTypeKey ?? string.Empty
-            : string.Empty;
-        doorOpensRight = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door && openingDoorOpensRight;
-        doorVerticalFlip = openingType == WallOpeningPlacementManager.OpeningPlacementType.Door && openingDoorVerticalFlip;
-        centerDistance = openingCenterDistance;
-        width = openingWidth;
-        height = openingHeight;
-        depth = openingDepth;
-        bottomY = openingBottomY;
+        data.Initialize(
+            openingType,
+            openingDoorTypeKey,
+            openingWindowTypeKey,
+            openingDoorOpensRight,
+            openingDoorVerticalFlip,
+            openingCenterDistance,
+            openingWidth,
+            openingHeight,
+            openingDepth,
+            openingBottomY);
     }
 
     public void SetCenterDistance(float value)
     {
-        centerDistance = value;
+        data.centerDistance = value;
     }
 
     public void SetWidth(float value)
     {
-        width = value;
+        data.width = value;
     }
 
     public void SetHeight(float value)
     {
-        height = value;
+        data.height = value;
     }
 
     public void SetDepth(float value)
     {
-        depth = value;
+        data.depth = value;
     }
 
     public void SetBottomY(float value)
     {
-        bottomY = value;
+        data.bottomY = value;
     }
 
     public void SetDoorTypeKey(string value)
     {
-        doorTypeKey = type == WallOpeningPlacementManager.OpeningPlacementType.Door
-            ? value ?? string.Empty
-            : string.Empty;
+        data.SetDoorTypeKey(value);
     }
 
     public void SetWindowTypeKey(string value)
     {
-        windowTypeKey = type == WallOpeningPlacementManager.OpeningPlacementType.Window
-            ? value ?? string.Empty
-            : string.Empty;
+        data.SetWindowTypeKey(value);
     }
 
     public void SetDoorOpensRight(bool value)
     {
-        doorOpensRight = type == WallOpeningPlacementManager.OpeningPlacementType.Door && value;
+        data.SetDoorOpensRight(value);
     }
 
     public void SetDoorVerticalFlip(bool value)
     {
-        doorVerticalFlip = type == WallOpeningPlacementManager.OpeningPlacementType.Door && value;
+        data.SetDoorVerticalFlip(value);
+    }
+
+    public void SetFacingMode(OpeningFacingMode value)
+    {
+        data.facingMode = value;
+    }
+
+    // Resolved facing applied to the transform; recomputed from facingMode and the surrounding rooms.
+    public void SetFacingFlipped(bool value)
+    {
+        facingFlipped = value;
+    }
+
+    // A wall handle drag moves the opening in its preview before the release decides where it ends up (it may move
+    // over to the neighbouring wall), so the marker is hidden for the length of the drag.
+    public void SetMarkerHidden(bool hidden)
+    {
+        if (markerHidden == hidden)
+        {
+            return;
+        }
+
+        markerHidden = hidden;
+        if (markerUI != null)
+        {
+            markerUI.RefreshVisual();
+        }
     }
 
     public void EnsureMarker(Canvas canvas, Camera worldCamera)
@@ -168,6 +185,7 @@ public class WallOpening : MonoBehaviour
         bool fitHeight,
         bool fitWidth,
         bool useParametricModel,
+        string parametricProfileKey,
         Vector3 parametricAuthoredSize,
         bool parametricUsesBlenderLocalAxes)
     {
@@ -227,11 +245,16 @@ public class WallOpening : MonoBehaviour
 
         if (hasParametricModel)
         {
-            ApplyParametricModelSize(activeModelInstance, modelTargetSize, effectiveReferenceSize, parametricUsesBlenderLocalAxes);
+            ApplyParametricModelSize(
+                activeModelInstance,
+                modelTargetSize,
+                effectiveReferenceSize,
+                parametricUsesBlenderLocalAxes,
+                parametricProfileKey);
         }
         LayerUtility.ApplyLayer(
             modelRoot.gameObject,
-            type == WallOpeningPlacementManager.OpeningPlacementType.Door
+            data.type == OpeningPlacementType.Door
                 ? LayerUtility.DoorLayerName
                 : LayerUtility.WindowLayerName,
             true);
@@ -410,7 +433,8 @@ public class WallOpening : MonoBehaviour
         GameObject modelInstance,
         Vector3 modelTargetSize,
         Vector3 referenceSize,
-        bool usesBlenderLocalAxes)
+        bool usesBlenderLocalAxes,
+        string parametricProfileKey)
     {
         ParametricOpeningModel parametricModel = modelInstance.GetComponentInChildren<ParametricOpeningModel>(true);
         if (parametricModel == null)
@@ -418,6 +442,6 @@ public class WallOpening : MonoBehaviour
             parametricModel = modelInstance.AddComponent<ParametricOpeningModel>();
         }
 
-        parametricModel.ApplyOpeningSize(modelTargetSize, referenceSize, usesBlenderLocalAxes);
+        parametricModel.ApplyOpeningSize(modelTargetSize, referenceSize, usesBlenderLocalAxes, parametricProfileKey);
     }
 }

@@ -179,16 +179,6 @@ public class SnapManager : MonoBehaviour
         return GetSnappedPoint(rawPoint, anchorPoint, applyGridSnap);
     }
 
-    public Vector3 GetSnappedHandleDragPoint(Vector3 rawPoint)
-    {
-        if (!enableHandleDragGridSnapModifier || !IsModifierPressed(handleDragGridSnapModifier))
-        {
-            return rawPoint;
-        }
-
-        return ApplyGridSnap(rawPoint, handleDragGridSnapSize);
-    }
-
     public Vector3 GetSnappedHandleDragPoint(
         Vector3 rawPoint,
         Vector3 anchorPoint,
@@ -278,32 +268,6 @@ public class SnapManager : MonoBehaviour
         return chosenSnap;
     }
 
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, null, null, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints, Camera camera)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, null, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(Vector3 rawPoint, Vector3 anchorPoint, List<Vector3> handlePoints, Camera camera, List<WallSnapSegment> wallSegments)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, wallSegments, out _, out _);
-    }
-
-    public Vector3 GetSnappedHandlePoint(
-        Vector3 rawPoint,
-        Vector3 anchorPoint,
-        List<Vector3> handlePoints,
-        Camera camera,
-        List<WallSnapSegment> wallSegments,
-        out bool snappedByWallSegment)
-    {
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, wallSegments, out snappedByWallSegment, out _);
-    }
-
     public Vector3 GetSnappedHandlePoint(
         Vector3 rawPoint,
         Vector3 anchorPoint,
@@ -378,19 +342,6 @@ public class SnapManager : MonoBehaviour
 
         float maxDistanceSqr = handleSnapDistance * handleSnapDistance;
         return TryGetClosestPointSnap(rawPoint, handlePoints, maxDistanceSqr, camera, out snapPoint);
-    }
-
-    public bool TryGetClosestWallSegmentSnapPoint(Vector3 rawPoint, List<WallSnapSegment> wallSegments, out Vector3 snapPoint)
-    {
-        snapPoint = Vector3.zero;
-
-        if (!enableWallSegmentSnap || wallSegments == null || wallSegments.Count == 0)
-        {
-            return false;
-        }
-
-        float maxDistanceSqr = wallSegmentSnapDistance * wallSegmentSnapDistance;
-        return TryGetClosestSegmentSnap(rawPoint, wallSegments, maxDistanceSqr, out snapPoint);
     }
 
     private bool ShouldApplyHandleSnap()
@@ -469,7 +420,7 @@ public class SnapManager : MonoBehaviour
         for (int i = 0; i < segments.Count; i++)
         {
             WallSnapSegment segment = segments[i];
-            Vector3 candidate = GetClosestPointOnSegmentXZ(currentPoint, segment.start, segment.end);
+            Vector3 candidate = SegmentXZ.ClosestPoint(currentPoint, segment.start, segment.end);
 
             float dx = currentPoint.x - candidate.x;
             float dz = currentPoint.z - candidate.z;
@@ -509,25 +460,6 @@ public class SnapManager : MonoBehaviour
         float worldDx = currentPoint.x - candidatePoint.x;
         float worldDz = currentPoint.z - candidatePoint.z;
         return worldDx * worldDx + worldDz * worldDz;
-    }
-
-    private Vector3 GetClosestPointOnSegmentXZ(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
-    {
-        Vector2 p = new Vector2(point.x, point.z);
-        Vector2 a = new Vector2(segmentStart.x, segmentStart.z);
-        Vector2 b = new Vector2(segmentEnd.x, segmentEnd.z);
-
-        Vector2 ab = b - a;
-        float abSqrMagnitude = ab.sqrMagnitude;
-        if (abSqrMagnitude <= 0.0000001f)
-        {
-            return new Vector3(segmentStart.x, point.y, segmentStart.z);
-        }
-
-        float t = Vector2.Dot(p - a, ab) / abSqrMagnitude;
-        t = Mathf.Clamp01(t);
-        Vector2 projected = a + ab * t;
-        return new Vector3(projected.x, point.y, projected.y);
     }
 
     private Vector3 ApplyGridSnap(Vector3 point, float snapSize)

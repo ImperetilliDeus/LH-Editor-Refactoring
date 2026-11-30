@@ -18,7 +18,6 @@
 - `RoomManager`
 - `OpeningManager`
 - `TopViewRenderManager`
-- `UndoRedoManager`
 - `DisplayManager`
 
 ## room 관련 구성

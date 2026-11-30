@@ -18,7 +18,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     [SerializeField] private Canvas targetCanvas;
     [SerializeField] private SnapManager snapManager;
     [SerializeField] private WallLengthDisplay wallLengthDisplay;
-    [SerializeField] private UndoRedoManager undoRedoManager;
     [SerializeField] private ModeManager modeManager;
     [SerializeField] private RoomManager roomManager;
     [SerializeField] private WallOpeningPlacementManager wallOpeningPlacementManager;
@@ -33,6 +32,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
 
     [Header("Drag")]
     [SerializeField] private float minimumWallLength = 0.01f;
+    private const float SplitPointLengthTolerance = 0.0001f;
     [FormerlySerializedAs("dragStartThresholdPixels")]
     [SerializeField]
     [InspectorName("Ŭ�� ��� ���� (px)")]
@@ -72,12 +72,24 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         public Vector3 endPoint;
 
         public bool IsContainer => container != null;
+
+        public LinearChainElementData Data => new LinearChainElementData
+        {
+            startVertexId = startVertexId,
+            endVertexId = endVertexId,
+            startPoint = startPoint,
+            endPoint = endPoint,
+            isContainer = container != null,
+            startSplitPoint = container != null ? container.OuterStartSplitPoint : wall != null && wall.IsStartSplitPoint,
+            endSplitPoint = container != null ? container.OuterEndSplitPoint : wall != null && wall.IsEndSplitPoint,
+        };
     }
 
     private readonly Dictionary<int, WallHandleEntry> wallEntries = new Dictionary<int, WallHandleEntry>();
     private readonly Dictionary<int, VertexGroup> groupsByVertexId = new Dictionary<int, VertexGroup>();
     private readonly List<VertexGroup> vertexGroups = new List<VertexGroup>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
+    private readonly List<LinearChainElementData> chainElementData = new List<LinearChainElementData>();
 
     private Plane dragPlane;
     private bool hasDragPlane;
@@ -88,29 +100,28 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     private VertexGroup previewSnappedGroup;
     private Vector2 pendingStartMousePosition;
     private Vector3 dragAnchorPoint;
-    private readonly Dictionary<GameObject, UndoRedoManager.WallStateSnapshot> dragStartStates = new Dictionary<GameObject, UndoRedoManager.WallStateSnapshot>();
     private readonly List<Vector3> dragSnapCandidates = new List<Vector3>();
     private readonly List<SnapManager.WallSnapSegment> dragWallSegmentSnapCandidates = new List<SnapManager.WallSnapSegment>();
-    private readonly List<Transform> containerChildren = new List<Transform>();
     private readonly HashSet<WallOpeningContainer> affectedOpeningContainers = new HashSet<WallOpeningContainer>();
     private readonly HashSet<GameObject> affectedWallObjects = new HashSet<GameObject>();
     private readonly List<Wall> affectedWallComponents = new List<Wall>();
     private readonly List<Wall> splitChainWalls = new List<Wall>();
     private readonly List<int> splitChainVertexIds = new List<int>();
     private readonly List<Vector3> splitChainPoints = new List<Vector3>();
+    private readonly List<float> splitChainSegmentLengths = new List<float>();
     private readonly List<LinearChainElement> splitChainCandidates = new List<LinearChainElement>();
     private readonly List<LinearChainElement> splitChainElements = new List<LinearChainElement>();
     private readonly List<LinearChainElement> connectedChainElements = new List<LinearChainElement>();
     private readonly List<int> removedWallEntryKeys = new List<int>();
-    private readonly List<UndoRedoManager.WallStateChangeRecord> dragStateChangeRecords = new List<UndoRedoManager.WallStateChangeRecord>();
+    private readonly Dictionary<WallOpeningContainer, OpeningLayoutSnapshot> dragStartOpeningLayoutSnapshots = new Dictionary<WallOpeningContainer, OpeningLayoutSnapshot>();
 
     private IEditorInputProvider inputProvider;
     private int nextVertexId = 1;
     private int suppressActiveDragCancellationDepth;
-    private Sprite circularHandleSprite;
     private bool handleLayoutDirty = true;
     private bool handlePositionsDirty = true;
     private bool suppressWallRenaming;
+    private bool destroyedWallScanPending = true;
     private Vector3 lastCameraPosition;
     private Quaternion lastCameraRotation;
     private float lastCameraOrthoSize;
@@ -141,6 +152,8 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         RefreshAllGroupWorldPoints();
         CacheCameraState();
         BindModeEvents();
+        WallRegistry.RegistryChanged -= MarkDestroyedWallScanPending;
+        WallRegistry.RegistryChanged += MarkDestroyedWallScanPending;
         SyncModeState();
         EditorInputManager.Instance.RegisterGlobalHandler(this);
         ValidateConfiguration();
@@ -162,10 +175,14 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        bool removedDestroyedWalls = CleanupDestroyedWalls();
-        if (removedDestroyedWalls)
+        // A wall unregisters in OnDisable while still non-null, so the event only flags a scan for this frame.
+        if (destroyedWallScanPending)
         {
-            handleLayoutDirty = true;
+            destroyedWallScanPending = false;
+            if (CleanupDestroyedWalls())
+            {
+                handleLayoutDirty = true;
+            }
         }
 
         bool cameraChanged = HasCameraStateChanged();
@@ -221,7 +238,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        if (!HasValidWallHandleGeometry(wallComponent))
+        if (!HandleGeometryUtility.HasValidWallHandleGeometry(wallComponent, minimumWallLength))
         {
             return;
         }
@@ -261,7 +278,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             GroupContainsWall(draggingGroup, wallObject))
         {
             draggingGroup = null;
-            dragStartStates.Clear();
         }
 
         if (pendingGroup != null && GroupContainsWall(pendingGroup, wallObject))
@@ -327,7 +343,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         float thresholdSqr = endpointMergeThreshold * endpointMergeThreshold;
-        VertexGroup target = FindClosestGroupByPoint(snappedPoint, thresholdSqr);
+        VertexGroup target = FindClosestGroup(snappedPoint, thresholdSqr, null);
         if (target == previewSnappedGroup)
         {
             if (previewSnappedGroup != null)
@@ -393,17 +409,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         handlePositionsDirty = false;
         SetHandlesVisibleForActiveMode();
         WallHierarchyChanged?.Invoke();
-    }
-
-    public void RefreshHandleVisuals()
-    {
-        if (CleanupDestroyedWalls())
-        {
-            handleLayoutDirty = true;
-        }
-
-        RefreshWallEndCaps();
-        MarkHandleLayoutDirty();
     }
 
     private bool GroupContainsWall(VertexGroup group, GameObject wallObject)
@@ -472,15 +477,12 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             return false;
         }
 
-        Ray ray = EditorScreenCoordinateUtility.ScreenPointToRay(mainCamera, pointerScreenPosition);
-        if (!dragPlane.Raycast(ray, out float enter))
-        {
-            return false;
-        }
-
-        worldPoint = ray.GetPoint(enter);
-        worldPoint.y = dragPlaneHeight;
-        return true;
+        return HandleGeometryUtility.TryProjectPointerToPlane(
+            mainCamera,
+            pointerScreenPosition,
+            dragPlane,
+            dragPlaneHeight,
+            out worldPoint);
     }
 
     private void CollectDragWallSegmentSnapCandidates(Vector3 aroundPoint, List<SnapManager.WallSnapSegment> segments, VertexGroup draggingSource)
@@ -547,10 +549,10 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             SetGroupColor(previewSnappedGroup, GetBaseColor(previewSnappedGroup));
         }
 
+        SetDragContainerMarkersHidden(false);
         pendingGroup = null;
         draggingGroup = null;
         previewSnappedGroup = null;
-        dragStartStates.Clear();
     }
 
     private void RefreshDragPlane()
@@ -598,8 +600,15 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
         modeManager.ModeChanged += HandleModeChanged;
     }
 
+    private void MarkDestroyedWallScanPending()
+    {
+        destroyedWallScanPending = true;
+    }
+
     private void UnbindModeEvents()
     {
+        WallRegistry.RegistryChanged -= MarkDestroyedWallScanPending;
+
         if (modeManager == null)
         {
             return;
@@ -743,7 +752,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     {
         LayerUtility.ResolveObject(ref snapManager);
         LayerUtility.ResolveObject(ref wallLengthDisplay);
-        LayerUtility.ResolveObject(ref undoRedoManager);
         LayerUtility.ResolveObject(ref modeManager);
         LayerUtility.ResolveObject(ref roomManager);
         LayerUtility.ResolveObject(ref wallOpeningPlacementManager);
@@ -765,28 +773,5 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     {
         Debug.Assert(mainCamera != null, $"{nameof(HandleManager)} requires {nameof(mainCamera)}.", this);
         Debug.Assert(modeManager != null, $"{nameof(HandleManager)} requires {nameof(modeManager)}.", this);
-    }
-
-    private bool IsVertexInContainer(WallOpeningContainer container, int vertexId)
-    {
-        if (container == null || vertexId <= 0)
-        {
-            return false;
-        }
-
-        if (container.OuterStartVertexId == vertexId || container.OuterEndVertexId == vertexId)
-        {
-            return true;
-        }
-
-        Wall[] walls = container.GetComponentsInChildren<Wall>();
-        for (int i = 0; i < walls.Length; i++)
-        {
-            if (walls[i] != null && walls[i].ContainsVertexId(vertexId))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 }

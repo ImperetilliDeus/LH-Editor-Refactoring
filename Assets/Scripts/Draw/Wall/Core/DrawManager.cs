@@ -16,7 +16,6 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
     [SerializeField] private WallLengthDisplay _wallLengthDisplay;
     [SerializeField] private HandleManager _handleManager;
     [SerializeField] private WallSelectionManager _wallSelectionManager;
-    [SerializeField] private UndoRedoManager _undoRedoManager;
     [SerializeField] private ModeManager _modeManager;
 
     [Header("Input")]
@@ -26,6 +25,9 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
     [SerializeField] private float _wallHeight = 22f;
     [SerializeField] private float _wallThickness = 1.5f;
     [SerializeField] private float _wallSurfaceOffset = 0.01f;
+
+    // Top of a newly drawn wall above the floor plane.
+    public float DefaultWallTopY => _wallSurfaceOffset + _wallHeight;
 
     [Header("Preview")]
     [SerializeField] private bool _enablePreviewWall = true;
@@ -187,11 +189,6 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
             LayerUtility.ResolveObject(ref _wallSelectionManager);
         }
 
-        if (_undoRedoManager == null)
-        {
-            LayerUtility.ResolveObject(ref _undoRedoManager);
-        }
-
         if (_modeManager == null)
         {
             LayerUtility.ResolveObject(ref _modeManager);
@@ -215,7 +212,6 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
             _wallLengthDisplay,
             _handleManager,
             _wallSelectionManager,
-            _undoRedoManager,
             _inputProvider,
             _enablePreviewWall,
             _wallHeight,
@@ -255,6 +251,7 @@ public class DrawManager : MonoBehaviour, IEditorModeInputHandler
             inputFrame.LeftPressedThisFrame,
             inputFrame.LeftReleasedThisFrame,
             inputFrame.LeftPressed,
+            inputFrame.MiddlePressed,
             inputFrame.RightPressedThisFrame,
             inputFrame.DeletePressedThisFrame,
             inputFrame.PointerOverUI);

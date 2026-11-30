@@ -71,7 +71,7 @@ public sealed class LhWorkStateLoadServices
 
 public static class LhWorkStateLoader
 {
-    private const float MinimumWallLength = 0.01f;
+    private const float MinimumWallLength = GeometryTolerance.MinimumWallLength;
 
     public static LhWorkStateLoadResult Load(
         LhWorkStateDto state,
@@ -97,39 +97,63 @@ public static class LhWorkStateLoader
             return validationResult;
         }
 
-        services?.DrawingOverlayManager?.ClearOverlay();
-        services?.WallSelectionManager?.ClearSelectionForSceneReset();
-        services?.WallLengthDisplay?.ClearAllLabels();
-        ClearChildren(wallRoot);
-        if (roomManager != null)
+        WallRegistry.BeginChangeEventBatch();
+        roomManager?.BeginRoomsChangedBatch();
+        LhWorkStateLoadResult loadResult = LhWorkStateLoadResult.Fail("Work-state load did not complete.");
+        bool refreshSceneHierarchy = false;
+        try
         {
-            roomManager.ClearAllRoomsForWorkStateLoad();
+            services?.DrawingOverlayManager?.ClearOverlay();
+            services?.WallSelectionManager?.ClearSelectionForSceneReset();
+            services?.WallLengthDisplay?.ClearAllLabels();
+            ClearChildren(wallRoot);
+            if (roomManager != null)
+            {
+                roomManager.ClearAllRoomsForWorkStateLoad();
+            }
+
+            if (furnitureRoot != null)
+            {
+                ClearChildren(furnitureRoot);
+            }
+
+            Dictionary<string, string> mergedWallIds = NormalizeOverlappingOpeningWalls(state.walls);
+            NormalizeRoomWallIds(state.rooms, mergedWallIds);
+            NormalizeWallVertexIds(state.walls);
+            LhWorkStateRoomUtility.NormalizeFurnitureRoomsBySavedPolygons(state, "LhWorkStateLoader");
+            if (!RestoreWalls(state.walls, wallRoot, roomManager, services, out Dictionary<string, Wall> wallsById))
+            {
+                loadResult = LhWorkStateLoadResult.Fail("Failed to restore walls.");
+            }
+            else
+            {
+                WallNamingUtility.NormalizeWallNames(wallRoot);
+                Dictionary<string, Room> roomsByName = RestoreRooms(state.rooms, roomManager, wallsById);
+                RestoreFurniture(state.furniture, furnitureRoot, furnitureCatalog, roomsByName, roomManager);
+                if (roomManager != null)
+                {
+                    roomManager.RebuildRoomLookupForWorkStateLoad();
+                }
+
+                RefreshRestoredEditorState(wallRoot, services);
+                services?.DrawManager?.SyncWallSequenceForWorkStateLoad();
+                RoomTopologyEvents.RequestRefreshAll();
+                refreshSceneHierarchy = true;
+                loadResult = LhWorkStateLoadResult.Ok();
+            }
+        }
+        finally
+        {
+            roomManager?.EndRoomsChangedBatch();
+            WallRegistry.EndChangeEventBatch();
         }
 
-        if (furnitureRoot != null)
+        if (refreshSceneHierarchy)
         {
-            ClearChildren(furnitureRoot);
+            SceneHierarchyTreeView.RefreshAllInstances();
         }
 
-        NormalizeWallVertexIds(state.walls);
-        if (!RestoreWalls(state.walls, wallRoot, services, out Dictionary<string, Wall> wallsById))
-        {
-            return LhWorkStateLoadResult.Fail("Failed to restore walls.");
-        }
-
-        WallNamingUtility.NormalizeWallNames(wallRoot);
-        Dictionary<string, Room> roomsByName = RestoreRooms(state.rooms, roomManager, wallsById);
-        RestoreFurniture(state.furniture, furnitureRoot, furnitureCatalog, roomsByName);
-        if (roomManager != null)
-        {
-            roomManager.RebuildRoomLookupForWorkStateLoad();
-        }
-
-        RefreshRestoredEditorState(wallRoot, services);
-        services?.DrawManager?.SyncWallSequenceForWorkStateLoad();
-        RoomTopologyEvents.RequestRefreshAll();
-        SceneHierarchyTreeView.RefreshAllInstances();
-        return LhWorkStateLoadResult.Ok();
+        return loadResult;
     }
 
     private static LhWorkStateLoadResult Validate(
@@ -273,6 +297,7 @@ public static class LhWorkStateLoader
     private static bool RestoreWalls(
         IReadOnlyList<LhWorkWallDto> walls,
         Transform wallRoot,
+        RoomManager roomManager,
         LhWorkStateLoadServices services,
         out Dictionary<string, Wall> wallsById)
     {
@@ -285,9 +310,10 @@ public static class LhWorkStateLoader
         for (int i = 0; i < walls.Count; i++)
         {
             LhWorkWallDto wallDto = walls[i];
+            WallVisualState visualState = ResolveWallVisualState(wallDto.textureCode, roomManager, services);
             Wall wall = HasOpenings(wallDto)
-                ? RestoreContainerWall(wallDto, wallRoot, services)
-                : RestoreStandaloneWall(wallDto, wallRoot, services?.WallLengthDisplay, ResolveDefaultWallVisualState(services));
+                ? RestoreContainerWall(wallDto, wallRoot, services, visualState)
+                : RestoreStandaloneWall(wallDto, wallRoot, services?.WallLengthDisplay, visualState);
             if (wall == null)
             {
                 return false;
@@ -302,7 +328,7 @@ public static class LhWorkStateLoader
         return true;
     }
 
-    private static Wall RestoreContainerWall(LhWorkWallDto wallDto, Transform wallRoot, LhWorkStateLoadServices services)
+    private static Wall RestoreContainerWall(LhWorkWallDto wallDto, Transform wallRoot, LhWorkStateLoadServices services, WallVisualState visualState)
     {
         string wallName = string.IsNullOrWhiteSpace(wallDto.name) ? "Wall" : wallDto.name;
         GameObject containerObject = new GameObject(wallName);
@@ -316,7 +342,7 @@ public static class LhWorkStateLoader
             wallDto.thickness,
             wallDto.height,
             wallDto.centerY,
-            ResolveDefaultWallVisualState(services),
+            visualState,
             wallDto.startVertexId,
             wallDto.endVertexId,
             wallDto.suppressStartHandle,
@@ -324,6 +350,7 @@ public static class LhWorkStateLoader
             wallDto.startSplitPoint,
             wallDto.endSplitPoint);
         container.SetPersistentWallId(wallDto.id);
+        container.SetTextureCode(wallDto.textureCode);
 
         for (int i = 0; i < wallDto.openings.Count; i++)
         {
@@ -353,7 +380,7 @@ public static class LhWorkStateLoader
             baseWallDto,
             container.transform,
             services?.WallLengthDisplay,
-            ResolveDefaultWallVisualState(services));
+            visualState);
         if (services?.WallOpeningPlacementManager != null)
         {
             services.WallOpeningPlacementManager.RebuildOpeningContainer(container);
@@ -405,6 +432,20 @@ public static class LhWorkStateLoader
         return wallObject.GetComponent<Wall>();
     }
 
+    // The wall material the saved texture code names, as the material panel would apply it; the default wall
+    // material when the code is empty or the room manager does not know it.
+    private static WallVisualState ResolveWallVisualState(string textureCode, RoomManager roomManager, LhWorkStateLoadServices services)
+    {
+        WallVisualState visualState = ResolveDefaultWallVisualState(services);
+        Material material = roomManager != null ? roomManager.ResolveWallMaterial(textureCode) : null;
+        if (material != null)
+        {
+            visualState.wallMaterial = material;
+        }
+
+        return visualState;
+    }
+
     private static WallVisualState ResolveDefaultWallVisualState(LhWorkStateLoadServices services)
     {
         DrawManager drawManager = services?.DrawManager;
@@ -425,12 +466,12 @@ public static class LhWorkStateLoader
             return;
         }
 
-        WallOpeningPlacementManager.OpeningPlacementType openingType = ResolveOpeningType(openingDto.type);
-        GameObject openingObject = new GameObject(openingType == WallOpeningPlacementManager.OpeningPlacementType.Door ? "Door" : "Window");
+        OpeningPlacementType openingType = ResolveOpeningType(openingDto.type);
+        GameObject openingObject = new GameObject(openingType == OpeningPlacementType.Door ? "Door" : "Window");
         openingObject.transform.SetParent(container.transform, false);
         LayerUtility.ApplyLayer(
             openingObject,
-            openingType == WallOpeningPlacementManager.OpeningPlacementType.Door
+            openingType == OpeningPlacementType.Door
                 ? LayerUtility.DoorLayerName
                 : LayerUtility.WindowLayerName,
             false);
@@ -451,10 +492,11 @@ public static class LhWorkStateLoader
             openingDto.height,
             openingDto.depth,
             openingDto.bottomY);
+        opening.SetFacingMode(OpeningFacing.FromStoredValue(openingDto.facingMode));
     }
 
     private static string ResolveOpeningTypeKey(
-        WallOpeningPlacementManager.OpeningPlacementType openingType,
+        OpeningPlacementType openingType,
         LhWorkOpeningDto openingDto,
         bool doorKey)
     {
@@ -463,14 +505,14 @@ public static class LhWorkStateLoader
             return string.Empty;
         }
 
-        if (doorKey && openingType == WallOpeningPlacementManager.OpeningPlacementType.Door)
+        if (doorKey && openingType == OpeningPlacementType.Door)
         {
             return !string.IsNullOrWhiteSpace(openingDto.prefabKey)
                 ? openingDto.prefabKey
                 : openingDto.doorTypeKey ?? string.Empty;
         }
 
-        if (!doorKey && openingType == WallOpeningPlacementManager.OpeningPlacementType.Window)
+        if (!doorKey && openingType == OpeningPlacementType.Window)
         {
             return !string.IsNullOrWhiteSpace(openingDto.prefabKey)
                 ? openingDto.prefabKey
@@ -493,31 +535,46 @@ public static class LhWorkStateLoader
             return null;
         }
 
+        Wall firstVisibleWall = null;
+        for (int i = 0; i < walls.Length; i++)
+        {
+            Wall wall = walls[i];
+            if (wall != null && !WallHierarchyUtility.IsHiddenOpeningBaseSegment(wall))
+            {
+                firstVisibleWall = wall;
+                break;
+            }
+        }
+
         if (!string.IsNullOrWhiteSpace(preferredWallId))
         {
             for (int i = 0; i < walls.Length; i++)
             {
                 Wall wall = walls[i];
-                if (wall != null && wall.Data != null && string.Equals(wall.Data.id, preferredWallId, System.StringComparison.Ordinal))
+                if (wall != null &&
+                    wall.Data != null &&
+                    !WallHierarchyUtility.IsHiddenOpeningBaseSegment(wall) &&
+                    string.Equals(wall.Data.id, preferredWallId, System.StringComparison.Ordinal))
                 {
                     return wall;
                 }
             }
 
-            if (walls[0] != null && walls[0].Data != null)
+            Wall targetWall = firstVisibleWall != null ? firstVisibleWall : walls[0];
+            if (targetWall != null && targetWall.Data != null)
             {
-                walls[0].Data.id = preferredWallId;
+                targetWall.Data.id = preferredWallId;
             }
         }
 
-        return walls[0];
+        return firstVisibleWall != null ? firstVisibleWall : walls[0];
     }
 
-    private static WallOpeningPlacementManager.OpeningPlacementType ResolveOpeningType(string value)
+    private static OpeningPlacementType ResolveOpeningType(string value)
     {
-        return string.Equals(value, WallOpeningPlacementManager.OpeningPlacementType.Window.ToString(), System.StringComparison.Ordinal)
-            ? WallOpeningPlacementManager.OpeningPlacementType.Window
-            : WallOpeningPlacementManager.OpeningPlacementType.Door;
+        return string.Equals(value, OpeningPlacementType.Window.ToString(), System.StringComparison.Ordinal)
+            ? OpeningPlacementType.Window
+            : OpeningPlacementType.Door;
     }
 
     private static Dictionary<string, Room> RestoreRooms(
@@ -554,6 +611,10 @@ public static class LhWorkStateLoader
                 room,
                 FilterResolvableWallIds(roomDto.manualWallIds, wallsById),
                 roomDto.manualWallSelectionEnabled);
+            roomManager.UpdateRoomBaseboard(
+                room,
+                ToBaseboardMode(roomDto.baseboardMode),
+                FilterResolvableWallIds(roomDto.baseboardExcludedWallIds, wallsById));
             AddRoomAlias(roomsByName, roomDto.name, room);
             AddRoomAlias(roomsByName, room.RoomName, room);
             AddRoomAlias(roomsByName, room.name, room);
@@ -562,11 +623,18 @@ public static class LhWorkStateLoader
         return roomsByName;
     }
 
+    // Unknown values from a newer or hand-edited file fall back to following the room type.
+    private static BaseboardMode ToBaseboardMode(int storedValue)
+    {
+        return System.Enum.IsDefined(typeof(BaseboardMode), storedValue) ? (BaseboardMode)storedValue : BaseboardMode.Auto;
+    }
+
     private static void RestoreFurniture(
         IReadOnlyList<LhWorkFurnitureDto> furniture,
         Transform furnitureRoot,
         FurnitureCatalog furnitureCatalog,
-        Dictionary<string, Room> roomsByName)
+        Dictionary<string, Room> roomsByName,
+        RoomManager roomManager)
     {
         if (furniture == null || furnitureRoot == null || furnitureCatalog == null)
         {
@@ -600,14 +668,71 @@ public static class LhWorkStateLoader
             }
 
             instance.Initialize(item);
-            instance.SetPlaced(furnitureDto.isPlaced);
-            if (TryResolveRoom(roomsByName, furnitureDto.roomName, out Room room))
+            instance.SetFurnishLocationCode(furnitureDto.furnishLocationCode);
+            if (furnitureDto.defects != null)
             {
-                instance.SetCurrentRoom(room);
+                instance.SetExportDefects(ToFurnitureDefects(furnitureDto.defects));
+            }
+            instance.SetPlaced(furnitureDto.isPlaced);
+            // The saved room acts as the current room, so the shared rule keeps it while the furniture is still inside.
+            bool hasNamedRoom = TryResolveRoom(roomsByName, furnitureDto.roomName, out Room namedRoom);
+            if (hasNamedRoom)
+            {
+                instance.SetCurrentRoom(namedRoom);
+            }
+
+            Room resolvedRoom = roomManager != null ? FurnitureRoomResolver.Resolve(instance, roomManager.GetAllRooms()) : null;
+            if (resolvedRoom == null && hasNamedRoom)
+            {
+                resolvedRoom = namedRoom;
+            }
+
+            if (resolvedRoom != null)
+            {
+                instance.SetCurrentRoom(resolvedRoom);
+                ApplyRoomCodeToDefects(instance, resolvedRoom);
             }
 
             instance.ApplyLayerRecursively();
         }
+    }
+
+    private static void ApplyRoomCodeToDefects(FurnitureInstance instance, Room room)
+    {
+        if (instance == null || room == null || instance.ExportDefects == null)
+        {
+            return;
+        }
+
+        string roomCode = RoomCodeResolver.Resolve(room);
+        if (string.IsNullOrWhiteSpace(roomCode))
+        {
+            return;
+        }
+
+        instance.SetExportDefects(FurnitureDefects.WithRoomCode(instance.ExportDefects, roomCode));
+    }
+
+    private static List<FurnitureDefectCatalogEntry> ToFurnitureDefects(IReadOnlyList<LhWorkFurnitureDefectDto> defects)
+    {
+        List<FurnitureDefectCatalogEntry> results = new List<FurnitureDefectCatalogEntry>();
+        if (defects == null)
+        {
+            return results;
+        }
+
+        for (int i = 0; i < defects.Count; i++)
+        {
+            LhWorkFurnitureDefectDto defect = defects[i];
+            if (defect == null)
+            {
+                continue;
+            }
+
+            results.Add(FurnitureDefects.Create(defect.mntnCd, defect.locCd, defect.mtrlCd));
+        }
+
+        return results;
     }
 
     private static FurnitureCatalogItem ResolveFurnitureItem(FurnitureCatalog catalog, LhWorkFurnitureDto furnitureDto)
@@ -639,9 +764,7 @@ public static class LhWorkStateLoader
 
     private static bool MatchesCode(string left, string right)
     {
-        return !string.IsNullOrWhiteSpace(left) &&
-               !string.IsNullOrWhiteSpace(right) &&
-               string.Equals(left, right, System.StringComparison.Ordinal);
+        return FurnitureCatalogRules.MatchesCode(left, right);
     }
 
     private static HashSet<Wall> ResolveWallSet(IReadOnlyList<string> wallIds, Dictionary<string, Wall> wallsById)
@@ -720,6 +843,318 @@ public static class LhWorkStateLoader
     private static bool HasOpenings(LhWorkWallDto wallDto)
     {
         return wallDto != null && wallDto.openings != null && wallDto.openings.Count > 0;
+    }
+
+    private static Dictionary<string, string> NormalizeOverlappingOpeningWalls(List<LhWorkWallDto> walls)
+    {
+        Dictionary<string, string> mergedWallIds = new Dictionary<string, string>(System.StringComparer.Ordinal);
+        if (walls == null || walls.Count < 2)
+        {
+            return mergedWallIds;
+        }
+
+        List<int> wallIndices = new List<int>(walls.Count);
+        for (int i = 0; i < walls.Count; i++)
+        {
+            wallIndices.Add(i);
+        }
+
+        wallIndices.Sort((left, right) => GetWallLength(walls[right]).CompareTo(GetWallLength(walls[left])));
+
+        bool[] merged = new bool[walls.Count];
+        for (int i = 0; i < wallIndices.Count; i++)
+        {
+            int targetIndex = wallIndices[i];
+            if (merged[targetIndex])
+            {
+                continue;
+            }
+
+            LhWorkWallDto target = walls[targetIndex];
+            if (!HasOpenings(target))
+            {
+                continue;
+            }
+
+            for (int j = 0; j < wallIndices.Count; j++)
+            {
+                int sourceIndex = wallIndices[j];
+                if (sourceIndex == targetIndex || merged[sourceIndex])
+                {
+                    continue;
+                }
+
+                LhWorkWallDto source = walls[sourceIndex];
+                if (!CanMergeNestedOpeningWall(target, source))
+                {
+                    continue;
+                }
+
+                MergeOpeningsIntoWall(target, source);
+                if (!string.IsNullOrWhiteSpace(source.id) && !string.IsNullOrWhiteSpace(target.id))
+                {
+                    mergedWallIds[source.id] = target.id;
+                }
+
+                merged[sourceIndex] = true;
+            }
+        }
+
+        for (int i = walls.Count - 1; i >= 0; i--)
+        {
+            if (merged[i])
+            {
+                walls.RemoveAt(i);
+            }
+        }
+
+        return mergedWallIds;
+    }
+
+    private static void NormalizeRoomWallIds(IReadOnlyList<LhWorkRoomDto> rooms, Dictionary<string, string> mergedWallIds)
+    {
+        if (rooms == null || mergedWallIds == null || mergedWallIds.Count == 0)
+        {
+            return;
+        }
+
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            LhWorkRoomDto room = rooms[i];
+            if (room == null)
+            {
+                continue;
+            }
+
+            NormalizeWallIdList(room.wallIds, mergedWallIds);
+            NormalizeWallIdList(room.manualWallIds, mergedWallIds);
+            NormalizeWallIdList(room.baseboardExcludedWallIds, mergedWallIds);
+        }
+    }
+
+    private static void NormalizeWallIdList(List<string> wallIds, Dictionary<string, string> mergedWallIds)
+    {
+        if (wallIds == null || mergedWallIds == null || mergedWallIds.Count == 0)
+        {
+            return;
+        }
+
+        HashSet<string> seenIds = new HashSet<string>(System.StringComparer.Ordinal);
+        for (int i = wallIds.Count - 1; i >= 0; i--)
+        {
+            string wallId = wallIds[i] ?? string.Empty;
+            if (mergedWallIds.TryGetValue(wallId, out string mergedWallId))
+            {
+                wallId = mergedWallId;
+                wallIds[i] = mergedWallId;
+            }
+
+            if (!seenIds.Add(wallId))
+            {
+                wallIds.RemoveAt(i);
+            }
+        }
+    }
+
+    private static bool CanMergeNestedOpeningWall(LhWorkWallDto target, LhWorkWallDto source)
+    {
+        if (!HasOpenings(target) ||
+            !HasOpenings(source) ||
+            target == source ||
+            !HasCompatibleWallMetadata(target, source))
+        {
+            return false;
+        }
+
+        Vector3 targetStart = target.start.ToVector3();
+        Vector3 targetEnd = target.end.ToVector3();
+        Vector3 sourceStart = source.start.ToVector3();
+        Vector3 sourceEnd = source.end.ToVector3();
+
+        Vector3 targetDirection = targetEnd - targetStart;
+        targetDirection.y = 0f;
+        float targetLength = targetDirection.magnitude;
+        if (targetLength <= MinimumWallLength)
+        {
+            return false;
+        }
+
+        targetDirection /= targetLength;
+
+        Vector3 sourceDirection = sourceEnd - sourceStart;
+        sourceDirection.y = 0f;
+        float sourceLength = sourceDirection.magnitude;
+        if (sourceLength <= MinimumWallLength || sourceLength >= targetLength - 0.0001f)
+        {
+            return false;
+        }
+
+        sourceDirection /= sourceLength;
+        if (Mathf.Abs(Vector3.Dot(targetDirection, sourceDirection)) < 0.9999f)
+        {
+            return false;
+        }
+
+        float sourceStartDistance = Vector3.Dot(sourceStart - targetStart, targetDirection);
+        float sourceEndDistance = Vector3.Dot(sourceEnd - targetStart, targetDirection);
+        float sourceMin = Mathf.Min(sourceStartDistance, sourceEndDistance);
+        float sourceMax = Mathf.Max(sourceStartDistance, sourceEndDistance);
+        if (sourceMin < -0.001f || sourceMax > targetLength + 0.001f)
+        {
+            return false;
+        }
+
+        return SharesEndpointXZ(targetStart, targetEnd, sourceStart, sourceEnd);
+    }
+
+    private static bool HasCompatibleWallMetadata(LhWorkWallDto left, LhWorkWallDto right)
+    {
+        return Mathf.Abs(left.thickness - right.thickness) <= 0.0001f &&
+            Mathf.Abs(left.height - right.height) <= 0.0001f &&
+            Mathf.Abs(left.centerY - right.centerY) <= 0.0001f &&
+            string.Equals(left.textureCode ?? string.Empty, right.textureCode ?? string.Empty, System.StringComparison.Ordinal);
+    }
+
+    private static bool SharesEndpointXZ(Vector3 targetStart, Vector3 targetEnd, Vector3 sourceStart, Vector3 sourceEnd)
+    {
+        return ArePointsNearXZ(targetStart, sourceStart) ||
+            ArePointsNearXZ(targetStart, sourceEnd) ||
+            ArePointsNearXZ(targetEnd, sourceStart) ||
+            ArePointsNearXZ(targetEnd, sourceEnd);
+    }
+
+    private static bool ArePointsNearXZ(Vector3 left, Vector3 right)
+    {
+        float dx = left.x - right.x;
+        float dz = left.z - right.z;
+        return dx * dx + dz * dz <= 0.0001f;
+    }
+
+    private static void MergeOpeningsIntoWall(LhWorkWallDto target, LhWorkWallDto source)
+    {
+        if (target == null || source == null || source.openings == null)
+        {
+            return;
+        }
+
+        if (target.openings == null)
+        {
+            target.openings = new List<LhWorkOpeningDto>();
+        }
+
+        Vector3 targetStart = target.start.ToVector3();
+        Vector3 targetEnd = target.end.ToVector3();
+        Vector3 targetDirection = targetEnd - targetStart;
+        targetDirection.y = 0f;
+        float targetLength = targetDirection.magnitude;
+        if (targetLength <= MinimumWallLength)
+        {
+            return;
+        }
+
+        targetDirection /= targetLength;
+
+        Vector3 sourceStart = source.start.ToVector3();
+        Vector3 sourceEnd = source.end.ToVector3();
+        Vector3 sourceDirection = sourceEnd - sourceStart;
+        sourceDirection.y = 0f;
+        float sourceLength = sourceDirection.magnitude;
+        if (sourceLength <= MinimumWallLength)
+        {
+            return;
+        }
+
+        sourceDirection /= sourceLength;
+        bool reversed = Vector3.Dot(sourceDirection, targetDirection) < 0f;
+        for (int i = 0; i < source.openings.Count; i++)
+        {
+            LhWorkOpeningDto opening = source.openings[i];
+            if (opening == null)
+            {
+                continue;
+            }
+
+            Vector3 openingWorldPoint = sourceStart + sourceDirection * opening.centerDistance;
+            float targetCenterDistance = Vector3.Dot(openingWorldPoint - targetStart, targetDirection);
+            if (targetCenterDistance < -0.001f || targetCenterDistance > targetLength + 0.001f)
+            {
+                continue;
+            }
+
+            LhWorkOpeningDto mergedOpening = CloneOpening(opening);
+            mergedOpening.centerDistance = Mathf.Clamp(targetCenterDistance, 0f, targetLength);
+            if (reversed)
+            {
+                mergedOpening.facingMode = (int)OpeningFacing.ForReversedWall(OpeningFacing.FromStoredValue(opening.facingMode));
+            }
+
+            if (!ContainsEquivalentOpening(target.openings, mergedOpening))
+            {
+                target.openings.Add(mergedOpening);
+            }
+        }
+
+        target.openings.Sort((left, right) => left.centerDistance.CompareTo(right.centerDistance));
+    }
+
+    private static LhWorkOpeningDto CloneOpening(LhWorkOpeningDto source)
+    {
+        return new LhWorkOpeningDto
+        {
+            type = source.type ?? string.Empty,
+            doorTypeKey = source.doorTypeKey ?? string.Empty,
+            windowTypeKey = source.windowTypeKey ?? string.Empty,
+            prefabKey = source.prefabKey ?? string.Empty,
+            doorOpensRight = source.doorOpensRight,
+            doorVerticalFlip = source.doorVerticalFlip,
+            facingMode = source.facingMode,
+            centerDistance = source.centerDistance,
+            width = source.width,
+            height = source.height,
+            depth = source.depth,
+            bottomY = source.bottomY,
+        };
+    }
+
+    private static bool ContainsEquivalentOpening(IReadOnlyList<LhWorkOpeningDto> openings, LhWorkOpeningDto candidate)
+    {
+        if (openings == null || candidate == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < openings.Count; i++)
+        {
+            LhWorkOpeningDto opening = openings[i];
+            if (opening == null)
+            {
+                continue;
+            }
+
+            if (string.Equals(opening.type ?? string.Empty, candidate.type ?? string.Empty, System.StringComparison.Ordinal) &&
+                string.Equals(opening.doorTypeKey ?? string.Empty, candidate.doorTypeKey ?? string.Empty, System.StringComparison.Ordinal) &&
+                string.Equals(opening.windowTypeKey ?? string.Empty, candidate.windowTypeKey ?? string.Empty, System.StringComparison.Ordinal) &&
+                string.Equals(opening.prefabKey ?? string.Empty, candidate.prefabKey ?? string.Empty, System.StringComparison.Ordinal) &&
+                Mathf.Abs(opening.centerDistance - candidate.centerDistance) <= 0.001f &&
+                Mathf.Abs(opening.width - candidate.width) <= 0.001f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static float GetWallLength(LhWorkWallDto wall)
+    {
+        if (wall == null)
+        {
+            return 0f;
+        }
+
+        Vector3 delta = wall.end.ToVector3() - wall.start.ToVector3();
+        delta.y = 0f;
+        return delta.magnitude;
     }
 
     private static void NormalizeWallVertexIds(IReadOnlyList<LhWorkWallDto> walls)

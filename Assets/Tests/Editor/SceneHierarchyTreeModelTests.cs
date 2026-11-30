@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using static TestReflection;
 
 public class SceneHierarchyTreeModelTests
 {
@@ -82,6 +83,58 @@ public class SceneHierarchyTreeModelTests
     }
 
     [Test]
+    public void BuildRows_AssignsOpeningContainerToRoomByPersistentWallId()
+    {
+        Transform wallRoot = CreateObject("Walls").transform;
+        GameObject containerObject = CreateObject("Wall_With_Opening");
+        containerObject.transform.SetParent(wallRoot, false);
+        Component container = containerObject.AddComponent(GetAssemblyType("WallOpeningContainer"));
+        container.GetType().GetMethod("SetPersistentWallId")
+            ?.Invoke(container, new object[] { "collapsed-wall-id" });
+        CreateWall("Segment_A", "generated-a", containerObject.transform);
+        Component secondSegment = CreateWall("Segment_B", "generated-b", containerObject.transform);
+        Component room = CreateRoom("RoomObject", "Loaded Room", secondSegment);
+        room.GetType().GetMethod("SetManualWallIds")
+            ?.Invoke(room, new object[] { new[] { "collapsed-wall-id" } });
+
+        IList rows = BuildRows(wallRoot, CreateRoomList(room));
+
+        Assert.That(rows, Has.Count.EqualTo(2));
+        AssertRow(rows[0], "Room", 0, "Room (Loaded Room)", null);
+        Assert.That(GetProperty<object>(rows[1], "Kind").ToString(), Is.EqualTo("Wall"));
+        Assert.That(GetProperty<int>(rows[1], "Depth"), Is.EqualTo(1));
+        Assert.That(GetProperty<string>(rows[1], "DisplayName"), Is.EqualTo("Wall_With_Opening"));
+    }
+
+    [Test]
+    public void BuildRows_GroupsSplitRoomBoundarySegments()
+    {
+        Transform wallRoot = CreateObject("Walls").transform;
+        Component bottom = CreateWall("wall06", "wall-06", wallRoot, new Vector3(0f, 0f, 0f), new Vector3(2f, 0f, 0f));
+        Component right = CreateWall("wall21", "wall-21", wallRoot, new Vector3(2f, 0f, 0f), new Vector3(2f, 0f, 2f));
+        Component topRight = CreateWall("wall19", "wall-19", wallRoot, new Vector3(2f, 0f, 2f), new Vector3(1f, 0f, 2f));
+        Component topLeft = CreateWall("wall43", "wall-43", wallRoot, new Vector3(1f, 0f, 2f), new Vector3(0f, 0f, 2f));
+        Component left = CreateWall("wall20", "wall-20", wallRoot, new Vector3(0f, 0f, 2f), new Vector3(0f, 0f, 0f));
+        List<Vector3> polygon = new List<Vector3>
+        {
+            new Vector3(0f, 0f, 0f),
+            new Vector3(2f, 0f, 0f),
+            new Vector3(2f, 0f, 2f),
+            new Vector3(0f, 0f, 2f),
+        };
+        Component room = CreateRoom("RoomObject", "Alpha Room", polygon, bottom, right, topRight, topLeft, left);
+
+        IList rows = BuildRows(wallRoot, CreateRoomList(room));
+
+        Assert.That(rows, Has.Count.EqualTo(5));
+        AssertRow(rows[0], "Room", 0, "Room (Alpha Room)", null);
+        AssertRow(rows[1], "Wall", 1, "wall06", bottom);
+        AssertRow(rows[2], "Wall", 1, "wall21", right);
+        AssertRow(rows[3], "Wall", 1, "wall19 + wall43", topRight);
+        AssertRow(rows[4], "Wall", 1, "wall20", left);
+    }
+
+    [Test]
     public void BuildRows_SkipsWallPreview()
     {
         Transform wallRoot = CreateObject("Walls").transform;
@@ -103,6 +156,11 @@ public class SceneHierarchyTreeModelTests
 
     private Component CreateWall(string name, string id, Transform parent)
     {
+        return CreateWall(name, id, parent, Vector3.zero, Vector3.forward);
+    }
+
+    private Component CreateWall(string name, string id, Transform parent, Vector3 startPoint, Vector3 endPoint)
+    {
         Type wallType = GetAssemblyType("Wall");
         Type wallDataType = GetAssemblyType("WallData");
         GameObject wallObject = CreateObject(name);
@@ -110,8 +168,8 @@ public class SceneHierarchyTreeModelTests
         Component wall = wallObject.AddComponent(wallType);
         object wallData = Activator.CreateInstance(
             wallDataType,
-            Vector3.zero,
-            Vector3.forward,
+            startPoint,
+            endPoint,
             0.2f,
             3f,
             1.5f);
@@ -125,6 +183,18 @@ public class SceneHierarchyTreeModelTests
 
     private Component CreateRoom(string objectName, string roomName, params Component[] walls)
     {
+        List<Vector3> polygon = new List<Vector3>
+        {
+            Vector3.zero,
+            Vector3.forward,
+            Vector3.right + Vector3.forward,
+            Vector3.right,
+        };
+        return CreateRoom(objectName, roomName, polygon, walls);
+    }
+
+    private Component CreateRoom(string objectName, string roomName, IReadOnlyList<Vector3> polygon, params Component[] walls)
+    {
         Type roomType = GetAssemblyType("Room");
         Type wallType = GetAssemblyType("Wall");
         Type roomGeometryType = GetAssemblyType("RoomGeometry");
@@ -136,13 +206,6 @@ public class SceneHierarchyTreeModelTests
         roomGeometryType.GetField("Area")?.SetValue(geometry, 1f);
         roomGeometryType.GetField("WallCount")?.SetValue(geometry, 4);
 
-        List<Vector3> polygon = new List<Vector3>
-        {
-            Vector3.zero,
-            Vector3.forward,
-            Vector3.right + Vector3.forward,
-            Vector3.right,
-        };
         roomType.GetMethod("Initialize", new[] { wallSet.GetType(), roomGeometryType, typeof(IReadOnlyList<Vector3>), typeof(bool) })
             ?.Invoke(room, new[] { wallSet, geometry, polygon, true });
         roomType.GetMethod("SetRoomName")?.Invoke(room, new object[] { roomName });
@@ -204,12 +267,5 @@ public class SceneHierarchyTreeModelTests
         PropertyInfo property = target.GetType().GetProperty(propertyName);
         Assert.That(property, Is.Not.Null);
         return (T)property.GetValue(target);
-    }
-
-    private static Type GetAssemblyType(string typeName)
-    {
-        Type type = Type.GetType($"{typeName}, Assembly-CSharp");
-        Assert.That(type, Is.Not.Null, $"Failed to resolve type '{typeName}' from Assembly-CSharp.");
-        return type;
     }
 }

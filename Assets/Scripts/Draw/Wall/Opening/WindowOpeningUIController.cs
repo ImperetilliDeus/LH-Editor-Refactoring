@@ -12,6 +12,7 @@ public class WindowOpeningUIController : MonoBehaviour
     [SerializeField] private InputField depthInputField;
     [SerializeField] private InputField bottomOffsetInputField;
     [SerializeField] private TMP_Dropdown typeDropdown;
+    [SerializeField] private Button flipFacingButton;
 
     private WallOpeningPlacementManager placementManager;
     private readonly List<string> typeOptionKeys = new List<string>();
@@ -104,12 +105,12 @@ public class WindowOpeningUIController : MonoBehaviour
             return;
         }
 
-        bool isWindowSelected = selectedOpening != null && selectedOpening.Type == WallOpeningPlacementManager.OpeningPlacementType.Window;
+        bool isWindowSelected = selectedOpening != null && selectedOpening.Type == OpeningPlacementType.Window;
         float width = isWindowSelected ? placementManager.UnitsToMillimeters(selectedOpening.Width) : defaultWidth;
         float height = isWindowSelected ? placementManager.UnitsToMillimeters(selectedOpening.Height) : defaultHeight;
         float depth = isWindowSelected ? placementManager.UnitsToMillimeters(selectedOpening.Depth) : defaultDepth;
         float bottomOffset = isWindowSelected
-            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, WallOpeningPlacementManager.OpeningPlacementType.Window)
+            ? placementManager.GetSelectedOpeningBottomOffsetMillimeters(defaultBottomOffset, OpeningPlacementType.Window)
             : defaultBottomOffset;
 
         SetInputFieldValue(widthInputField, width, force, isWindowSelected);
@@ -217,6 +218,11 @@ public class WindowOpeningUIController : MonoBehaviour
         {
             typeDropdown.onValueChanged.AddListener(HandleTypeChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.AddListener(HandleFlipFacingClicked);
+        }
     }
 
     private void UnbindEvents()
@@ -245,6 +251,11 @@ public class WindowOpeningUIController : MonoBehaviour
         {
             typeDropdown.onValueChanged.RemoveListener(HandleTypeChanged);
         }
+
+        if (flipFacingButton != null)
+        {
+            flipFacingButton.onClick.RemoveListener(HandleFlipFacingClicked);
+        }
     }
 
     private void HandleWidthChanged(string value)
@@ -270,6 +281,11 @@ public class WindowOpeningUIController : MonoBehaviour
     private void HandleTypeChanged(int optionIndex)
     {
         placementManager?.ApplySelectedWindowTypeFromDropdown(optionIndex);
+    }
+
+    private void HandleFlipFacingClicked()
+    {
+        placementManager?.FlipSelectedOpeningFacing(OpeningPlacementType.Window);
     }
 
     private void SetInputFieldValue(InputField inputField, float value, bool force, bool interactable)

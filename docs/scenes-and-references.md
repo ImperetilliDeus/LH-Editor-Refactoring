@@ -12,7 +12,6 @@
 - `RoomHandleManager`
 - `RoomAuthoringPanelManager`
 - `TopViewRenderManager`
-- `UndoRedoManager`
 
 ## wall 편집과 직접 관련된 참조
 

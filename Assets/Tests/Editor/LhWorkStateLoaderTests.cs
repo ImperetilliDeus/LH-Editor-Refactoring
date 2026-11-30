@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using static TestReflection;
 
 public class LhWorkStateLoaderTests
 {
@@ -500,6 +501,48 @@ public class LhWorkStateLoaderTests
     }
 
     [Test]
+    public void Load_RestoresBaseboardSettingsAndDropsUnknownWalls()
+    {
+        object state = CreateState();
+        AddWall(state, "wall-a", "WallA", new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f), 0.2f, 3f, 1.5f, 1, 2, false, false, false, false);
+        AddRoom(
+            state,
+            "Bedroom",
+            "bedroom-type",
+            "903",
+            string.Empty,
+            "floor-a",
+            "ceiling-a",
+            true,
+            new[] { new Vector3(0f, 0f, 0f), new Vector3(4f, 0f, 0f), new Vector3(4f, 0f, 3f), new Vector3(0f, 0f, 3f) },
+            new string[0],
+            false,
+            new string[0]);
+        object roomDto = GetFieldValue<IList>(state, "rooms")[0];
+        SetFieldValue(roomDto, "baseboardMode", 2);
+        SetFieldValue(roomDto, "baseboardExcludedWallIds", new List<string> { "wall-a", "missing-wall" });
+        object roomManager = CreateRoomManager();
+
+        object result = Load(state, wallRoot.transform, roomManager, null, null);
+
+        Assert.That(GetPropertyValue<bool>(result, "Success"), Is.True);
+        object room = ((IList)roomManager.GetType()
+            .GetMethod("GetAllRooms", BindingFlags.Public | BindingFlags.Instance, null, Type.EmptyTypes, null)
+            .Invoke(roomManager, null))[0];
+        Assert.That(GetPropertyValue<object>(room, "BaseboardMode"), Is.EqualTo(GetEnumValue("BaseboardMode", "ForceOff")));
+        Assert.That(ToStringArray(GetPropertyValue<IReadOnlyList<string>>(room, "BaseboardExcludedWallIds")), Is.EqualTo(new[] { "wall-a" }));
+    }
+
+    [Test]
+    public void RoomDtoSavedBeforeBaseboards_ReadsAsAutoWithNoExclusions()
+    {
+        object roomDto = JsonUtility.FromJson("{\"name\":\"Living\",\"roomTypeKey\":\"living-type\"}", GetAssemblyType("LhWorkRoomDto"));
+
+        Assert.That(GetFieldValue<int>(roomDto, "baseboardMode"), Is.EqualTo(0));
+        Assert.That(GetFieldValue<IList>(roomDto, "baseboardExcludedWallIds"), Is.Null.Or.Empty);
+    }
+
+    [Test]
     public void Load_FiltersMissingRoomWallReferences()
     {
         CreateExistingWall();
@@ -960,7 +1003,6 @@ public class LhWorkStateLoaderTests
             GetAssemblyType("WallLengthDisplay"),
             GetAssemblyType("HandleManager"),
             GetAssemblyType("WallSelectionManager"),
-            GetAssemblyType("UndoRedoManager"),
             GetAssemblyType("IEditorInputProvider"),
             typeof(bool),
             typeof(float),
@@ -978,7 +1020,6 @@ public class LhWorkStateLoaderTests
             camera,
             null,
             wallRoot.transform,
-            null,
             null,
             null,
             null,
@@ -1076,13 +1117,6 @@ public class LhWorkStateLoaderTests
                 null,
                 false,
             });
-    }
-
-    private static Type GetAssemblyType(string typeName)
-    {
-        Type type = Type.GetType($"{typeName}, Assembly-CSharp");
-        Assert.That(type, Is.Not.Null, $"Failed to resolve type '{typeName}' from Assembly-CSharp.");
-        return type;
     }
 
     private static object GetEnumValue(string typeName, string valueName)

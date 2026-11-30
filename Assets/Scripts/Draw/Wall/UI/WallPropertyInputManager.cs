@@ -5,15 +5,7 @@ using UnityEngine.UI;
 
 public partial class WallPropertyInputManager : MonoBehaviour
 {
-    private const float MinimumWallLength = 0.01f;
-
-    private enum MultiSelectionField
-    {
-        Length,
-        Height,
-        Thickness,
-        AddOpenings,
-    }
+    private const float MinimumWallLength = GeometryTolerance.MinimumWallLength;
 
     private enum LengthAnchorMode
     {
@@ -26,7 +18,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
     [SerializeField] private Transform wallRoot;
     [SerializeField] private HandleManager handleManager;
     [SerializeField] private WallLengthDisplay wallLengthDisplay;
-    [SerializeField] private UndoRedoManager undoRedoManager;
     [SerializeField] private ModeManager modeManager;
     [SerializeField] private RoomManager roomManager;
     [SerializeField] private WallOpeningPlacementManager wallOpeningPlacementManager;
@@ -37,18 +28,12 @@ public partial class WallPropertyInputManager : MonoBehaviour
     [SerializeField] private InputField wallThicknessInputField;
     [SerializeField] private GameObject addOpeningsTarget;
 
-    [Header("Multi Selection")]
-    [SerializeField] private List<MultiSelectionField> disabledFieldsForMultiSelection = new List<MultiSelectionField>();
-
     [Header("Length Anchor")]
     [SerializeField] private Button leftLengthAnchorButton;
     [SerializeField] private Button rightLengthAnchorButton;
     [SerializeField] private LengthAnchorMode lengthAnchorMode = LengthAnchorMode.LeftFixed;
 
     private readonly List<Wall> resizeAffectedWalls = new List<Wall>();
-    private readonly List<UndoRedoManager.WallStateChangeRecord> resizeStateRecords = new List<UndoRedoManager.WallStateChangeRecord>();
-    private readonly List<Wall> selectedWallComponents = new List<Wall>();
-    private readonly HashSet<WallOpeningContainer> selectedOpeningContainers = new HashSet<WallOpeningContainer>();
     private readonly WallPropertyPresentationController presentationController = new WallPropertyPresentationController();
     private readonly WallPropertySelectionService selectionService = new WallPropertySelectionService();
     private readonly WallPropertyMutationService mutationService = new WallPropertyMutationService();
@@ -82,12 +67,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             inputText = wallLengthInputField.text;
         }
 
-        if (!IsFieldEnabledForCurrentSelection(MultiSelectionField.Length))
-        {
-            UpdateInputFieldValues(true);
-            return;
-        }
-
         GameObject selectedWall = GetSelectedWall();
         if (selectedWall == null)
         {
@@ -105,19 +84,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
         if (targetLengthUnits < MinimumWallLength)
         {
             UpdateInputFieldValues(true);
-            return;
-        }
-
-        if (IsMultiSelectionActive())
-        {
-            GetSelectedWallComponents(selectedWallComponents);
-            List<UndoRedoManager.WallStateChangeRecord> multiRecords = new List<UndoRedoManager.WallStateChangeRecord>();
-            for (int i = 0; i < selectedWallComponents.Count; i++)
-            {
-                ApplyWallLengthToWall(selectedWallComponents[i], targetLengthUnits, multiRecords);
-            }
-
-            RecordAndRefresh(multiRecords);
             return;
         }
 
@@ -141,17 +107,7 @@ public partial class WallPropertyInputManager : MonoBehaviour
             wallLengthDisplay,
             resizeAffectedWalls,
             CollectWallsSharingVertex,
-            RecordAndRefresh);
-    }
-
-    public void ApplySelectedWallLengthFromCurrentInput()
-    {
-        if (wallLengthInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallLengthFromInput(wallLengthInputField.text);
+            RefreshAfterEdit);
     }
 
     public void SetLeftLengthAnchor()
@@ -171,12 +127,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(inputText) && wallHeightInputField != null)
         {
             inputText = wallHeightInputField.text;
-        }
-
-        if (!IsFieldEnabledForCurrentSelection(MultiSelectionField.Height))
-        {
-            UpdateInputFieldValues(true);
-            return;
         }
 
         GameObject selectedWall = GetSelectedWall();
@@ -199,56 +149,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             return;
         }
 
-        if (IsMultiSelectionActive())
-        {
-            GetSelectedWallComponents(selectedWallComponents);
-            List<UndoRedoManager.WallStateChangeRecord> multiRecords = new List<UndoRedoManager.WallStateChangeRecord>();
-            selectedOpeningContainers.Clear();
-            for (int i = 0; i < selectedWallComponents.Count; i++)
-            {
-                Wall wall = selectedWallComponents[i];
-                if (wall == null)
-                {
-                    continue;
-                }
-
-                WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
-                if (container != null)
-                {
-                    if (!selectedOpeningContainers.Add(container))
-                    {
-                        continue;
-                    }
-
-                    ApplyContainerHeightForMultiSelection(container, targetHeightUnits);
-                    continue;
-                }
-
-                GameObject wallObject = wall.gameObject;
-                UndoRedoManager.WallStateSnapshot multiBefore = UndoRedoManager.WallStateSnapshot.Capture(wallObject);
-                Transform multiWallTransform = wallObject.transform;
-                Vector3 multiScale = multiWallTransform.localScale;
-                float multiBottomY = multiWallTransform.position.y - multiScale.y * 0.5f;
-                multiScale.y = targetHeightUnits;
-                multiWallTransform.localScale = multiScale;
-
-                Vector3 multiPosition = multiWallTransform.position;
-                multiPosition.y = multiBottomY + targetHeightUnits * 0.5f;
-                multiWallTransform.position = multiPosition;
-
-                wall.SyncEndpointsFromTransform(wall.Data.startPoint.y);
-                wall.RefreshLengthDisplay(wallLengthDisplay, false);
-                multiRecords.Add(new UndoRedoManager.WallStateChangeRecord
-                {
-                    before = multiBefore,
-                    after = UndoRedoManager.WallStateSnapshot.Capture(wallObject),
-                });
-            }
-
-            RecordAndRefresh(multiRecords);
-            return;
-        }
-
         Wall selectedWallComponent = selectedWall.GetComponent<Wall>();
         if (selectedWallComponent == null)
         {
@@ -266,17 +166,7 @@ public partial class WallPropertyInputManager : MonoBehaviour
             selectedWallComponent,
             targetHeightUnits,
             wallLengthDisplay,
-            RecordAndRefresh);
-    }
-
-    public void ApplySelectedWallHeightFromCurrentInput()
-    {
-        if (wallHeightInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallHeightFromInput(wallHeightInputField.text);
+            RefreshAfterEdit);
     }
 
     public void ApplySelectedWallThicknessFromInput(string inputText)
@@ -284,12 +174,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(inputText) && wallThicknessInputField != null)
         {
             inputText = wallThicknessInputField.text;
-        }
-
-        if (!IsFieldEnabledForCurrentSelection(MultiSelectionField.Thickness))
-        {
-            UpdateInputFieldValues(true);
-            return;
         }
 
         GameObject selectedWall = GetSelectedWall();
@@ -312,50 +196,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
             return;
         }
 
-        if (IsMultiSelectionActive())
-        {
-            GetSelectedWallComponents(selectedWallComponents);
-            List<UndoRedoManager.WallStateChangeRecord> multiRecords = new List<UndoRedoManager.WallStateChangeRecord>();
-            selectedOpeningContainers.Clear();
-            for (int i = 0; i < selectedWallComponents.Count; i++)
-            {
-                Wall wall = selectedWallComponents[i];
-                if (wall == null)
-                {
-                    continue;
-                }
-
-                WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
-                if (container != null)
-                {
-                    if (!selectedOpeningContainers.Add(container))
-                    {
-                        continue;
-                    }
-
-                    ApplyContainerThicknessForMultiSelection(container, targetThicknessUnits);
-                    continue;
-                }
-
-                GameObject wallObject = wall.gameObject;
-                UndoRedoManager.WallStateSnapshot multiBefore = UndoRedoManager.WallStateSnapshot.Capture(wallObject);
-                Vector3 multiScale = wallObject.transform.localScale;
-                multiScale.x = targetThicknessUnits;
-                wallObject.transform.localScale = multiScale;
-
-                wall.SyncEndpointsFromTransform(wall.Data.startPoint.y);
-                wall.RefreshLengthDisplay(wallLengthDisplay, false);
-                multiRecords.Add(new UndoRedoManager.WallStateChangeRecord
-                {
-                    before = multiBefore,
-                    after = UndoRedoManager.WallStateSnapshot.Capture(wallObject),
-                });
-            }
-
-            RecordAndRefresh(multiRecords);
-            return;
-        }
-
         Wall selectedWallComponent = selectedWall.GetComponent<Wall>();
         if (selectedWallComponent == null)
         {
@@ -373,25 +213,13 @@ public partial class WallPropertyInputManager : MonoBehaviour
             selectedWallComponent,
             targetThicknessUnits,
             wallLengthDisplay,
-            RecordAndRefresh);
+            RefreshAfterEdit);
     }
 
-    public void ApplySelectedWallThicknessFromCurrentInput()
+    private void RefreshAfterEdit()
     {
-        if (wallThicknessInputField == null)
-        {
-            return;
-        }
-
-        ApplySelectedWallThicknessFromInput(wallThicknessInputField.text);
-    }
-
-    private void RecordAndRefresh(List<UndoRedoManager.WallStateChangeRecord> records)
-    {
-        mutationService.RecordAndRefresh(
-            records,
+        mutationService.RefreshAfterEdit(
             GetSelectedWall(),
-            undoRedoManager,
             handleManager,
             wallSelectionManager,
             MarkTopViewDirty,
@@ -444,23 +272,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
         return selectionService.GetSelectedWall(wallSelectionManager);
     }
 
-    private void GetSelectedWallComponents(List<Wall> result)
-    {
-        selectionService.GetSelectedWallComponents(wallSelectionManager, result);
-    }
-
-    private bool IsFieldEnabledForCurrentSelection(MultiSelectionField field)
-    {
-        return selectionService.IsFieldEnabledForCurrentSelection(
-            wallSelectionManager,
-            disabledFieldsForMultiSelection.Contains(field));
-    }
-
-    private bool IsMultiSelectionActive()
-    {
-        return selectionService.IsMultiSelectionActive(wallSelectionManager);
-    }
-
     private float GetDisplayedLengthUnits(Wall wall)
     {
         if (wall == null)
@@ -503,24 +314,9 @@ public partial class WallPropertyInputManager : MonoBehaviour
             MinimumWallLength,
             wallLengthDisplay,
             wallOpeningPlacementManager,
-            undoRedoManager,
             handleManager,
             MarkTopViewDirty,
             UpdateInputFieldValues,
-            resizeAffectedWalls,
-            resizeStateRecords,
-            CollectWallsSharingVertex);
-    }
-
-    private void ApplyWallLengthToWall(Wall selectedWallComponent, float targetLengthUnits, List<UndoRedoManager.WallStateChangeRecord> records)
-    {
-        mutationService.AppendWallLengthChangeRecords(
-            records,
-            selectedWallComponent,
-            targetLengthUnits,
-            lengthAnchorMode == LengthAnchorMode.LeftFixed,
-            MinimumWallLength,
-            wallLengthDisplay,
             resizeAffectedWalls,
             CollectWallsSharingVertex);
     }
@@ -531,23 +327,9 @@ public partial class WallPropertyInputManager : MonoBehaviour
             selectedWallComponent,
             targetHeightUnits,
             wallOpeningPlacementManager,
-            undoRedoManager,
             handleManager,
             MarkTopViewDirty,
             UpdateInputFieldValues);
-    }
-
-    private void ApplyContainerHeightForMultiSelection(WallOpeningContainer container, float targetHeightUnits)
-    {
-        mutationService.ApplyContainerHeight(
-            container,
-            targetHeightUnits,
-            wallOpeningPlacementManager,
-            undoRedoManager,
-            null,
-            MarkTopViewDirty,
-            UpdateInputFieldValues,
-            false);
     }
 
     private bool TryApplyContainerThicknessFromSelectedWall(Wall selectedWallComponent, float targetThicknessUnits)
@@ -556,23 +338,9 @@ public partial class WallPropertyInputManager : MonoBehaviour
             selectedWallComponent,
             targetThicknessUnits,
             wallOpeningPlacementManager,
-            undoRedoManager,
             handleManager,
             MarkTopViewDirty,
             UpdateInputFieldValues);
-    }
-
-    private void ApplyContainerThicknessForMultiSelection(WallOpeningContainer container, float targetThicknessUnits)
-    {
-        mutationService.ApplyContainerThickness(
-            container,
-            targetThicknessUnits,
-            wallOpeningPlacementManager,
-            undoRedoManager,
-            null,
-            MarkTopViewDirty,
-            UpdateInputFieldValues,
-            false);
     }
 
     private void EnsureWallRoot()
@@ -585,7 +353,6 @@ public partial class WallPropertyInputManager : MonoBehaviour
         LayerUtility.ResolveObject(ref wallSelectionManager);
         LayerUtility.ResolveObject(ref handleManager);
         LayerUtility.ResolveObject(ref wallLengthDisplay);
-        LayerUtility.ResolveObject(ref undoRedoManager);
         LayerUtility.ResolveObject(ref modeManager);
         LayerUtility.ResolveObject(ref roomManager);
         LayerUtility.ResolveObject(ref wallOpeningPlacementManager);

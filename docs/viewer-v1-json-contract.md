@@ -32,7 +32,9 @@ viewer v1 shape.
 Each `wallData[]` item must contain:
 
 - `name`: wall object name.
-- `id`: positive integer used by `roomData[].walls`.
+- `id`: positive integer used by `roomData[].walls`. Ids are unique: the viewer links a room to the first
+  wall with a matching id. Legacy export takes the last run of digits in the wall's name ("wall07" gives 7)
+  and moves a repeated or missing number to the lowest free id; the validator rejects repeated ids.
 - `texture`: wall material code. Empty values are interpreted by the viewer as
   its default material.
 - `position`, `angle`, `scale`: wall root transform in the legacy viewer

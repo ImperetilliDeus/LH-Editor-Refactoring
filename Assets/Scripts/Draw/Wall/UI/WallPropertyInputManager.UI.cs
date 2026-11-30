@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 public partial class WallPropertyInputManager
@@ -23,7 +22,7 @@ public partial class WallPropertyInputManager
         }
 
         GameObject selectedWall = GetSelectedWall();
-        bool interactable = selectedWall != null && IsFieldEnabledForCurrentSelection(MultiSelectionField.Length);
+        bool interactable = selectedWall != null;
         presentationController.SetInputFieldInteractableSafely(wallLengthInputField, interactable);
 
         if (!force && wallLengthInputField.isFocused)
@@ -32,11 +31,7 @@ public partial class WallPropertyInputManager
         }
 
         string nextText = string.Empty;
-        if (IsMultiSelectionActive())
-        {
-            nextText = TryGetCommonMultiSelectionValueText(MultiSelectionField.Length);
-        }
-        else if (selectedWall != null && selectedWall.TryGetComponent(out Wall selectedWallComponent))
+        if (selectedWall != null && selectedWall.TryGetComponent(out Wall selectedWallComponent))
         {
             float lengthMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedLengthUnits(selectedWallComponent));
             nextText = UnitDisplayUtility.FormatMillimetersWithConversions(lengthMillimeters);
@@ -53,7 +48,7 @@ public partial class WallPropertyInputManager
         }
 
         GameObject selectedWall = GetSelectedWall();
-        bool interactable = selectedWall != null && IsFieldEnabledForCurrentSelection(MultiSelectionField.Height);
+        bool interactable = selectedWall != null;
         presentationController.SetInputFieldInteractableSafely(wallHeightInputField, interactable);
 
         if (!force && wallHeightInputField.isFocused)
@@ -62,11 +57,7 @@ public partial class WallPropertyInputManager
         }
 
         string nextText = string.Empty;
-        if (IsMultiSelectionActive())
-        {
-            nextText = TryGetCommonMultiSelectionValueText(MultiSelectionField.Height);
-        }
-        else if (selectedWall != null)
+        if (selectedWall != null)
         {
             float heightMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedHeightUnits(selectedWall));
             nextText = UnitDisplayUtility.FormatMillimetersWithConversions(heightMillimeters);
@@ -83,7 +74,7 @@ public partial class WallPropertyInputManager
         }
 
         GameObject selectedWall = GetSelectedWall();
-        bool interactable = selectedWall != null && IsFieldEnabledForCurrentSelection(MultiSelectionField.Thickness);
+        bool interactable = selectedWall != null;
         presentationController.SetInputFieldInteractableSafely(wallThicknessInputField, interactable);
 
         if (!force && wallThicknessInputField.isFocused)
@@ -92,11 +83,7 @@ public partial class WallPropertyInputManager
         }
 
         string nextText = string.Empty;
-        if (IsMultiSelectionActive())
-        {
-            nextText = TryGetCommonMultiSelectionValueText(MultiSelectionField.Thickness);
-        }
-        else if (selectedWall != null)
+        if (selectedWall != null)
         {
             float thicknessMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedThicknessUnits(selectedWall));
             nextText = UnitDisplayUtility.FormatMillimetersWithConversions(thicknessMillimeters);
@@ -158,12 +145,6 @@ public partial class WallPropertyInputManager
             modeManager.ModeChanged -= HandleModeChanged;
             modeManager.ModeChanged += HandleModeChanged;
         }
-
-        if (wallLengthDisplay != null)
-        {
-            wallLengthDisplay.LengthLabelClicked -= HandleLengthLabelClicked;
-            wallLengthDisplay.LengthLabelClicked += HandleLengthLabelClicked;
-        }
     }
 
     private void UnbindStateEvents()
@@ -177,11 +158,6 @@ public partial class WallPropertyInputManager
         if (modeManager != null)
         {
             modeManager.ModeChanged -= HandleModeChanged;
-        }
-
-        if (wallLengthDisplay != null)
-        {
-            wallLengthDisplay.LengthLabelClicked -= HandleLengthLabelClicked;
         }
     }
 
@@ -200,39 +176,9 @@ public partial class WallPropertyInputManager
         UpdateInputFieldValues(true);
     }
 
-    private void HandleLengthLabelClicked(Transform wallTransform)
-    {
-        if (wallTransform == null || wallLengthInputField == null)
-        {
-            return;
-        }
-
-        GameObject wallObject = wallTransform.gameObject;
-        if (wallSelectionManager != null)
-        {
-            wallSelectionManager.SetSelectedWall(wallObject);
-        }
-
-        UpdateInputFieldValues(true);
-        if (!wallLengthInputField.interactable)
-        {
-            return;
-        }
-
-        wallLengthInputField.ActivateInputField();
-        wallLengthInputField.Select();
-
-        if (EventSystem.current != null)
-        {
-            EventSystem.current.SetSelectedGameObject(wallLengthInputField.gameObject);
-        }
-
-        wallLengthInputField.MoveTextEnd(false);
-    }
-
     private void UpdateAnchorButtonState()
     {
-        bool lengthFieldEnabled = IsFieldEnabledForCurrentSelection(MultiSelectionField.Length) && GetSelectedWall() != null;
+        bool lengthFieldEnabled = GetSelectedWall() != null;
         if (leftLengthAnchorButton != null)
         {
             leftLengthAnchorButton.interactable = lengthFieldEnabled && lengthAnchorMode != LengthAnchorMode.LeftFixed;
@@ -244,59 +190,9 @@ public partial class WallPropertyInputManager
         }
     }
 
-    private string TryGetCommonMultiSelectionValueText(MultiSelectionField field)
-    {
-        GetSelectedWallComponents(selectedWallComponents);
-        if (selectedWallComponents.Count == 0)
-        {
-            return string.Empty;
-        }
-
-        float? commonValueMillimeters = null;
-        for (int i = 0; i < selectedWallComponents.Count; i++)
-        {
-            Wall wall = selectedWallComponents[i];
-            if (wall == null)
-            {
-                continue;
-            }
-
-            float nextValueMillimeters;
-            switch (field)
-            {
-                case MultiSelectionField.Length:
-                    nextValueMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedLengthUnits(wall));
-                    break;
-                case MultiSelectionField.Height:
-                    nextValueMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedHeightUnits(wall.gameObject));
-                    break;
-                case MultiSelectionField.Thickness:
-                    nextValueMillimeters = MeasurementUnits.UnitsToMillimeters(GetDisplayedThicknessUnits(wall.gameObject));
-                    break;
-                default:
-                    return string.Empty;
-            }
-
-            if (!commonValueMillimeters.HasValue)
-            {
-                commonValueMillimeters = nextValueMillimeters;
-                continue;
-            }
-
-            if (Mathf.Abs(commonValueMillimeters.Value - nextValueMillimeters) > 0.0001f)
-            {
-                return string.Empty;
-            }
-        }
-
-        return commonValueMillimeters.HasValue
-            ? UnitDisplayUtility.FormatMillimetersWithConversions(commonValueMillimeters.Value)
-            : string.Empty;
-    }
-
     private void UpdateAddOpeningsTarget()
     {
-        bool shouldBeActive = GetSelectedWall() != null && IsFieldEnabledForCurrentSelection(MultiSelectionField.AddOpenings);
+        bool shouldBeActive = GetSelectedWall() != null;
         presentationController.UpdateAddOpeningsTarget(addOpeningsTarget, shouldBeActive);
     }
 }

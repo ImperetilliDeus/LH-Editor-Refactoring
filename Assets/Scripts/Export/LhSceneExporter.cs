@@ -1,11 +1,8 @@
 using System.IO;
 using System.Collections.Generic;
-using System.Text;
 using LH.Schema;
 using UnityEngine;
 using UnityEngine.UI;
-using Process = System.Diagnostics.Process;
-using ProcessStartInfo = System.Diagnostics.ProcessStartInfo;
 
 namespace LH.Export
 {
@@ -22,8 +19,6 @@ namespace LH.Export
         [SerializeField] private Vector3 startPoint = Vector3.zero;
         [SerializeField] private bool prettyPrint = true;
         [SerializeField] private LhSceneExportBuilder.ExportMode exportMode = LhSceneExportBuilder.ExportMode.LegacyExact;
-
-        private readonly List<Wall> cachedWalls = new List<Wall>();
 
         private void Awake()
         {
@@ -61,43 +56,22 @@ namespace LH.Export
                 return;
             }
 
-            WallHierarchyUtility.CollectWalls(wallRoot, cachedWalls, true);
-            cachedWalls.RemoveAll(IsExportExcludedWall);
-            if (roomManager != null)
+            var warnings = new List<string>();
+            var errors = new List<string>();
+            bool built = TryBuildExportJson(wallRoot, roomManager, startPoint, exportMode, prettyPrint, warnings, errors, out string json);
+            for (int i = 0; i < warnings.Count; i++)
             {
-                roomManager.RefreshAllRooms();
+                Debug.LogWarning(warnings[i], this);
             }
 
-            Room[] rooms = roomManager != null ? roomManager.GetAllRooms().ToArray() : FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            if (exportMode == LhSceneExportBuilder.ExportMode.LegacyExact)
+            for (int i = 0; i < errors.Count; i++)
             {
-                List<string> warnings = LhSceneExportBuilder.CollectLegacyWarnings(cachedWalls);
-                for (int i = 0; i < warnings.Count; i++)
-                {
-                    Debug.LogWarning(warnings[i], this);
-                }
+                Debug.LogError(errors[i], this);
             }
 
-            object sceneDto;
-            if (exportMode == LhSceneExportBuilder.ExportMode.LegacyExact)
+            if (!built)
             {
-                LhLegacySceneDto legacyScene = LhSceneExportBuilder.BuildLegacy(startPoint, cachedWalls, rooms);
-                LhSceneExportValidationResult validation = LhSceneExportValidator.ValidateLegacy(legacyScene);
-                if (!validation.IsValid)
-                {
-                    for (int i = 0; i < validation.Errors.Count; i++)
-                    {
-                        Debug.LogError($"LH legacy export validation failed: {validation.Errors[i]}", this);
-                    }
-
-                    return;
-                }
-
-                sceneDto = legacyScene;
-            }
-            else
-            {
-                sceneDto = LhSceneExportBuilder.Build(startPoint, cachedWalls, rooms);
+                return;
             }
 
             string directory = Path.GetDirectoryName(path);
@@ -106,9 +80,77 @@ namespace LH.Export
                 Directory.CreateDirectory(directory);
             }
 
-            string json = JsonUtility.ToJson(sceneDto, prettyPrint);
-            File.WriteAllText(path, json);
+            using (FileStream stream = File.Create(path))
+            {
+                LhJsonText.Write(stream, json);
+            }
             Debug.Log($"LH scene exported: {path}");
+        }
+
+        // Builds the export JSON from the scene without touching the file system. Warnings and errors are
+        // appended in the order they used to be logged; on a failed legacy validation json is null.
+        public static bool TryBuildExportJson(
+            Transform wallRoot,
+            RoomManager roomManager,
+            Vector3 startPoint,
+            LhSceneExportBuilder.ExportMode exportMode,
+            bool prettyPrint,
+            List<string> warnings,
+            List<string> errors,
+            out string json)
+        {
+            json = null;
+            CollectExportScene(wallRoot, roomManager, out List<Wall> walls, out Room[] rooms);
+            object sceneDto;
+            if (exportMode == LhSceneExportBuilder.ExportMode.LegacyExact)
+            {
+                warnings?.AddRange(LhSceneExportBuilder.CollectLegacyWarnings(walls));
+                LhLegacySceneDto legacyScene = LhSceneExportBuilder.BuildLegacy(startPoint, walls, rooms);
+                LhSceneExportValidationResult validation = LhSceneExportValidator.ValidateLegacy(legacyScene);
+                for (int i = 0; i < validation.Warnings.Count; i++)
+                {
+                    warnings?.Add($"LH legacy export validation warning: {validation.Warnings[i]}");
+                }
+
+                if (!validation.IsValid)
+                {
+                    for (int i = 0; i < validation.Errors.Count; i++)
+                    {
+                        errors?.Add($"LH legacy export validation failed: {validation.Errors[i]}");
+                    }
+
+                    return false;
+                }
+
+                sceneDto = legacyScene;
+            }
+            else
+            {
+                sceneDto = LhSceneExportBuilder.Build(startPoint, walls, rooms);
+            }
+
+            json = LhJson.ToJson(sceneDto, prettyPrint);
+            return true;
+        }
+
+        // The scene as the export sees it, for building the export outside this class (with other rotation maths).
+        public static LhSceneExportSnapshot CreateExportSnapshot(Transform wallRoot, RoomManager roomManager, Vector3 startPoint)
+        {
+            CollectExportScene(wallRoot, roomManager, out List<Wall> walls, out Room[] rooms);
+            return LhSceneExportBuilder.CreateSnapshot(startPoint, walls, rooms);
+        }
+
+        private static void CollectExportScene(Transform wallRoot, RoomManager roomManager, out List<Wall> walls, out Room[] rooms)
+        {
+            walls = new List<Wall>();
+            WallHierarchyUtility.CollectWalls(wallRoot, walls, true);
+            walls.RemoveAll(IsExportExcludedWall);
+            if (roomManager != null)
+            {
+                roomManager.RefreshAllRooms();
+            }
+
+            rooms = roomManager != null ? roomManager.GetAllRooms().ToArray() : FindObjectsByType<Room>(FindObjectsInactive.Include, FindObjectsSortMode.None);
         }
 
         private void ResolveReferences()
@@ -161,45 +203,23 @@ namespace LH.Export
 
         private string ShowSaveFileDialog()
         {
-#if UNITY_EDITOR
-            string initialDirectory = GetInitialDirectory();
-            string initialFileName = GetInitialFileName();
-            return UnityEditor.EditorUtility.SaveFilePanel(
-                "Export LH Scene JSON",
-                initialDirectory,
-                initialFileName,
-                "json");
-#else
+#if !UNITY_EDITOR
             if (Application.platform != RuntimePlatform.WindowsPlayer)
             {
                 Debug.LogWarning($"[{nameof(LhSceneExporter)}] Runtime save dialog is only implemented for Windows Player.");
                 return ResolveExportPath();
             }
-
-            try
-            {
-                using Process process = new Process();
-                process.StartInfo = new ProcessStartInfo
-                {
-                    FileName = "powershell.exe",
-                    Arguments = BuildSaveDialogPowerShellArguments(GetInitialDirectory(), GetInitialFileName()),
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true,
-                };
-
-                process.Start();
-                string output = process.StandardOutput.ReadToEnd().Trim();
-                process.WaitForExit();
-                return output;
-            }
-            catch (System.Exception exception)
-            {
-                Debug.LogException(exception, this);
-                return string.Empty;
-            }
 #endif
+            return NativeFileDialog.SaveFile(
+                "Export LH Scene JSON",
+                GetInitialDirectory(),
+                GetInitialFileName(),
+                "json",
+                new[]
+                {
+                    new FileDialogFilter("JSON Files", "json"),
+                    new FileDialogFilter("All Files", "*"),
+                });
         }
 
         private string GetInitialDirectory()
@@ -224,30 +244,6 @@ namespace LH.Export
             }
 
             return string.IsNullOrWhiteSpace(defaultFileName) ? "lh_scene" : defaultFileName;
-        }
-
-        private static string BuildSaveDialogPowerShellArguments(string initialDirectory, string initialFileName)
-        {
-            string safeDirectory = EscapeForPowerShellSingleQuotedString(initialDirectory);
-            string safeFileName = EscapeForPowerShellSingleQuotedString(initialFileName);
-            string script = $@"
-Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.SaveFileDialog
-$dialog.Filter = 'JSON Files (*.json)|*.json|All Files (*.*)|*.*'
-$dialog.Title = 'Export LH Scene JSON'
-$dialog.InitialDirectory = '{safeDirectory}'
-$dialog.FileName = '{safeFileName}.json'
-$dialog.OverwritePrompt = $true
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
-    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-    Write-Output $dialog.FileName
-}}";
-            return "-NoProfile -STA -ExecutionPolicy Bypass -EncodedCommand " + System.Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        }
-
-        private static string EscapeForPowerShellSingleQuotedString(string value)
-        {
-            return string.IsNullOrEmpty(value) ? string.Empty : value.Replace("'", "''");
         }
 
         private static bool IsExportExcludedWall(Wall wall)

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using static TestReflection;
 
 public class LhWorkStateBuilderTests
 {
@@ -118,6 +119,9 @@ public class LhWorkStateBuilderTests
             2.1f,
             0.05f,
             0.1f);
+        Component openingComponent = containerObject.GetComponentInChildren(GetAssemblyType("WallOpening"), true);
+        Type facingModeType = GetAssemblyType("OpeningFacingMode");
+        openingComponent.GetType().GetMethod("SetFacingMode").Invoke(openingComponent, new[] { Enum.Parse(facingModeType, "Flipped") });
 
         object state = BuildState(null);
 
@@ -140,6 +144,7 @@ public class LhWorkStateBuilderTests
         Assert.That(GetFieldValue<string>(opening, "type"), Is.EqualTo("Door"));
         Assert.That(GetFieldValue<string>(opening, "doorTypeKey"), Is.EqualTo("hinged-door"));
         Assert.That(GetFieldValue<bool>(opening, "doorOpensRight"), Is.True);
+        Assert.That(GetFieldValue<int>(opening, "facingMode"), Is.EqualTo(2));
         Assert.That(GetFieldValue<float>(opening, "centerDistance"), Is.EqualTo(2f));
         Assert.That(GetFieldValue<float>(opening, "width"), Is.EqualTo(0.9f));
         Assert.That(GetFieldValue<float>(opening, "height"), Is.EqualTo(2.1f));
@@ -178,6 +183,125 @@ public class LhWorkStateBuilderTests
         object room = rooms[0];
         CollectionAssert.AreEqual(new[] { "segment-a" }, ToStringArray(GetFieldValue<IList>(room, "wallIds")));
         CollectionAssert.AreEqual(new[] { "segment-a" }, ToStringArray(GetFieldValue<IList>(room, "manualWallIds")));
+    }
+
+    [Test]
+    public void Build_SavesBaseboardModeAndCollapsesExcludedSegmentIds()
+    {
+        GameObject containerObject = CreateOpeningContainer(
+            "Wall_With_Opening",
+            wallRoot.transform,
+            new Vector3(0f, 0f, 0f),
+            new Vector3(4f, 0f, 0f),
+            0.25f,
+            3.2f,
+            1.6f,
+            100,
+            101);
+        GameObject firstSegment = CreateWallObject("Segment_A", containerObject.transform);
+        ConfigureWall(firstSegment, new Vector3(0f, 0f, 0f), new Vector3(1.5f, 0f, 0f), 0.25f, 3.2f, 1.6f, 100, 200, false, false, false, false);
+        SetWallId(firstSegment, "segment-a");
+        GameObject secondSegment = CreateWallObject("Segment_B", containerObject.transform);
+        ConfigureWall(secondSegment, new Vector3(2.5f, 0f, 0f), new Vector3(4f, 0f, 0f), 0.25f, 3.2f, 1.6f, 201, 101, false, false, false, false);
+        SetWallId(secondSegment, "segment-b");
+        object roomManager = CreateRoomManagerWithRoom(furnitureRoot.transform, new string[0], new string[0]);
+        object roomData = GetProperty<object>(((IList)GetAssemblyType("RoomManager")
+            .GetField("allRooms", BindingFlags.NonPublic | BindingFlags.Instance)
+            .GetValue(roomManager))[0], "Data");
+        roomData.GetType().GetProperty("BaseboardMode")
+            .SetValue(roomData, Enum.Parse(GetAssemblyType("BaseboardMode"), "ForceOff"));
+        roomData.GetType().GetMethod("SetBaseboardExcludedWallIds")
+            .Invoke(roomData, new object[] { new[] { "segment-b", "segment-a", "external-wall" } });
+
+        object state = BuildState(roomManager);
+
+        object room = GetFieldValue<IList>(state, "rooms")[0];
+        Assert.That(GetFieldValue<int>(room, "baseboardMode"), Is.EqualTo(2));
+        CollectionAssert.AreEqual(new[] { "segment-a" }, ToStringArray(GetFieldValue<IList>(room, "baseboardExcludedWallIds")));
+    }
+
+    [Test]
+    public void Build_ResolvesFurnitureRoomByCoordinates_WhenCurrentRoomIsStale()
+    {
+        Component staleRoom = CreateRoom(
+            "Storage",
+            "Storage Room",
+            "918",
+            new[]
+            {
+                new Vector3(10f, 0f, 10f),
+                new Vector3(12f, 0f, 10f),
+                new Vector3(12f, 0f, 12f),
+                new Vector3(10f, 0f, 12f),
+            });
+        CreateRoom(
+            "Bathroom",
+            "Bathroom 1",
+            "901",
+            new[]
+            {
+                new Vector3(0f, 0f, 0f),
+                new Vector3(2f, 0f, 0f),
+                new Vector3(2f, 0f, 2f),
+                new Vector3(0f, 0f, 2f),
+            });
+        Component furniture = CreateFurniture(
+            "BT001",
+            new Vector3(1f, 0f, 1f),
+            staleRoom,
+            CreateFurnitureDefect("918", "2", "001"));
+
+        object state = BuildState(null);
+
+        IList furnitureItems = GetFieldValue<IList>(state, "furniture");
+        Assert.That(furnitureItems, Has.Count.EqualTo(1));
+        object furnitureDto = furnitureItems[0];
+        Assert.That(GetFieldValue<string>(furnitureDto, "name"), Is.EqualTo("BT001"));
+        Assert.That(GetFieldValue<string>(furnitureDto, "roomName"), Is.EqualTo("Bathroom 1"));
+        IList defects = GetFieldValue<IList>(furnitureDto, "defects");
+        Assert.That(defects, Has.Count.EqualTo(1));
+        Assert.That(GetFieldValue<string>(defects[0], "mntnCd"), Is.EqualTo("901"));
+        Assert.That(GetProperty<object>(furniture, "CurrentRoom"), Is.Not.EqualTo(staleRoom));
+    }
+
+    [Test]
+    public void Build_KeepsCurrentRoom_WhenFurnitureIsStillInsideIt()
+    {
+        Component livingRoom = CreateRoom(
+            "Living",
+            "Living Room",
+            "910",
+            new[]
+            {
+                new Vector3(0f, 0f, 0f),
+                new Vector3(10f, 0f, 0f),
+                new Vector3(10f, 0f, 10f),
+                new Vector3(0f, 0f, 10f),
+            });
+        CreateRoom(
+            "Closet",
+            "Closet 1",
+            "911",
+            new[]
+            {
+                new Vector3(0f, 0f, 0f),
+                new Vector3(2f, 0f, 0f),
+                new Vector3(2f, 0f, 2f),
+                new Vector3(0f, 0f, 2f),
+            });
+        Component furniture = CreateFurniture(
+            "BT001",
+            new Vector3(1f, 0f, 1f),
+            livingRoom,
+            CreateFurnitureDefect("910", "2", "001"));
+
+        object state = BuildState(null);
+
+        object furnitureDto = GetFieldValue<IList>(state, "furniture")[0];
+        Assert.That(GetFieldValue<string>(furnitureDto, "roomName"), Is.EqualTo("Living Room"));
+        IList defects = GetFieldValue<IList>(furnitureDto, "defects");
+        Assert.That(GetFieldValue<string>(defects[0], "mntnCd"), Is.EqualTo("910"));
+        Assert.That(GetProperty<object>(furniture, "CurrentRoom"), Is.EqualTo(livingRoom));
     }
 
     private object BuildState(object roomManager)
@@ -287,7 +411,7 @@ public class LhWorkStateBuilderTests
     {
         Type openingType = GetAssemblyType("WallOpening");
         Type placementManagerType = GetAssemblyType("WallOpeningPlacementManager");
-        Type enumType = placementManagerType.GetNestedType("OpeningPlacementType", BindingFlags.Public);
+        Type enumType = GetAssemblyType("OpeningPlacementType");
         Assert.That(enumType, Is.Not.Null);
         GameObject openingObject = new GameObject("Opening");
         openingObject.transform.SetParent(parent, false);
@@ -347,6 +471,80 @@ public class LhWorkStateBuilderTests
         return roomManager;
     }
 
+    private Component CreateRoom(string objectName, string roomName, string roomCode, IReadOnlyList<Vector3> polygon)
+    {
+        Type roomType = GetAssemblyType("Room");
+        Type roomGeometryType = GetAssemblyType("RoomGeometry");
+        GameObject roomObject = new GameObject(objectName);
+        roomObject.transform.SetParent(furnitureRoot.transform, false);
+        Component room = roomObject.AddComponent(roomType);
+        object wallSet = CreateWallSet(GetAssemblyType("Wall"));
+        object geometry = Activator.CreateInstance(roomGeometryType);
+        roomGeometryType.GetField("Center")?.SetValue(geometry, Vector3.zero);
+        roomGeometryType.GetField("Area")?.SetValue(geometry, 4f);
+        roomGeometryType.GetField("WallCount")?.SetValue(geometry, 4);
+        roomType.GetMethod("Initialize", new[] { wallSet.GetType(), roomGeometryType, typeof(IReadOnlyList<Vector3>), typeof(bool) })
+            ?.Invoke(room, new[] { wallSet, geometry, polygon, true });
+        roomType.GetMethod("SetRoomName")?.Invoke(room, new object[] { roomName });
+        roomType.GetMethod("SetRoomCode")?.Invoke(room, new object[] { roomCode });
+        return room;
+    }
+
+    private Component CreateFurniture(
+        string objectName,
+        Vector3 position,
+        Component currentRoom,
+        params object[] defects)
+    {
+        Type furnitureType = GetAssemblyType("FurnitureInstance");
+        Type defectType = GetAssemblyType("FurnitureDefectCatalogEntry");
+        GameObject furnitureObject = new GameObject(objectName);
+        furnitureObject.transform.SetParent(furnitureRoot.transform, false);
+        furnitureObject.transform.position = position;
+        Component furniture = furnitureObject.AddComponent(furnitureType);
+        Array typedDefects = Array.CreateInstance(defectType, defects != null ? defects.Length : 0);
+        if (defects != null)
+        {
+            for (int i = 0; i < defects.Length; i++)
+            {
+                typedDefects.SetValue(defects[i], i);
+            }
+        }
+
+        furnitureType.GetMethod("SetPlaced", BindingFlags.Public | BindingFlags.Instance)
+            ?.Invoke(furniture, new object[] { true });
+        furnitureType.GetMethod("SetCurrentRoom", BindingFlags.Public | BindingFlags.Instance)
+            ?.Invoke(furniture, new object[] { currentRoom });
+        furnitureType.GetMethod("SetExportDefects", BindingFlags.Public | BindingFlags.Instance)
+            ?.Invoke(furniture, new object[] { typedDefects });
+        return furniture;
+    }
+
+    private static object CreateFurnitureDefect(string mntnCd, string locCd, string mtrlCd)
+    {
+        Type defectType = GetAssemblyType("FurnitureDefectCatalogEntry");
+        object defect = Activator.CreateInstance(defectType);
+        defectType.GetField("mntnCd", BindingFlags.Public | BindingFlags.Instance)?.SetValue(defect, mntnCd);
+        defectType.GetField("locCd", BindingFlags.Public | BindingFlags.Instance)?.SetValue(defect, locCd);
+        defectType.GetField("mtrlCd", BindingFlags.Public | BindingFlags.Instance)?.SetValue(defect, mtrlCd);
+        return defect;
+    }
+
+    private static object CreateWallSet(Type wallType, params Component[] walls)
+    {
+        Type wallSetType = typeof(HashSet<>).MakeGenericType(wallType);
+        object wallSet = Activator.CreateInstance(wallSetType);
+        MethodInfo addMethod = wallSetType.GetMethod("Add");
+        Assert.That(addMethod, Is.Not.Null);
+
+        for (int i = 0; i < walls.Length; i++)
+        {
+            addMethod.Invoke(wallSet, new object[] { walls[i] });
+        }
+
+        return wallSet;
+    }
+
     private static string[] ToStringArray(IList values)
     {
         List<string> results = new List<string>();
@@ -365,11 +563,11 @@ public class LhWorkStateBuilderTests
             ?.Invoke(target, null);
     }
 
-    private static Type GetAssemblyType(string typeName)
+    private static T GetProperty<T>(object target, string propertyName)
     {
-        Type type = Type.GetType($"{typeName}, Assembly-CSharp");
-        Assert.That(type, Is.Not.Null, $"Failed to resolve type '{typeName}' from Assembly-CSharp.");
-        return type;
+        PropertyInfo property = target.GetType().GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
+        Assert.That(property, Is.Not.Null);
+        return (T)property.GetValue(target);
     }
 
     private static T GetFieldValue<T>(object target, string fieldName)

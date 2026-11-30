@@ -9,58 +9,71 @@ public partial class WallOpeningPlacementManager
 
     private Wall GetSelectedWallComponent()
     {
-        if (wallSelectionManager == null || wallSelectionManager.SelectedWall == null)
+        if (wallSelectionManager == null)
         {
             return null;
         }
 
-        return wallSelectionManager.SelectedWall.GetComponent<Wall>();
+        if (wallSelectionManager.SelectedWall != null)
+        {
+            return wallSelectionManager.SelectedWall.GetComponent<Wall>();
+        }
+
+        WallOpeningContainer selectedContainer = wallSelectionManager.GetSelectedContainer();
+        return selectedContainer != null ? ResolveDefaultSplitSegment(selectedContainer) : null;
+    }
+
+    public float UnitsToMillimeters(float units)
+    {
+        return MeasurementUnits.UnitsToMillimeters(units);
+    }
+
+    public float GetSelectedOpeningBottomOffsetMillimeters(float fallbackValue, OpeningPlacementType requiredType)
+    {
+        if (!CanUseSelectedOpeningBottomOffset(requiredType))
+        {
+            return fallbackValue;
+        }
+
+        return UnitsToMillimeters(SelectedOpening.BottomY - SelectedOpening.Container.WallBottomY);
+    }
+
+    private bool CanUseSelectedOpeningBottomOffset(OpeningPlacementType requiredType)
+    {
+        return SelectedOpening != null
+            && SelectedOpening.Type == requiredType
+            && SelectedOpening.Container != null;
     }
 
     public void ApplySelectedDoorWidthFromInput(string inputText)
     {
-        ApplySelectedOpeningDimensionFromInput(
-            inputText,
-            OpeningPlacementType.Door,
-            value => defaultDoorWidthMillimeters = value,
-            (opening, container, valueInUnits) =>
-            {
-                float clampedWidth = ClampOpeningWidth(container, opening, valueInUnits);
-                if (clampedWidth <= MinimumWallSegmentLength)
-                {
-                    return false;
-                }
-
-                opening.SetWidth(clampedWidth);
-                return true;
-            });
+        ApplySelectedOpeningWidthFromInput(inputText, OpeningPlacementType.Door, value => defaultDoorWidthMillimeters = value);
     }
 
     public void ApplySelectedDoorHeightFromInput(string inputText)
     {
-        ApplySelectedOpeningDimensionFromInput(
-            inputText,
-            OpeningPlacementType.Door,
-            value => defaultDoorHeightMillimeters = value,
-            (opening, container, valueInUnits) =>
-            {
-                float clampedHeight = ClampOpeningHeight(container, opening, valueInUnits, opening.BottomY);
-                if (clampedHeight <= MinimumWallSegmentLength)
-                {
-                    return false;
-                }
-
-                opening.SetHeight(clampedHeight);
-                return true;
-            });
+        ApplySelectedOpeningHeightFromInput(inputText, OpeningPlacementType.Door, value => defaultDoorHeightMillimeters = value);
     }
 
     public void ApplySelectedWindowWidthFromInput(string inputText)
     {
+        ApplySelectedOpeningWidthFromInput(inputText, OpeningPlacementType.Window, value => defaultWindowWidthMillimeters = value);
+    }
+
+    public void ApplySelectedWindowHeightFromInput(string inputText)
+    {
+        ApplySelectedOpeningHeightFromInput(inputText, OpeningPlacementType.Window, value => defaultWindowHeightMillimeters = value);
+    }
+
+    private void ApplySelectedOpeningWidthFromInput(
+        string inputText,
+        OpeningPlacementType requiredType,
+        System.Action<float> updateDefaultValue)
+    {
         ApplySelectedOpeningDimensionFromInput(
             inputText,
-            OpeningPlacementType.Window,
-            value => defaultWindowWidthMillimeters = value,
+            requiredType,
+            updateDefaultValue,
             (opening, container, valueInUnits) =>
             {
                 float clampedWidth = ClampOpeningWidth(container, opening, valueInUnits);
@@ -74,12 +87,15 @@ public partial class WallOpeningPlacementManager
             });
     }
 
-    public void ApplySelectedWindowHeightFromInput(string inputText)
+    private void ApplySelectedOpeningHeightFromInput(
+        string inputText,
+        OpeningPlacementType requiredType,
+        System.Action<float> updateDefaultValue)
     {
         ApplySelectedOpeningDimensionFromInput(
             inputText,
-            OpeningPlacementType.Window,
-            value => defaultWindowHeightMillimeters = value,
+            requiredType,
+            updateDefaultValue,
             (opening, container, valueInUnits) =>
             {
                 float clampedHeight = ClampOpeningHeight(container, opening, valueInUnits, opening.BottomY);
@@ -121,9 +137,23 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        float clampedMillimeters = Mathf.Min(millimeters, UnitsToMillimeters(SelectedOpening.Container.WallThickness));
-        SelectedOpening.SetDepth(MillimetersToUnits(clampedMillimeters));
-        RebuildSelectedOpeningWithUndo();
+        float depth = ResolveSelectedOpeningDepthFromInputMillimeters(SelectedOpening, millimeters);
+
+        SelectedOpening.SetDepth(depth);
+        RebuildSelectedOpening();
+    }
+
+    private float ResolveSelectedOpeningDepthFromInputMillimeters(WallOpening opening, float millimeters)
+    {
+        float depth = MillimetersToUnits(millimeters);
+        depth = Mathf.Min(depth, opening.Container.WallThickness);
+        if (TryGetOpeningTypeDefinition(opening, out OpeningTypeCatalogItem definition))
+        {
+            depth = definition.ClampDepth(depth);
+            depth = Mathf.Min(depth, opening.Container.WallThickness);
+        }
+
+        return depth;
     }
 
     public void ApplySelectedDoorBottomOffsetFromInput(string inputText)
@@ -138,34 +168,37 @@ public partial class WallOpeningPlacementManager
 
     public void ApplySelectedDoorTypeFromDropdown(int optionIndex)
     {
-        if (SelectedOpening == null || SelectedOpening.Type != OpeningPlacementType.Door)
-        {
-            return;
-        }
-
-        string nextTypeKey = GetDoorTypeKeyForOption(optionIndex);
-        SelectedOpening.SetDoorTypeKey(nextTypeKey);
-        RebuildSelectedOpeningWithUndo();
-    }
-
-    public void ApplySelectedDoorSwingDirection(bool opensRight)
-    {
-    }
-
-    public void ApplySelectedDoorVerticalFlip(bool verticalFlip)
-    {
+        ApplySelectedOpeningTypeFromDropdown(
+            optionIndex,
+            OpeningPlacementType.Door,
+            GetDoorTypeKeyForOption,
+            key => SelectedOpening.SetDoorTypeKey(key));
     }
 
     public void ApplySelectedWindowTypeFromDropdown(int optionIndex)
     {
-        if (SelectedOpening == null || SelectedOpening.Type != OpeningPlacementType.Window)
+        ApplySelectedOpeningTypeFromDropdown(
+            optionIndex,
+            OpeningPlacementType.Window,
+            GetWindowTypeKeyForOption,
+            key => SelectedOpening.SetWindowTypeKey(key));
+    }
+
+    private void ApplySelectedOpeningTypeFromDropdown(
+        int optionIndex,
+        OpeningPlacementType requiredType,
+        System.Func<int, string> resolveTypeKey,
+        System.Action<string> applyTypeKey)
+    {
+        if (SelectedOpening == null || SelectedOpening.Type != requiredType)
         {
             return;
         }
 
-        string nextTypeKey = GetWindowTypeKeyForOption(optionIndex);
-        SelectedOpening.SetWindowTypeKey(nextTypeKey);
-        RebuildSelectedOpeningWithUndo();
+        string nextTypeKey = resolveTypeKey(optionIndex);
+        applyTypeKey(nextTypeKey);
+        ApplySelectedOpeningTypeSizeConstraints();
+        RebuildSelectedOpening();
     }
 
     private void ApplySelectedOpeningDimensionFromInput(
@@ -180,7 +213,7 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        if (SelectedOpening == null || (requiredType.HasValue && SelectedOpening.Type != requiredType.Value))
+        if (!CanApplySelectedOpeningDimension(requiredType))
         {
             updateDefaultValue?.Invoke(millimeters);
             RefreshOpeningDetailInputs(true);
@@ -201,7 +234,84 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        RebuildSelectedOpeningWithUndo();
+        RebuildSelectedOpening();
+    }
+
+    private bool CanApplySelectedOpeningDimension(OpeningPlacementType? requiredType)
+    {
+        return SelectedOpening != null
+            && (!requiredType.HasValue || SelectedOpening.Type == requiredType.Value);
+    }
+
+    private void ApplySelectedOpeningTypeSizeConstraints()
+    {
+        if (SelectedOpening == null || SelectedOpening.Container == null)
+        {
+            return;
+        }
+
+        if (TryApplySelectedOpeningReferenceSizeForCurrentType())
+        {
+            return;
+        }
+
+        ApplySelectedOpeningWidthConstraint();
+
+        ApplySelectedOpeningHeightConstraint();
+
+        ApplySelectedOpeningDepthConstraint();
+    }
+
+    private bool TryApplySelectedOpeningReferenceSizeForCurrentType()
+    {
+        if (SelectedOpening == null ||
+            SelectedOpening.Container == null ||
+            !TryGetOpeningTypeDefinition(SelectedOpening, out OpeningTypeCatalogItem definition) ||
+            !ShouldUseReferenceSizeForNewOpening(definition))
+        {
+            return false;
+        }
+
+        SelectedOpening.SetWidth(definition.ReferenceSize.x);
+        SelectedOpening.SetHeight(definition.ReferenceSize.y);
+        SelectedOpening.SetDepth(Mathf.Min(definition.ReferenceSize.z, SelectedOpening.Container.WallThickness));
+        if (definition.UseDefaultBottomOffset)
+        {
+            ApplySelectedOpeningBottomOffset(SelectedOpening.Container, UnitsToMillimeters(definition.ResolveBottomOffset(0f)));
+        }
+
+        return true;
+    }
+
+    private void ApplySelectedOpeningWidthConstraint()
+    {
+        float width = ClampOpeningWidth(SelectedOpening.Container, SelectedOpening, SelectedOpening.Width);
+        if (width > MinimumWallSegmentLength)
+        {
+            SelectedOpening.SetWidth(width);
+        }
+    }
+
+    private void ApplySelectedOpeningHeightConstraint()
+    {
+        float height = ClampOpeningHeight(SelectedOpening.Container, SelectedOpening, SelectedOpening.Height, SelectedOpening.BottomY);
+        if (height > MinimumWallSegmentLength)
+        {
+            SelectedOpening.SetHeight(height);
+        }
+    }
+
+    private void ApplySelectedOpeningDepthConstraint()
+    {
+        if (TryGetOpeningTypeDefinition(SelectedOpening, out OpeningTypeCatalogItem definition))
+        {
+            float depth = definition.ClampDepth(SelectedOpening.Depth);
+            depth = Mathf.Min(depth, SelectedOpening.Container.WallThickness);
+            if (depth > MinimumWallSegmentLength)
+            {
+                SelectedOpening.SetDepth(depth);
+            }
+        }
     }
 
     private void ApplySelectedOpeningBottomOffsetFromInput(string inputText, OpeningPlacementType requiredType)
@@ -214,15 +324,7 @@ public partial class WallOpeningPlacementManager
 
         if (SelectedOpening == null || SelectedOpening.Type != requiredType)
         {
-            if (requiredType == OpeningPlacementType.Door)
-            {
-                defaultDoorBottomOffsetMillimeters = millimeters;
-            }
-            else
-            {
-                defaultWindowBottomOffsetMillimeters = millimeters;
-            }
-
+            UpdateDefaultBottomOffsetMillimeters(requiredType, millimeters);
             RefreshOpeningDetailInputs(true);
             return;
         }
@@ -234,15 +336,32 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
+        ApplySelectedOpeningBottomOffset(container, millimeters);
+        RebuildSelectedOpening();
+    }
+
+    private void ApplySelectedOpeningBottomOffset(WallOpeningContainer container, float millimeters)
+    {
         float bottomY = container.WallBottomY + MillimetersToUnits(millimeters);
         bottomY = ClampOpeningBottomY(container, SelectedOpening, bottomY);
         SelectedOpening.SetBottomY(bottomY);
+
         float clampedHeight = ClampOpeningHeight(container, SelectedOpening, SelectedOpening.Height, bottomY);
         SelectedOpening.SetHeight(clampedHeight);
-        RebuildSelectedOpeningWithUndo();
     }
 
-    private void RebuildSelectedOpeningWithUndo()
+    private void UpdateDefaultBottomOffsetMillimeters(OpeningPlacementType requiredType, float millimeters)
+    {
+        if (requiredType == OpeningPlacementType.Door)
+        {
+            defaultDoorBottomOffsetMillimeters = millimeters;
+            return;
+        }
+
+        defaultWindowBottomOffsetMillimeters = millimeters;
+    }
+
+    private void RebuildSelectedOpening()
     {
         if (SelectedOpening == null || SelectedOpening.Container == null)
         {
@@ -250,13 +369,8 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        UndoRedoManager.OpeningLayoutSnapshot beforeSnapshot = CaptureLayoutSnapshot(SelectedOpening.Container);
         RebuildContainer(SelectedOpening.Container, false);
         RefreshSelectedWallForContainer(SelectedOpening.Container, SelectedOpening.CenterDistance);
-        if (undoRedoManager != null)
-        {
-            undoRedoManager.RecordOpeningLayoutChange(beforeSnapshot, CaptureLayoutSnapshot(SelectedOpening.Container));
-        }
 
         RefreshOpeningDetailInputs(true);
     }
@@ -292,7 +406,7 @@ public partial class WallOpeningPlacementManager
 
         if (addSplitPointButton != null)
         {
-            addSplitPointButton.onClick.AddListener(SplitSelectedWall);
+            addSplitPointButton.onClick.AddListener(BeginSplitPointPlacementMode);
         }
     }
 
@@ -310,7 +424,7 @@ public partial class WallOpeningPlacementManager
 
         if (addSplitPointButton != null)
         {
-            addSplitPointButton.onClick.RemoveListener(SplitSelectedWall);
+            addSplitPointButton.onClick.RemoveListener(BeginSplitPointPlacementMode);
         }
     }
 
@@ -361,122 +475,5 @@ public partial class WallOpeningPlacementManager
     private string GetWindowTypeKeyForOption(int optionIndex)
     {
         return windowUIController != null ? windowUIController.GetWindowTypeKeyForOption(optionIndex) : string.Empty;
-    }
-
-    private void RefreshOpeningMarkerVisuals()
-    {
-        if (markerUIs.Count == 0)
-        {
-            return;
-        }
-
-        removedMarkerUIs.Clear();
-        foreach (WallOpeningMarkerUI markerUI in markerUIs)
-        {
-            if (markerUI == null)
-            {
-                removedMarkerUIs.Add(markerUI);
-                continue;
-            }
-
-            markerUI.RefreshVisual();
-        }
-
-        for (int i = 0; i < removedMarkerUIs.Count; i++)
-        {
-            markerUIs.Remove(removedMarkerUIs[i]);
-        }
-    }
-
-    private void CacheCameraState()
-    {
-        if (mainCamera == null)
-        {
-            return;
-        }
-
-        Transform cameraTransform = mainCamera.transform;
-        lastCameraPosition = cameraTransform.position;
-        lastCameraRotation = cameraTransform.rotation;
-        lastCameraOrthoSize = mainCamera.orthographicSize;
-        lastScreenWidth = Screen.width;
-        lastScreenHeight = Screen.height;
-        if (previewCanvas != null)
-        {
-            lastCanvasScaleFactor = previewCanvas.scaleFactor;
-            lastPreviewCanvasWorldCamera = previewCanvas.worldCamera;
-        }
-        else
-        {
-            lastCanvasScaleFactor = 0f;
-            lastPreviewCanvasWorldCamera = null;
-        }
-    }
-
-    private bool HasCameraStateChanged()
-    {
-        bool cameraChanged = false;
-        if (mainCamera != null)
-        {
-            Transform cameraTransform = mainCamera.transform;
-            cameraChanged = cameraTransform.position != lastCameraPosition ||
-                            cameraTransform.rotation != lastCameraRotation ||
-                            !Mathf.Approximately(mainCamera.orthographicSize, lastCameraOrthoSize);
-        }
-
-        bool screenChanged = Screen.width != lastScreenWidth || Screen.height != lastScreenHeight;
-
-        float currentCanvasScale = previewCanvas != null ? previewCanvas.scaleFactor : 0f;
-        Camera currentCanvasCamera = previewCanvas != null ? previewCanvas.worldCamera : null;
-        bool canvasChanged = !Mathf.Approximately(currentCanvasScale, lastCanvasScaleFactor) ||
-                             currentCanvasCamera != lastPreviewCanvasWorldCamera;
-
-        return cameraChanged || screenChanged || canvasChanged;
-    }
-
-    private bool HasMarkerGeometryChanged()
-    {
-        return CalculateMarkerGeometryHash() != lastMarkerGeometryHash;
-    }
-
-    private int CalculateMarkerGeometryHash()
-    {
-        unchecked
-        {
-            int hash = 17;
-            if (wallRoot == null)
-            {
-                return hash;
-            }
-
-            WallOpening[] openings = wallRoot.GetComponentsInChildren<WallOpening>(true);
-            hash = hash * 31 + openings.Length;
-            for (int i = 0; i < openings.Length; i++)
-            {
-                WallOpening opening = openings[i];
-                if (opening == null || !opening.gameObject.activeInHierarchy)
-                {
-                    continue;
-                }
-
-                Transform openingTransform = opening.transform;
-                hash = hash * 31 + openingTransform.position.GetHashCode();
-                hash = hash * 31 + openingTransform.rotation.GetHashCode();
-                hash = hash * 31 + openingTransform.localScale.GetHashCode();
-                hash = hash * 31 + opening.CenterDistance.GetHashCode();
-                hash = hash * 31 + opening.Width.GetHashCode();
-                hash = hash * 31 + opening.Depth.GetHashCode();
-
-                WallOpeningContainer container = opening.Container;
-                if (container != null)
-                {
-                    hash = hash * 31 + container.WallStart.GetHashCode();
-                    hash = hash * 31 + container.WallEnd.GetHashCode();
-                    hash = hash * 31 + container.WallThickness.GetHashCode();
-                }
-            }
-
-            return hash;
-        }
     }
 }

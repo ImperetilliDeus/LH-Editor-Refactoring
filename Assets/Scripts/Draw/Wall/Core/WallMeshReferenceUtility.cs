@@ -29,23 +29,4 @@ public static class WallMeshReferenceUtility
 
         return sharedCubeMesh;
     }
-
-    public static void ApplyDefaultMeshIfMissing(GameObject target)
-    {
-        if (target == null)
-        {
-            return;
-        }
-
-        MeshFilter meshFilter = target.GetComponent<MeshFilter>();
-        if (meshFilter == null)
-        {
-            meshFilter = target.AddComponent<MeshFilter>();
-        }
-
-        if (meshFilter.sharedMesh == null)
-        {
-            meshFilter.sharedMesh = GetSharedCubeMesh();
-        }
-    }
 }

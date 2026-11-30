@@ -7,7 +7,7 @@
 | 벽 작성/편집 | 높음 | 구현 범위와 테스트가 넓고 핵심 편집 흐름이 안정적입니다. |
 | 방 생성/편집 | 중간 | 수동 생성과 메타데이터는 구현되어 있으나 자동 분할/병합은 보류입니다. |
 | 문/창 opening | 높음 | 배치, marker, layout, 저장/로드, 테스트 근거가 있습니다. |
-| 도면 오버레이 | 중간 | import/보정/표시는 가능하나 저장 정책과 bootstrap 분리가 필요합니다. |
+| 도면 오버레이 | 중간 | import/보정/표시는 가능합니다. `.lhscene`에는 저장하지 않습니다. bootstrap 분리가 필요합니다. |
 | DWG/DXF import | 중간 | ACadSharp 기반 파싱과 scene apply는 있으나 검증/책임 분리 보강이 필요합니다. |
 | 가구 배치/카탈로그 | 중간 | 기본 배치는 가능하나 외부 패치/동적 로더는 미완입니다. |
 | 저장/로드 | 높음 | `.lhscene` DTO와 복원 테스트가 존재합니다. |
@@ -23,9 +23,8 @@
 - `Wall`, `WallData`, `WallObjectFactory` 기반 벽 오브젝트 생성
 - `HandleManager` 기반 endpoint/split point 편집
 - `SnapManager` 기반 grid, axis, handle, wall segment snap
-- `WallSelectionManager` 기반 선택, 다중 선택, 이동
+- `WallSelectionManager` 기반 `DetailEdit` 단일 선택·삭제 (벽 이동은 `HandleManager` handle로만)
 - `WallPropertyInputManager` 기반 길이/높이/두께/centerY 편집
-- `UndoRedoManager` 기반 명령 이력
 
 ### 리스크
 
@@ -60,7 +59,7 @@
 
 ### 리스크
 
-- `.lhscene` 저장/로드에서 overlay를 복원하지 않습니다.
+- `.lhscene` 저장/로드에서 overlay를 복원하지 않습니다(의도된 정책).
 - PDF는 첫 페이지 중심입니다.
 - `DrawingOverlaySceneBootstrap`에 UI 생성, PDF fallback, OS interop 책임이 몰려 있습니다.
 
@@ -84,7 +83,7 @@
 ### 구현 내용
 
 - `WallOpeningPlacementManager` 기반 문/창 배치
-- `WallOpeningContainer`, `WallOpeningData`, `WallOpening` 기반 데이터와 오브젝트 관리
+- `WallOpeningContainer`, `WallOpening` 기반 데이터와 오브젝트 관리
 - `WallOpeningMarkerUI`, `WallOpeningMarkerDragController` 기반 marker 조작
 - `DoorOpeningUIController`, `WindowOpeningUIController` 기반 타입별 UI
 - 저장/로드와 export DTO에 opening 정보 포함
@@ -120,7 +119,7 @@
 
 ### 리스크
 
-- overlay가 저장 대상이 아니라서 사용자가 도면 보정 상태를 기대하면 불일치가 발생할 수 있습니다.
+- overlay는 정책상 저장 대상이 아닙니다. 사용자가 도면 보정 상태 복원을 기대할 수 있으므로 UI 안내가 필요합니다.
 - 향후 schema version 2 도입 시 migration 정책이 필요합니다.
 
 ## 9. Export

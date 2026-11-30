@@ -1,7 +1,5 @@
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using System;
 using System.Collections.Generic;
 
 public class WallLengthDisplay : MonoBehaviour
@@ -25,14 +23,11 @@ public class WallLengthDisplay : MonoBehaviour
 
     private Camera targetCamera;
 
-    public event Action<Transform> LengthLabelClicked;
-
     private class LabelEntry
     {
         public Transform wallTransform;
         public RectTransform labelRect;
         public Text labelText;
-        public WallLengthLabelClickHandler clickHandler;
         public float wallHeight;
         public bool isPreview;
     }
@@ -44,6 +39,8 @@ public class WallLengthDisplay : MonoBehaviour
     private Quaternion lastCameraRotation;
     private float lastCameraOrthoSize;
     private Vector4 lastViewportSignature;
+    private ModeManager subscribedModeManager;
+    private Transform selectedWallTransform;
 
     private void OnValidate()
     {
@@ -58,6 +55,14 @@ public class WallLengthDisplay : MonoBehaviour
     private void Awake()
     {
         ResolveReferences();
+        WallRegistry.RegistryChanged -= MarkLabelPositionsDirty;
+        WallRegistry.RegistryChanged += MarkLabelPositionsDirty;
+    }
+
+    private void OnEnable()
+    {
+        ResolveReferences();
+        RefreshLengthLabelVisibilityStates();
     }
 
     public void SetWallLength(Transform wallTransform, float wallLengthUnits, float wallHeight, bool isPreview)
@@ -94,9 +99,20 @@ public class WallLengthDisplay : MonoBehaviour
         entry.labelRect.sizeDelta = labelSize;
         entry.labelRect.localScale = Vector3.one * labelScale;
         entry.labelText.enabled = true;
-        ApplyLabelInteractionState(entry);
+        ApplyLabelVisibilityState(entry);
 
         labelPositionsDirty = true;
+    }
+
+    public void SetSelectedWall(Transform wallTransform)
+    {
+        if (selectedWallTransform == wallTransform)
+        {
+            return;
+        }
+
+        selectedWallTransform = wallTransform;
+        RefreshLengthLabelVisibilityStates();
     }
 
     public void RemoveWallLabel(Transform wallTransform)
@@ -153,8 +169,6 @@ public class WallLengthDisplay : MonoBehaviour
             return;
         }
 
-        RefreshLabelInteractionStates();
-
         bool cameraChanged = HasCameraStateChanged();
         bool viewportChanged = HasViewportChanged();
         if (!labelPositionsDirty && !cameraChanged && !viewportChanged)
@@ -209,11 +223,6 @@ public class WallLengthDisplay : MonoBehaviour
         if (labelEntries.TryGetValue(key, out LabelEntry existingEntry) && existingEntry != null && existingEntry.labelRect != null && existingEntry.labelText != null)
         {
             existingEntry.wallTransform = wallTransform;
-            if (existingEntry.clickHandler != null)
-            {
-                existingEntry.clickHandler.Initialize(this, wallTransform);
-            }
-
             return existingEntry;
         }
 
@@ -267,20 +276,12 @@ public class WallLengthDisplay : MonoBehaviour
             lengthText.font = labelFont;
         }
 
-        lengthText.raycastTarget = true;
+        lengthText.raycastTarget = false;
         lengthText.horizontalOverflow = HorizontalWrapMode.Overflow;
         lengthText.verticalOverflow = VerticalWrapMode.Overflow;
         lengthText.alignment = TextAnchor.MiddleCenter;
         lengthText.fontSize = fontSize;
         lengthText.color = textColor;
-
-        WallLengthLabelClickHandler clickHandler = existingLabel.GetComponent<WallLengthLabelClickHandler>();
-        if (clickHandler == null)
-        {
-            clickHandler = existingLabel.gameObject.AddComponent<WallLengthLabelClickHandler>();
-        }
-
-        clickHandler.Initialize(this, wallTransform);
 
         labelRect.sizeDelta = labelSize;
         labelRect.pivot = new Vector2(0.5f, 0.5f);
@@ -292,7 +293,6 @@ public class WallLengthDisplay : MonoBehaviour
             wallTransform = wallTransform,
             labelRect = labelRect,
             labelText = lengthText,
-            clickHandler = clickHandler,
             wallHeight = 0f,
             isPreview = false,
         };
@@ -475,18 +475,16 @@ public class WallLengthDisplay : MonoBehaviour
         labelRect.position = screenPosition;
     }
 
-    internal void NotifyLengthLabelClicked(Transform wallTransform)
+    private void MarkLabelPositionsDirty()
     {
-        if (wallTransform == null)
-        {
-            return;
-        }
-
-        LengthLabelClicked?.Invoke(wallTransform);
+        // Also drives stale-entry cleanup, since destroyed walls unregister (raising this event) before they become null.
+        labelPositionsDirty = true;
     }
 
     private void OnDestroy()
     {
+        WallRegistry.RegistryChanged -= MarkLabelPositionsDirty;
+        UnsubscribeModeManager();
         ClearAllLabels();
     }
 
@@ -543,41 +541,77 @@ public class WallLengthDisplay : MonoBehaviour
     private void ResolveReferences()
     {
         LayerUtility.ResolveObject(ref modeManager);
+        SubscribeModeManager();
     }
 
-    private void RefreshLabelInteractionStates()
+    private void SubscribeModeManager()
     {
-        foreach (KeyValuePair<int, LabelEntry> pair in labelEntries)
-        {
-            ApplyLabelInteractionState(pair.Value);
-        }
-    }
-
-    private void ApplyLabelInteractionState(LabelEntry entry)
-    {
-        if (entry == null)
+        if (subscribedModeManager == modeManager)
         {
             return;
         }
 
-        bool interactable = !entry.isPreview && IsLengthLabelInteractionEnabled();
-        if (entry.labelText != null)
+        UnsubscribeModeManager();
+        subscribedModeManager = modeManager;
+        if (subscribedModeManager != null)
         {
-            entry.labelText.raycastTarget = interactable;
-        }
-
-        if (entry.clickHandler != null)
-        {
-            entry.clickHandler.SetInteractable(interactable);
+            subscribedModeManager.ModeChanged += HandleModeChanged;
         }
     }
 
-    private bool IsLengthLabelInteractionEnabled()
+    private void UnsubscribeModeManager()
     {
-        ResolveReferences();
-        return modeManager == null ||
-               (modeManager.CurrentMode != EditorMode.RoomCreate &&
-                modeManager.CurrentMode != EditorMode.FurniturePlace);
+        if (subscribedModeManager != null)
+        {
+            subscribedModeManager.ModeChanged -= HandleModeChanged;
+            subscribedModeManager = null;
+        }
+    }
+
+    private void HandleModeChanged(EditorMode mode)
+    {
+        RefreshLengthLabelVisibilityStates();
+    }
+
+    private void RefreshLengthLabelVisibilityStates()
+    {
+        foreach (KeyValuePair<int, LabelEntry> pair in labelEntries)
+        {
+            ApplyLabelVisibilityState(pair.Value);
+        }
+
+        labelPositionsDirty = true;
+    }
+
+    private void ApplyLabelVisibilityState(LabelEntry entry)
+    {
+        if (entry == null || entry.labelRect == null)
+        {
+            return;
+        }
+
+        entry.labelRect.gameObject.SetActive(ShouldShowEntryLabel(entry));
+    }
+
+    // Preview labels belong to wall drawing (Default); selected-wall labels belong to wall selection (DetailEdit).
+    private bool ShouldShowEntryLabel(LabelEntry entry)
+    {
+        if (entry == null)
+        {
+            return false;
+        }
+
+        if (entry.isPreview)
+        {
+            return IsModeActiveOrUnknown(EditorMode.Default);
+        }
+
+        return entry.wallTransform == selectedWallTransform && IsModeActiveOrUnknown(EditorMode.DetailEdit);
+    }
+
+    private bool IsModeActiveOrUnknown(EditorMode mode)
+    {
+        return modeManager == null || modeManager.CurrentMode == mode;
     }
 
     private static void DestroyLabelObject(GameObject labelObject)
@@ -595,34 +629,5 @@ public class WallLengthDisplay : MonoBehaviour
         {
             DestroyImmediate(labelObject);
         }
-    }
-
-}
-
-internal sealed class WallLengthLabelClickHandler : MonoBehaviour, IPointerClickHandler
-{
-    private WallLengthDisplay owner;
-    private Transform wallTransform;
-    private bool interactable = true;
-
-    public void Initialize(WallLengthDisplay owner, Transform wallTransform)
-    {
-        this.owner = owner;
-        this.wallTransform = wallTransform;
-    }
-
-    public void SetInteractable(bool interactable)
-    {
-        this.interactable = interactable;
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        if (!interactable || owner == null || wallTransform == null)
-        {
-            return;
-        }
-
-        owner.NotifyLengthLabelClicked(wallTransform);
     }
 }

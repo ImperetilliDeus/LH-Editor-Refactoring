@@ -68,38 +68,7 @@ internal sealed class DwgWallImportProcessingService
         float drawingPlaneY,
         Vector3 importOffset)
     {
-        if (segmentDefinitions == null || segmentDefinitions.Count == 0)
-        {
-            return;
-        }
-
-        Vector3 min = segmentDefinitions[0].Start;
-        Vector3 max = segmentDefinitions[0].Start;
-        ExpandBounds(segmentDefinitions[0].End, ref min, ref max);
-
-        for (int i = 1; i < segmentDefinitions.Count; i++)
-        {
-            ExpandBounds(segmentDefinitions[i].Start, ref min, ref max);
-            ExpandBounds(segmentDefinitions[i].End, ref min, ref max);
-        }
-
-        Vector3 currentCenter = new Vector3((min.x + max.x) * 0.5f, drawingPlaneY, (min.z + max.z) * 0.5f);
-        Vector3 targetCenter = new Vector3(importOffset.x, drawingPlaneY, importOffset.z);
-        Vector3 recenterOffset = currentCenter - targetCenter;
-        if (Mathf.Abs(recenterOffset.x) <= 0.000001f && Mathf.Abs(recenterOffset.z) <= 0.000001f)
-        {
-            return;
-        }
-
-        for (int i = 0; i < segmentDefinitions.Count; i++)
-        {
-            CadWallSegment definition = segmentDefinitions[i];
-            segmentDefinitions[i] = new CadWallSegment(
-                definition.Start - recenterOffset,
-                definition.End - recenterOffset,
-                definition.LayerName,
-                definition.SourceType);
-        }
+        CadWallSegments.CenterAtOrigin(segmentDefinitions, drawingPlaneY, importOffset);
     }
 
     public string BuildAvailableLayerDebugInfo(IReadOnlyList<string> availableLayers)
@@ -116,11 +85,5 @@ internal sealed class DwgWallImportProcessingService
 
         debugInfo.AppendLine("=========================================");
         return debugInfo.ToString();
-    }
-
-    private static void ExpandBounds(Vector3 point, ref Vector3 min, ref Vector3 max)
-    {
-        min = Vector3.Min(min, point);
-        max = Vector3.Max(max, point);
     }
 }

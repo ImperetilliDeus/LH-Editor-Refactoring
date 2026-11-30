@@ -25,9 +25,10 @@ public partial class HandleManager
 
         if (pendingGroup != null && draggingGroup == null && pointerFrame.LeftPressed)
         {
-            float thresholdSqr = clickAllowanceSensitivityPixels * clickAllowanceSensitivityPixels;
-            float movedSqr = (mousePosition - pendingStartMousePosition).sqrMagnitude;
-            if (movedSqr >= thresholdSqr)
+            if (HandleGeometryUtility.HasPointerMovedBeyondThreshold(
+                    mousePosition,
+                    pendingStartMousePosition,
+                    clickAllowanceSensitivityPixels))
             {
                 BeginHandleDragFromPending();
             }
@@ -53,7 +54,12 @@ public partial class HandleManager
         bool snapped = false;
         if (IsSplitPointGroup(draggingGroup) && TryGetSplitPointDragSegment(draggingGroup, out Vector3 segmentStart, out Vector3 segmentEnd))
         {
-            snappedPoint = ConstrainPointToSegment(dragPoint, segmentStart, segmentEnd);
+            snappedPoint = SegmentXZ.ConstrainToInterior(
+                dragPoint,
+                segmentStart,
+                segmentEnd,
+                minimumWallLength,
+                dragPlaneHeight);
             SetGroupColor(draggingGroup, GetActiveColor(draggingGroup));
         }
         else
@@ -96,7 +102,7 @@ public partial class HandleManager
                 continue;
             }
 
-            if (ContainsScreenPoint(group.handleRect, mousePosition))
+            if (VertexHandleViews.ContainsScreenPoint(group.handleRect, targetCanvas, mousePosition))
             {
                 pendingGroup = group;
                 pendingStartMousePosition = mousePosition;
@@ -118,18 +124,28 @@ public partial class HandleManager
         pendingGroup = null;
         dragAnchorPoint = draggingGroup.worldPoint;
 
-        dragStartStates.Clear();
+        dragStartOpeningLayoutSnapshots.Clear();
         CollectAffectedWallsForGroup(draggingGroup, affectedWallObjects, affectedWallComponents);
         for (int i = 0; i < affectedWallComponents.Count; i++)
         {
             Wall wall = affectedWallComponents[i];
-            if (wall == null || dragStartStates.ContainsKey(wall.gameObject))
+            if (wall == null)
             {
                 continue;
             }
 
-            dragStartStates[wall.gameObject] = UndoRedoManager.WallStateSnapshot.Capture(wall.gameObject);
+            WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
+            if (container != null && wallOpeningPlacementManager != null && !dragStartOpeningLayoutSnapshots.ContainsKey(container))
+            {
+                OpeningLayoutSnapshot snapshot = wallOpeningPlacementManager.CaptureLayoutSnapshot(container);
+                if (snapshot.hasContainer)
+                {
+                    dragStartOpeningLayoutSnapshots[container] = snapshot;
+                }
+            }
         }
+
+        SetDragContainerMarkersHidden(true);
 
         SetGroupColor(draggingGroup, GetActiveColor(draggingGroup));
     }
@@ -138,6 +154,8 @@ public partial class HandleManager
     {
         if (draggingGroup == null)
         {
+            SetDragContainerMarkersHidden(false);
+            dragStartOpeningLayoutSnapshots.Clear();
             pendingGroup = null;
             return;
         }
@@ -148,18 +166,11 @@ public partial class HandleManager
         }
         VertexGroup finalizedGroup = draggingGroup;
         int draggedVertexId = finalizedGroup != null ? finalizedGroup.vertexId : 0;
+        SetDragContainerMarkersHidden(false);
         FinalizeDraggedOpeningContainers(finalizedGroup, draggedVertexId);
         if (draggedVertexId > 0 && groupsByVertexId.TryGetValue(draggedVertexId, out VertexGroup rebuiltGroup))
         {
             draggingGroup = rebuiltGroup;
-        }
-
-        BuildVertexDragStateChangeRecords();
-        if (undoRedoManager != null && dragStateChangeRecords.Count > 0)
-        {
-            undoRedoManager.ExecuteCommand(
-                new VertexGroupMoveCommand(dragStateChangeRecords),
-                alreadyExecuted: true);
         }
 
         if (draggingGroup != null)
@@ -169,12 +180,29 @@ public partial class HandleManager
 
         draggingGroup = null;
         pendingGroup = null;
-        dragStartStates.Clear();
+        dragStartOpeningLayoutSnapshots.Clear();
 
         RefreshAllGroupWorldPoints();
         RoomTopologyEvents.RequestRefreshAll();
         EditorVisualEvents.RequestTopViewRefresh();
         handlePositionsDirty = true;
+    }
+
+    // The containers the drag reshapes, recorded when it began.
+    private void SetDragContainerMarkersHidden(bool hidden)
+    {
+        if (wallOpeningPlacementManager == null)
+        {
+            return;
+        }
+
+        foreach (WallOpeningContainer container in dragStartOpeningLayoutSnapshots.Keys)
+        {
+            if (container != null)
+            {
+                wallOpeningPlacementManager.SetContainerMarkersHidden(container, hidden);
+            }
+        }
     }
 
     private void FinalizeDraggedOpeningContainers(VertexGroup group, int draggedVertexId)
@@ -208,17 +236,12 @@ public partial class HandleManager
             }
 
             Vector3 groupWorldPoint = group.worldPoint;
-            float preferredDistance = Vector3.Dot(groupWorldPoint - container.WallStart, container.WallDirection);
-            if (draggedVertexId == container.OuterStartVertexId)
-            {
-                preferredDistance = 0f;
-            }
-            else if (draggedVertexId == container.OuterEndVertexId)
-            {
-                preferredDistance = container.WallLength;
-            }
+            float preferredDistance = OpeningContainerEndpointDrag.PreferredSelectionDistance(container.Data, draggedVertexId, groupWorldPoint);
 
-            preferredDistance = Mathf.Clamp(preferredDistance, 0f, container.WallLength);
+            if (TryRepartitionDraggedOpeningContainer(group, draggedVertexId, container, groupWorldPoint))
+            {
+                continue;
+            }
 
             wallOpeningPlacementManager.RebuildOpeningContainer(container);
             wallOpeningPlacementManager.SelectPreferredWallForContainer(container, preferredDistance);
@@ -230,32 +253,70 @@ public partial class HandleManager
         }
     }
 
-    private void BuildVertexDragStateChangeRecords()
+    private bool TryRepartitionDraggedOpeningContainer(
+        VertexGroup group,
+        int draggedVertexId,
+        WallOpeningContainer container,
+        Vector3 splitPoint)
     {
-        dragStateChangeRecords.Clear();
-
-        foreach (KeyValuePair<GameObject, UndoRedoManager.WallStateSnapshot> pair in dragStartStates)
+        if (group == null ||
+            container == null ||
+            wallOpeningPlacementManager == null ||
+            !dragStartOpeningLayoutSnapshots.TryGetValue(container, out OpeningLayoutSnapshot containerStartSnapshot))
         {
-            GameObject wallObject = pair.Key;
-            if (wallObject == null)
-            {
-                continue;
-            }
-
-            UndoRedoManager.WallStateSnapshot before = pair.Value;
-            UndoRedoManager.WallStateSnapshot after = UndoRedoManager.WallStateSnapshot.Capture(wallObject);
-
-            if (!UndoRedoManager.WallStateSnapshot.HasMeaningfulDelta(before, after))
-            {
-                continue;
-            }
-
-            dragStateChangeRecords.Add(new UndoRedoManager.WallStateChangeRecord
-            {
-                before = before,
-                after = after,
-            });
+            return false;
         }
+
+        if (!containerStartSnapshot.hasContainer ||
+            containerStartSnapshot.openings == null ||
+            containerStartSnapshot.openings.Length == 0)
+        {
+            return false;
+        }
+
+        Wall adjacentWall = FindStandaloneSplitAdjacentWall(group, container);
+        if (adjacentWall == null)
+        {
+            return false;
+        }
+
+        OpeningLayoutSnapshot adjacentSnapshot = wallOpeningPlacementManager.CaptureLayoutSnapshot(adjacentWall);
+        if (adjacentSnapshot.hasContainer)
+        {
+            return false;
+        }
+
+        return wallOpeningPlacementManager.TryRepartitionContainerWithAdjacentWallAtSplit(
+            container,
+            containerStartSnapshot,
+            adjacentWall,
+            adjacentSnapshot,
+            draggedVertexId,
+            splitPoint);
+    }
+
+    private static Wall FindStandaloneSplitAdjacentWall(VertexGroup group, WallOpeningContainer container)
+    {
+        if (group == null || container == null)
+        {
+            return null;
+        }
+
+        for (int i = 0; i < group.endpoints.Count; i++)
+        {
+            Wall wall = group.endpoints[i]?.entry?.wallComponent;
+            if (wall == null)
+            {
+                continue;
+            }
+
+            if (wall.GetComponentInParent<WallOpeningContainer>() == null)
+            {
+                return wall;
+            }
+        }
+
+        return null;
     }
 
     private void ApplyVertexDrag(VertexGroup group, Vector3 newPoint)
@@ -272,8 +333,6 @@ public partial class HandleManager
             if (TryApplyLogicalSplitPointDrag(group, newPoint))
             {
                 RefreshAllGroupWorldPoints();
-                RoomTopologyEvents.RequestRefreshAll();
-                EditorVisualEvents.RequestTopViewRefresh();
                 MarkHandlePositionsDirty();
             }
 
@@ -291,12 +350,7 @@ public partial class HandleManager
 
         CollectAffectedWallsForGroup(group, affectedWallObjects, affectedWallComponents);
 
-        bool appliedSplitChain = false;
-        Vector3 appliedPoint = newPoint;
-        if (!IsSplitPointGroup(group))
-        {
-            appliedSplitChain = TryApplySplitPointChainEndpointDrag(group.vertexId, affectedWallComponents, newPoint, out appliedPoint);
-        }
+        bool appliedSplitChain = TryApplySplitPointChainEndpointDrag(group.vertexId, affectedWallComponents, newPoint, out Vector3 appliedPoint);
 
         if (!appliedSplitChain)
         {
@@ -387,254 +441,6 @@ public partial class HandleManager
         }
 
         return true;
-    }
-
-    private bool TryApplySingleSplitChainEndpointDrag(int draggedVertexId, Wall startingWall, Vector3 draggedPoint, out Vector3 appliedDraggedPoint)
-    {
-        appliedDraggedPoint = draggedPoint;
-        if (!TryBuildSplitChainFromWall(draggedVertexId, startingWall, splitChainWalls, splitChainVertexIds, splitChainPoints))
-        {
-            return false;
-        }
-
-        if (splitChainWalls.Count == 0 || splitChainPoints.Count != splitChainWalls.Count + 1)
-        {
-            return false;
-        }
-
-        float originalTotalLength = 0f;
-        float minimumRequiredTotalLength = 0f;
-        List<float> originalSegmentLengths = new List<float>(splitChainWalls.Count);
-        for (int i = 0; i < splitChainWalls.Count; i++)
-        {
-            float segmentLength = Vector3.Distance(splitChainPoints[i], splitChainPoints[i + 1]);
-            originalTotalLength += segmentLength;
-            originalSegmentLengths.Add(segmentLength);
-        }
-
-        if (originalTotalLength <= 0.0001f)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < splitChainWalls.Count; i++)
-        {
-            float segmentLength = originalSegmentLengths[i];
-            if (segmentLength <= 0.0001f)
-            {
-                return false;
-            }
-
-            float segmentRatio = segmentLength / originalTotalLength;
-            minimumRequiredTotalLength = Mathf.Max(minimumRequiredTotalLength, minimumWallLength / segmentRatio);
-        }
-
-        Vector3 terminalPoint = splitChainPoints[splitChainPoints.Count - 1];
-        terminalPoint.y = dragPlaneHeight;
-        draggedPoint.y = dragPlaneHeight;
-
-        Vector3 draggedToTerminal = draggedPoint - terminalPoint;
-        draggedToTerminal.y = 0f;
-        float newTotalLength = draggedToTerminal.magnitude;
-        if (newTotalLength <= 0.0001f)
-        {
-            Vector3 fallbackDirection = splitChainPoints[0] - terminalPoint;
-            fallbackDirection.y = 0f;
-            if (fallbackDirection.sqrMagnitude <= 0.0001f)
-            {
-                return false;
-            }
-
-            draggedToTerminal = fallbackDirection.normalized * minimumRequiredTotalLength;
-            newTotalLength = minimumRequiredTotalLength;
-        }
-        else if (newTotalLength < minimumRequiredTotalLength)
-        {
-            draggedToTerminal = draggedToTerminal.normalized * minimumRequiredTotalLength;
-            newTotalLength = minimumRequiredTotalLength;
-        }
-
-        Vector3 adjustedDraggedPoint = terminalPoint + draggedToTerminal;
-        appliedDraggedPoint = adjustedDraggedPoint;
-        Vector3 direction = (terminalPoint - adjustedDraggedPoint).normalized;
-
-        splitChainPoints[0] = adjustedDraggedPoint;
-        float accumulatedDistance = 0f;
-        for (int i = 1; i < splitChainPoints.Count - 1; i++)
-        {
-            float originalSegmentLength = originalSegmentLengths[i - 1];
-            float segmentRatio = originalSegmentLength / originalTotalLength;
-            accumulatedDistance += newTotalLength * segmentRatio;
-            Vector3 point = adjustedDraggedPoint + direction * accumulatedDistance;
-            point.y = dragPlaneHeight;
-            splitChainPoints[i] = point;
-        }
-
-        splitChainPoints[splitChainPoints.Count - 1] = terminalPoint;
-
-        for (int i = 0; i < splitChainWalls.Count; i++)
-        {
-            Wall wall = splitChainWalls[i];
-            if (wall == null)
-            {
-                continue;
-            }
-
-            int firstVertexId = splitChainVertexIds[i];
-            int secondVertexId = splitChainVertexIds[i + 1];
-            Vector3 firstPoint = splitChainPoints[i];
-            Vector3 secondPoint = splitChainPoints[i + 1];
-
-            Vector3 startPoint;
-            Vector3 endPoint;
-            if (wall.StartVertexId == firstVertexId && wall.EndVertexId == secondVertexId)
-            {
-                startPoint = firstPoint;
-                endPoint = secondPoint;
-            }
-            else if (wall.StartVertexId == secondVertexId && wall.EndVertexId == firstVertexId)
-            {
-                startPoint = secondPoint;
-                endPoint = firstPoint;
-            }
-            else
-            {
-                startPoint = wall.StartVertexId == firstVertexId ? firstPoint : secondPoint;
-                endPoint = wall.EndVertexId == secondVertexId ? secondPoint : firstPoint;
-            }
-
-            WallGeometryService.ApplyWallEndpoints(wall, startPoint, endPoint, minimumWallLength, wallLengthDisplay, false);
-        }
-
-        return true;
-    }
-
-    private bool TryApplySplitChainKeepingDraggedEndpoint(List<Wall> orderedWalls, List<int> orderedVertexIds, List<Vector3> orderedPoints, Vector3 draggedPoint)
-    {
-        if (orderedWalls == null || orderedVertexIds == null || orderedPoints == null)
-        {
-            return false;
-        }
-
-        if (orderedWalls.Count == 0 || orderedPoints.Count != orderedWalls.Count + 1)
-        {
-            return false;
-        }
-
-        float originalTotalLength = 0f;
-        List<float> originalSegmentLengths = new List<float>(orderedWalls.Count);
-        for (int i = 0; i < orderedWalls.Count; i++)
-        {
-            float segmentLength = Vector3.Distance(orderedPoints[i], orderedPoints[i + 1]);
-            if (segmentLength <= 0.0001f)
-            {
-                return false;
-            }
-
-            originalTotalLength += segmentLength;
-            originalSegmentLengths.Add(segmentLength);
-        }
-
-        if (originalTotalLength <= 0.0001f)
-        {
-            return false;
-        }
-
-        Vector3 terminalPoint = orderedPoints[orderedPoints.Count - 1];
-        terminalPoint.y = dragPlaneHeight;
-        draggedPoint.y = dragPlaneHeight;
-
-        Vector3 draggedToTerminal = draggedPoint - terminalPoint;
-        draggedToTerminal.y = 0f;
-        float newTotalLength = draggedToTerminal.magnitude;
-        if (newTotalLength <= minimumWallLength)
-        {
-            return false;
-        }
-
-        float minimumRequiredTotalLength = 0f;
-        for (int i = 0; i < originalSegmentLengths.Count; i++)
-        {
-            float segmentRatio = originalSegmentLengths[i] / originalTotalLength;
-            minimumRequiredTotalLength = Mathf.Max(minimumRequiredTotalLength, minimumWallLength / segmentRatio);
-        }
-
-        if (newTotalLength < minimumRequiredTotalLength)
-        {
-            return false;
-        }
-
-        Vector3 direction = (terminalPoint - draggedPoint).normalized;
-        orderedPoints[0] = draggedPoint;
-        float accumulatedDistance = 0f;
-        for (int i = 1; i < orderedPoints.Count - 1; i++)
-        {
-            float segmentRatio = originalSegmentLengths[i - 1] / originalTotalLength;
-            accumulatedDistance += newTotalLength * segmentRatio;
-            Vector3 point = draggedPoint + direction * accumulatedDistance;
-            point.y = dragPlaneHeight;
-            orderedPoints[i] = point;
-        }
-
-        orderedPoints[orderedPoints.Count - 1] = terminalPoint;
-
-        for (int i = 0; i < orderedWalls.Count; i++)
-        {
-            Wall wall = orderedWalls[i];
-            if (wall == null)
-            {
-                continue;
-            }
-
-            int firstVertexId = orderedVertexIds[i];
-            int secondVertexId = orderedVertexIds[i + 1];
-            Vector3 firstPoint = orderedPoints[i];
-            Vector3 secondPoint = orderedPoints[i + 1];
-
-            Vector3 startPoint;
-            Vector3 endPoint;
-            if (wall.StartVertexId == firstVertexId && wall.EndVertexId == secondVertexId)
-            {
-                startPoint = firstPoint;
-                endPoint = secondPoint;
-            }
-            else if (wall.StartVertexId == secondVertexId && wall.EndVertexId == firstVertexId)
-            {
-                startPoint = secondPoint;
-                endPoint = firstPoint;
-            }
-            else
-            {
-                return false;
-            }
-
-            if (!WallGeometryService.ApplyWallEndpoints(wall, startPoint, endPoint, minimumWallLength, wallLengthDisplay, false))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private bool TryBuildSplitChainFromEndpoint(int draggedVertexId, List<Wall> orderedWalls, List<int> orderedVertexIds, List<Vector3> orderedPoints)
-    {
-        if (orderedWalls == null || orderedVertexIds == null || orderedPoints == null)
-        {
-            return false;
-        }
-
-        orderedWalls.Clear();
-        orderedVertexIds.Clear();
-        orderedPoints.Clear();
-
-        GetWallsConnectedToVertex(draggedVertexId, cachedWalls, null);
-        if (cachedWalls.Count != 1)
-        {
-            return false;
-        }
-
-        return TryBuildSplitChainFromWall(draggedVertexId, cachedWalls[0], orderedWalls, orderedVertexIds, orderedPoints);
     }
 
     private bool TryBuildSplitChainFromWall(int startVertexId, Wall startingWall, List<Wall> orderedWalls, List<int> orderedVertexIds, List<Vector3> orderedPoints)
@@ -739,67 +545,52 @@ public partial class HandleManager
             return false;
         }
 
+        connectedChainElements.Clear();
         GetWallsConnectedToVertex(group.vertexId, cachedWalls, null);
-        if (cachedWalls.Count < 2)
-        {
-            return false;
-        }
-
-        const float uniquePointThresholdSqr = 0.0001f;
-        List<Vector3> uniqueOppositePoints = new List<Vector3>();
         for (int i = 0; i < cachedWalls.Count; i++)
         {
             Wall wall = cachedWalls[i];
-            if (wall == null)
+            if (!TryCreateLinearChainElement(wall, group.vertexId, out LinearChainElement element) ||
+                ContainsElement(connectedChainElements, element))
             {
                 continue;
             }
 
-            Vector3 oppositePoint = wall.StartVertexId == group.vertexId ? wall.Data.endPoint : wall.Data.startPoint;
-            oppositePoint.y = dragPlaneHeight;
+            connectedChainElements.Add(element);
+        }
 
-            bool alreadyAdded = false;
-            for (int j = 0; j < uniqueOppositePoints.Count; j++)
+        return TryGetLinearChainSplitPointDragSegment(
+            group.vertexId,
+            connectedChainElements,
+            out segmentStart,
+            out segmentEnd);
+    }
+
+    private bool TryGetLinearChainSplitPointDragSegment(
+        int vertexId,
+        List<LinearChainElement> elements,
+        out Vector3 segmentStart,
+        out Vector3 segmentEnd)
+    {
+        chainElementData.Clear();
+        if (elements != null)
+        {
+            for (int i = 0; i < elements.Count; i++)
             {
-                if ((uniqueOppositePoints[j] - oppositePoint).sqrMagnitude <= uniquePointThresholdSqr)
+                if (elements[i] != null)
                 {
-                    alreadyAdded = true;
-                    break;
+                    chainElementData.Add(elements[i].Data);
                 }
             }
-
-            if (!alreadyAdded)
-            {
-                uniqueOppositePoints.Add(oppositePoint);
-            }
         }
 
-        if (uniqueOppositePoints.Count < 2)
-        {
-            return false;
-        }
-
-        float maxDistanceSqr = -1f;
-        for (int i = 0; i < uniqueOppositePoints.Count - 1; i++)
-        {
-            for (int j = i + 1; j < uniqueOppositePoints.Count; j++)
-            {
-                float distanceSqr = (uniqueOppositePoints[i] - uniqueOppositePoints[j]).sqrMagnitude;
-                if (distanceSqr <= maxDistanceSqr)
-                {
-                    continue;
-                }
-
-                maxDistanceSqr = distanceSqr;
-                segmentStart = uniqueOppositePoints[i];
-                segmentEnd = uniqueOppositePoints[j];
-            }
-        }
-
-        segmentStart.y = dragPlaneHeight;
-        segmentEnd.y = dragPlaneHeight;
-
-        return maxDistanceSqr > minimumWallLength * minimumWallLength;
+        return LinearSplitChainPlanner.TryGetSplitPointDragSegment(
+            vertexId,
+            chainElementData,
+            minimumWallLength,
+            dragPlaneHeight,
+            out segmentStart,
+            out segmentEnd);
     }
 
     private bool TryApplyLogicalSplitPointDrag(VertexGroup group, Vector3 newPoint)
@@ -850,19 +641,7 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 startPoint = element.startPoint;
-            Vector3 endPoint = element.endPoint;
-
-            if (element.startVertexId == group.vertexId)
-            {
-                startPoint = constrainedPoint;
-            }
-
-            if (element.endVertexId == group.vertexId)
-            {
-                endPoint = constrainedPoint;
-            }
-
+            LinearSplitChainPlanner.MoveVertex(element.Data, group.vertexId, constrainedPoint, out Vector3 startPoint, out Vector3 endPoint);
             applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint);
         }
 
@@ -875,19 +654,7 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 startPoint = element.startPoint;
-            Vector3 endPoint = element.endPoint;
-
-            if (element.startVertexId == group.vertexId)
-            {
-                startPoint = constrainedPoint;
-            }
-
-            if (element.endVertexId == group.vertexId)
-            {
-                endPoint = constrainedPoint;
-            }
-
+            LinearSplitChainPlanner.MoveVertex(element.Data, group.vertexId, constrainedPoint, out Vector3 startPoint, out Vector3 endPoint);
             applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint);
         }
 
@@ -936,32 +703,34 @@ public partial class HandleManager
                     continue;
                 }
 
-                Vector3 oldStart = element.container.WallStart;
-                Vector3 oldEnd = element.container.WallEnd;
-                oldStart.y = dragPlaneHeight;
-                oldEnd.y = dragPlaneHeight;
-                Vector3 oldDirection = oldEnd - oldStart;
-                oldDirection.y = 0f;
-                float oldLength = oldDirection.magnitude;
-                if (oldLength < minimumWallLength)
+                OpeningLayoutSnapshot baseline = GetDragStartLayoutSnapshot(element.container);
+                if (!baseline.hasContainer ||
+                    !OpeningContainerEndpointDrag.TryGetSpan(
+                        baseline.wallStart,
+                        baseline.wallEnd,
+                        dragPlaneHeight,
+                        minimumWallLength,
+                        out Vector3 oldStart,
+                        out Vector3 oldEnd,
+                        out _))
                 {
                     return false;
                 }
 
-                oldDirection /= oldLength;
-
-                Vector3 fixedPoint = isDraggingStart ? oldEnd : oldStart;
-                Vector3 movedPoint = isDraggingStart ? startPoint : endPoint;
-                Vector3 newDirection = isDraggingStart ? (fixedPoint - movedPoint) : (movedPoint - fixedPoint);
-                newDirection.y = 0f;
-                float newLength = newDirection.magnitude;
-                float minimumContainerLength = GetMinimumContainerLengthForEndpointDrag(
-                    element.container,
-                    isDraggingStart,
+                float newLength = OpeningContainerEndpointDrag.DraggedLength(
                     oldStart,
                     oldEnd,
-                    oldDirection);
-                if (newLength < minimumContainerLength)
+                    isDraggingStart,
+                    isDraggingStart ? startPoint : endPoint);
+                float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
+                    element.container,
+                    baseline,
+                    draggedVertexId,
+                    isDraggingStart,
+                    oldStart,
+                    oldEnd);
+                // The constraint pushes the point onto the limit; float error there must not reject it.
+                if (newLength < minimumContainerLength - SplitPointLengthTolerance)
                 {
                     return false;
                 }
@@ -999,8 +768,11 @@ public partial class HandleManager
                 continue;
             }
 
-            if (!wallOpeningPlacementManager.TryConstrainContainerOuterSplitPointDrag(
+            OpeningLayoutSnapshot baseline = GetDragStartLayoutSnapshot(element.container);
+            if (!baseline.hasContainer ||
+                !wallOpeningPlacementManager.TryConstrainContainerOuterSplitPointFromBaseline(
                     element.container,
+                    baseline,
                     draggedVertexId,
                     constrainedPoint,
                     out Vector3 nextPoint))
@@ -1017,51 +789,57 @@ public partial class HandleManager
                 continue;
             }
 
-            Vector3 oldStart = element.container.WallStart;
-            Vector3 oldEnd = element.container.WallEnd;
-            oldStart.y = dragPlaneHeight;
-            oldEnd.y = dragPlaneHeight;
-
-            Vector3 oldDirection = oldEnd - oldStart;
-            oldDirection.y = 0f;
-            float oldLength = oldDirection.magnitude;
-            if (oldLength < minimumWallLength)
+            if (!OpeningContainerEndpointDrag.TryGetSpan(
+                    baseline.wallStart,
+                    baseline.wallEnd,
+                    dragPlaneHeight,
+                    minimumWallLength,
+                    out Vector3 oldStart,
+                    out Vector3 oldEnd,
+                    out _))
             {
                 continue;
             }
 
-            oldDirection /= oldLength;
-
-            Vector3 fixedPoint = isDraggingStart ? oldEnd : oldStart;
-            Vector3 movedPoint = constrainedPoint;
-            Vector3 newDirection = isDraggingStart ? (fixedPoint - movedPoint) : (movedPoint - fixedPoint);
-            newDirection.y = 0f;
-            float newLength = newDirection.magnitude;
-            if (newLength < minimumWallLength)
-            {
-                continue;
-            }
-
-            newDirection /= newLength;
-
-            float minimumContainerLength = GetMinimumContainerLengthForEndpointDrag(
+            float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
                 element.container,
+                baseline,
+                draggedVertexId,
                 isDraggingStart,
                 oldStart,
-                oldEnd,
-                oldDirection);
-            if (newLength < minimumContainerLength)
+                oldEnd);
+            if (OpeningContainerEndpointDrag.TryResolveDraggedSpan(
+                    oldStart,
+                    oldEnd,
+                    isDraggingStart,
+                    constrainedPoint,
+                    minimumWallLength,
+                    minimumContainerLength,
+                    out Vector3 newStart,
+                    out Vector3 newEnd))
             {
-                newLength = minimumContainerLength;
-                movedPoint = isDraggingStart
-                    ? fixedPoint - newDirection * newLength
-                    : fixedPoint + newDirection * newLength;
+                Vector3 movedPoint = isDraggingStart ? newStart : newEnd;
                 movedPoint.y = constrainedPoint.y;
                 constrainedPoint = movedPoint;
             }
         }
 
         return constrainedPoint;
+    }
+
+    private float ResolveMinimumContainerLengthForSplitPointDrag(
+        WallOpeningContainer container,
+        OpeningLayoutSnapshot baseline,
+        int draggedVertexId,
+        bool isDraggingStart,
+        Vector3 oldStart,
+        Vector3 oldEnd)
+    {
+        return OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId)
+            ? OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(
+                baseline.openings,
+                minimumWallLength + GeometryTolerance.WallPieceLayoutMargin)
+            : GetMinimumContainerLengthForEndpointDrag(baseline, isDraggingStart, oldStart, oldEnd);
     }
 
     private bool TryCreateLinearChainElement(Wall sourceWall, int vertexId, out LinearChainElement element)
@@ -1174,7 +952,7 @@ public partial class HandleManager
         orderedVertexIds.Add(currentVertexId);
         orderedPoints.Add(GetPointForVertex(currentElement, currentVertexId));
 
-        HashSet<string> visitedElements = new HashSet<string>();
+        HashSet<int> visitedElements = new HashSet<int>();
         while (currentElement != null)
         {
             if (!visitedElements.Add(GetElementKey(currentElement)))
@@ -1226,62 +1004,10 @@ public partial class HandleManager
             return false;
         }
 
-        float originalTotalLength = 0f;
-        List<float> originalSegmentLengths = new List<float>(orderedElements.Count);
-        for (int i = 0; i < orderedElements.Count; i++)
-        {
-            float segmentLength = Vector3.Distance(orderedPoints[i], orderedPoints[i + 1]);
-            if (segmentLength <= 0.0001f)
-            {
-                return false;
-            }
-
-            originalTotalLength += segmentLength;
-            originalSegmentLengths.Add(segmentLength);
-        }
-
-        if (originalTotalLength <= 0.0001f)
+        if (!PolylineXZ.TryRescaleKeepingEnd(orderedPoints, draggedPoint, minimumWallLength, dragPlaneHeight, splitChainSegmentLengths))
         {
             return false;
         }
-
-        Vector3 terminalPoint = orderedPoints[orderedPoints.Count - 1];
-        terminalPoint.y = dragPlaneHeight;
-        draggedPoint.y = dragPlaneHeight;
-
-        Vector3 draggedToTerminal = draggedPoint - terminalPoint;
-        draggedToTerminal.y = 0f;
-        float newTotalLength = draggedToTerminal.magnitude;
-        if (newTotalLength <= minimumWallLength)
-        {
-            return false;
-        }
-
-        float minimumRequiredTotalLength = 0f;
-        for (int i = 0; i < originalSegmentLengths.Count; i++)
-        {
-            float segmentRatio = originalSegmentLengths[i] / originalTotalLength;
-            minimumRequiredTotalLength = Mathf.Max(minimumRequiredTotalLength, minimumWallLength / segmentRatio);
-        }
-
-        if (newTotalLength < minimumRequiredTotalLength)
-        {
-            return false;
-        }
-
-        Vector3 direction = (terminalPoint - draggedPoint).normalized;
-        orderedPoints[0] = draggedPoint;
-        float accumulatedDistance = 0f;
-        for (int i = 1; i < orderedPoints.Count - 1; i++)
-        {
-            float segmentRatio = originalSegmentLengths[i - 1] / originalTotalLength;
-            accumulatedDistance += newTotalLength * segmentRatio;
-            Vector3 point = draggedPoint + direction * accumulatedDistance;
-            point.y = dragPlaneHeight;
-            orderedPoints[i] = point;
-        }
-
-        orderedPoints[orderedPoints.Count - 1] = terminalPoint;
 
         List<int> deferredContainerIndices = new List<int>();
 
@@ -1304,19 +1030,7 @@ public partial class HandleManager
             Vector3 firstPoint = orderedPoints[i];
             Vector3 secondPoint = orderedPoints[i + 1];
 
-            Vector3 startPoint;
-            Vector3 endPoint;
-            if (element.startVertexId == firstVertexId && element.endVertexId == secondVertexId)
-            {
-                startPoint = firstPoint;
-                endPoint = secondPoint;
-            }
-            else if (element.startVertexId == secondVertexId && element.endVertexId == firstVertexId)
-            {
-                startPoint = secondPoint;
-                endPoint = firstPoint;
-            }
-            else
+            if (!TryResolveLinearChainElementSpan(element, firstVertexId, secondVertexId, firstPoint, secondPoint, out Vector3 startPoint, out Vector3 endPoint))
             {
                 return false;
             }
@@ -1341,19 +1055,7 @@ public partial class HandleManager
             Vector3 firstPoint = orderedPoints[elementIndex];
             Vector3 secondPoint = orderedPoints[elementIndex + 1];
 
-            Vector3 startPoint;
-            Vector3 endPoint;
-            if (element.startVertexId == firstVertexId && element.endVertexId == secondVertexId)
-            {
-                startPoint = firstPoint;
-                endPoint = secondPoint;
-            }
-            else if (element.startVertexId == secondVertexId && element.endVertexId == firstVertexId)
-            {
-                startPoint = secondPoint;
-                endPoint = firstPoint;
-            }
-            else
+            if (!TryResolveLinearChainElementSpan(element, firstVertexId, secondVertexId, firstPoint, secondPoint, out Vector3 startPoint, out Vector3 endPoint))
             {
                 return false;
             }
@@ -1367,6 +1069,24 @@ public partial class HandleManager
         return true;
     }
 
+    private static bool TryResolveLinearChainElementSpan(
+        LinearChainElement element,
+        int firstVertexId,
+        int secondVertexId,
+        Vector3 firstPoint,
+        Vector3 secondPoint,
+        out Vector3 startPoint,
+        out Vector3 endPoint)
+    {
+        if (element == null)
+        {
+            startPoint = Vector3.zero;
+            endPoint = Vector3.zero;
+            return false;
+        }
+
+        return LinearSplitChainPlanner.TryResolveSpan(element.Data, firstVertexId, secondVertexId, firstPoint, secondPoint, out startPoint, out endPoint);
+    }
 
     private bool TryApplyLinearChainElementSpan(LinearChainElement element, Vector3 startPoint, Vector3 endPoint)
     {
@@ -1385,13 +1105,18 @@ public partial class HandleManager
                 return false;
             }
 
-            UndoRedoManager.OpeningLayoutSnapshot snapshot = wallOpeningPlacementManager.CaptureLayoutSnapshot(element.container);
+            OpeningLayoutSnapshot snapshot = GetDragStartLayoutSnapshot(element.container);
             if (!snapshot.hasContainer)
             {
                 return false;
             }
 
-            wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(element.container, startPoint, endPoint, snapshot);
+            wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(
+                element.container,
+                startPoint,
+                endPoint,
+                snapshot,
+                rebuildDuringDrag: false);
             return true;
         }
 
@@ -1406,75 +1131,33 @@ public partial class HandleManager
 
     private static bool ContainsVertexId(LinearChainElement element, int vertexId)
     {
-        return element != null && (element.startVertexId == vertexId || element.endVertexId == vertexId);
+        return element != null && element.Data.ContainsVertexId(vertexId);
     }
 
     private static int GetOppositeVertexId(LinearChainElement element, int vertexId)
+    {
+        return element != null ? element.Data.GetOppositeVertexId(vertexId) : 0;
+    }
+
+    private static bool IsSplitPointVertex(LinearChainElement element, int vertexId)
+    {
+        return element != null && element.Data.IsSplitPointVertex(vertexId);
+    }
+
+    private static Vector3 GetPointForVertex(LinearChainElement element, int vertexId)
+    {
+        return element != null ? element.Data.GetPointForVertex(vertexId) : Vector3.zero;
+    }
+
+    // Unity instance ids are unique across walls and containers.
+    private static int GetElementKey(LinearChainElement element)
     {
         if (element == null)
         {
             return 0;
         }
 
-        if (element.startVertexId == vertexId)
-        {
-            return element.endVertexId;
-        }
-
-        if (element.endVertexId == vertexId)
-        {
-            return element.startVertexId;
-        }
-
-        return 0;
-    }
-
-    private bool IsSplitPointVertex(LinearChainElement element, int vertexId)
-    {
-        if (element == null)
-        {
-            return false;
-        }
-
-        if (element.IsContainer)
-        {
-            return (element.startVertexId == vertexId && element.container.OuterStartSplitPoint) ||
-                   (element.endVertexId == vertexId && element.container.OuterEndSplitPoint);
-        }
-
-        return element.wall != null && element.wall.IsSplitPointVertex(vertexId);
-    }
-
-    private static Vector3 GetPointForVertex(LinearChainElement element, int vertexId)
-    {
-        if (element == null)
-        {
-            return Vector3.zero;
-        }
-
-        if (element.startVertexId == vertexId)
-        {
-            return element.startPoint;
-        }
-
-        if (element.endVertexId == vertexId)
-        {
-            return element.endPoint;
-        }
-
-        return Vector3.zero;
-    }
-
-    private static string GetElementKey(LinearChainElement element)
-    {
-        if (element == null)
-        {
-            return string.Empty;
-        }
-
-        return element.IsContainer
-            ? $"container:{element.container.GetInstanceID()}"
-            : $"wall:{element.wall.GetInstanceID()}";
+        return element.IsContainer ? element.container.GetInstanceID() : element.wall.GetInstanceID();
     }
 
     private static bool IsSameElement(LinearChainElement left, LinearChainElement right)
@@ -1510,25 +1193,4 @@ public partial class HandleManager
         return false;
     }
 
-    private Vector3 ConstrainPointToSegment(Vector3 point, Vector3 segmentStart, Vector3 segmentEnd)
-    {
-        Vector3 direction = segmentEnd - segmentStart;
-        direction.y = 0f;
-        float length = direction.magnitude;
-        if (length <= 0.0001f)
-        {
-            point = segmentStart;
-            point.y = dragPlaneHeight;
-            return point;
-        }
-
-        direction /= length;
-        float minDistance = Mathf.Min(minimumWallLength, length * 0.5f);
-        float maxDistance = Mathf.Max(minDistance, length - minimumWallLength);
-        float projectedDistance = Vector3.Dot(point - segmentStart, direction);
-        float clampedDistance = Mathf.Clamp(projectedDistance, minDistance, maxDistance);
-        Vector3 constrainedPoint = segmentStart + direction * clampedDistance;
-        constrainedPoint.y = dragPlaneHeight;
-        return constrainedPoint;
-    }
 }

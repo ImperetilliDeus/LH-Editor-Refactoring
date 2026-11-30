@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public partial class WallOpeningPlacementManager
@@ -6,11 +7,14 @@ public partial class WallOpeningPlacementManager
     {
         EditorVisualEvents.OpeningMarkerRefreshRequested -= HandleOpeningMarkerRefreshRequested;
         EditorVisualEvents.OpeningMarkerRefreshRequested += HandleOpeningMarkerRefreshRequested;
+        WallRegistry.RegistryChanged -= MarkMarkerGeometryCheckPending;
+        WallRegistry.RegistryChanged += MarkMarkerGeometryCheckPending;
     }
 
     private void UnbindVisualEvents()
     {
         EditorVisualEvents.OpeningMarkerRefreshRequested -= HandleOpeningMarkerRefreshRequested;
+        WallRegistry.RegistryChanged -= MarkMarkerGeometryCheckPending;
     }
 
     private void HandleOpeningMarkerRefreshRequested()
@@ -18,100 +22,52 @@ public partial class WallOpeningPlacementManager
         MarkMarkerVisualsDirty();
     }
 
+    private void MarkMarkerGeometryCheckPending()
+    {
+        markerGeometryCheckPending = true;
+    }
+
     public void MarkMarkerVisualsDirty()
     {
         markerVisualsDirty = true;
+        markerGeometryCheckPending = true;
     }
 
     public void RefreshRestoredOpeningVisuals()
     {
         MarkMarkerVisualsDirty();
-        RefreshOpeningMarkerVisuals();
+        markerViews.RefreshAll();
+    }
+
+    // Hides or shows the markers of a container's openings while a wall handle drag reshapes it.
+    public void SetContainerMarkersHidden(WallOpeningContainer container, bool hidden)
+    {
+        if (container == null)
+        {
+            return;
+        }
+
+        CollectOpenings(container, cachedOpenings);
+        for (int i = 0; i < cachedOpenings.Count; i++)
+        {
+            cachedOpenings[i].SetMarkerHidden(hidden);
+        }
     }
 
     private void UpdateOpeningVisual(WallOpeningContainer container, WallOpening opening, int index, Transform segmentRoot)
     {
-        Transform parent = segmentRoot != null ? segmentRoot : container.transform;
-        if (opening.transform.parent != parent)
-        {
-            opening.transform.SetParent(parent, false);
-        }
-
-        Vector3 openingCenter = container.WallStart + container.WallDirection * opening.CenterDistance;
-        float openingCenterY = opening.BottomY + opening.Height * 0.5f;
-        if (segmentRoot != null)
-        {
-            Vector3 parentScale = parent.localScale;
-            opening.transform.localPosition = new Vector3(
-                0f,
-                SafeDivide(openingCenterY - parent.position.y, parentScale.y),
-                0f);
-            opening.transform.localRotation = Quaternion.identity;
-            opening.transform.localScale = new Vector3(
-                SafeDivide(opening.Depth, parentScale.x),
-                SafeDivide(opening.Height, parentScale.y),
-                SafeDivide(opening.Width, parentScale.z));
-        }
-        else
-        {
-            opening.transform.position = new Vector3(
-                openingCenter.x,
-                openingCenterY,
-                openingCenter.z);
-            opening.transform.rotation = Quaternion.LookRotation(container.WallDirection, Vector3.up);
-            opening.transform.localScale = new Vector3(opening.Depth, opening.Height, opening.Width);
-        }
-
+        UpdateOpeningFacing(container, opening);
+        Transform parent = OpeningVisualTransformBuilder.Apply(container, opening, segmentRoot);
         opening.name = opening.Type == OpeningPlacementType.Door ? $"Door_{index}" : $"Window_{index}";
-
-        MeshFilter meshFilter = opening.GetComponent<MeshFilter>();
-        if (meshFilter == null)
-        {
-            meshFilter = opening.gameObject.AddComponent<MeshFilter>();
-        }
-
-        if (meshFilter.sharedMesh == null)
-        {
-            meshFilter.sharedMesh = GetCubeMesh();
-        }
-
-        BoxCollider collider = opening.GetComponent<BoxCollider>();
-        if (collider == null)
-        {
-            collider = opening.gameObject.AddComponent<BoxCollider>();
-        }
-
-        MeshRenderer renderer = opening.GetComponent<MeshRenderer>();
-        if (renderer == null)
-        {
-            renderer = opening.gameObject.AddComponent<MeshRenderer>();
-        }
 
         bool hasModelPrefab = TryGetOpeningTypeDefinition(opening, out OpeningTypeCatalogItem definition) && definition.ModelPrefab != null;
         bool hidePlaceholderVisual = hasModelPrefab;
-        renderer.enabled = !hidePlaceholderVisual;
-        renderer.sharedMaterial = hidePlaceholderVisual ? null : GetOpeningMaterial(opening.Type);
-        if (hasModelPrefab)
-        {
-            opening.ApplyModelPrefab(
-                definition.ModelPrefab,
-                definition.ModelLocalPosition,
-                definition.ModelLocalEulerAngles,
-                definition.ModelScaleMultiplier,
-                new Vector3(opening.Depth, opening.Height, opening.Width),
-                new Vector3(opening.Width, opening.Height, opening.Depth),
-                definition.ReferenceSize,
-                definition.FitDepth,
-                definition.FitHeight,
-                definition.FitWidth,
-                definition.UseParametricModel,
-                definition.AuthoredSize,
-                definition.UsesBlenderLocalAxes);
-        }
-        else
-        {
-            opening.ClearModelPrefab();
-        }
+        OpeningPlaceholderVisualBuilder.Apply(
+            opening,
+            GetCubeMesh(),
+            GetOpeningMaterial(opening.Type),
+            hidePlaceholderVisual);
+        OpeningModelPrefabApplier.Apply(opening, hasModelPrefab ? definition : null);
 
         CreateFillerSegment(parent, $"{opening.name}_BottomFill", container, opening, opening.BottomY - container.WallBottomY, container.WallBottomY);
         CreateFillerSegment(
@@ -125,91 +81,142 @@ public partial class WallOpeningPlacementManager
         opening.EnsureMarker(previewCanvas, mainCamera);
     }
 
-    private static float SafeDivide(float numerator, float denominator)
+    private void UpdateOpeningDragPreview(WallOpeningContainer container, WallOpening opening)
     {
-        return Mathf.Abs(denominator) > 0.000001f ? numerator / denominator : 0f;
+        if (container == null || opening == null)
+        {
+            return;
+        }
+
+        UpdateOpeningFacing(container, opening);
+        OpeningVisualTransformBuilder.Apply(container, opening, null);
+        MarkMarkerVisualsDirty();
+    }
+
+    private void ClearGeneratedContainerVisuals(WallOpeningContainer container, List<Wall> wallsInContainer = null, bool isDragging = false)
+    {
+        if (container == null)
+        {
+            return;
+        }
+
+        List<Wall> walls = wallsInContainer;
+        if (walls == null)
+        {
+            WallHierarchyUtility.CollectWalls(container.transform, cachedWalls);
+            walls = cachedWalls;
+        }
+
+        for (int i = 0; i < walls.Count; i++)
+        {
+            if (walls[i] == null)
+            {
+                continue;
+            }
+
+            ClearSelectedGeneratedWallDuringDrag(walls[i], isDragging);
+
+            walls[i].ClearLengthDisplay(wallLengthDisplay);
+
+            if (isDragging)
+            {
+                MoveWallToDeactivatedHolderForDrag(walls[i]);
+            }
+            else
+            {
+                DestroyGeneratedWall(walls[i]);
+            }
+        }
+
+        for (int i = container.transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = container.transform.GetChild(i);
+            if (child == null)
+            {
+                continue;
+            }
+
+            if (ShouldPreserveContainerChildDuringVisualClear(child))
+            {
+                continue;
+            }
+
+            DestroyOwnedObject(child.gameObject);
+        }
+    }
+
+    private void ClearSelectedGeneratedWallDuringDrag(Wall wall, bool isDragging)
+    {
+        if (isDragging && wallSelectionManager != null && wallSelectionManager.SelectedWall == wall.gameObject)
+        {
+            wallSelectionManager.SetSelectedWallPreservingOpeningSelection(null);
+        }
+    }
+
+    private static bool ShouldPreserveContainerChildDuringVisualClear(Transform child)
+    {
+        return child.GetComponent<WallOpening>() != null
+            || child.GetComponentInChildren<WallOpening>(true) != null
+            || child.name == SegmentGroupName;
+    }
+
+    private void MoveWallToDeactivatedHolderForDrag(Wall wall)
+    {
+        if (handleManager != null)
+        {
+            handleManager.UnregisterWall(wall.gameObject);
+        }
+
+        WallSelectionUIProxy selectionProxy = wall.GetComponent<WallSelectionUIProxy>();
+        if (selectionProxy != null)
+        {
+            selectionProxy.DestroyUI();
+            DestroyOwnedObject(selectionProxy);
+        }
+
+        wall.transform.SetParent(deactivatedWallsHolder, false);
+    }
+
+    private void DestroyGeneratedWall(Wall wall)
+    {
+        if (handleManager != null)
+        {
+            handleManager.UnregisterWall(wall.gameObject);
+        }
+
+        DestroyOwnedObject(wall.gameObject);
+    }
+
+    private void CreateFillerSegment(
+        Transform parent,
+        string fillerName,
+        WallOpeningContainer container,
+        WallOpening opening,
+        float segmentHeight,
+        float segmentBottomY)
+    {
+        geometryFactory.CreateFillerSegment(
+            parent,
+            GetCubeMesh(),
+            fillerName,
+            container,
+            opening,
+            segmentHeight,
+            segmentBottomY);
     }
 
     private void EnsureCachedResources()
     {
-        if (cachedCubeMesh != null)
-        {
-            return;
-        }
-
-        GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        MeshFilter cubeFilter = cube.GetComponent<MeshFilter>();
-        if (cubeFilter != null)
-        {
-            cachedCubeMesh = cubeFilter.sharedMesh;
-        }
-
-        DestroyTemporaryObject(cube);
+        visualResources.EnsureCachedResources();
     }
 
     private Mesh GetCubeMesh()
     {
-        EnsureCachedResources();
-        return cachedCubeMesh;
-    }
-
-    private static void DestroyTemporaryObject(GameObject target)
-    {
-        if (target == null)
-        {
-            return;
-        }
-
-        if (Application.isPlaying)
-        {
-            Destroy(target);
-        }
-        else
-        {
-            DestroyImmediate(target);
-        }
+        return visualResources.GetCubeMesh();
     }
 
     private Material GetOpeningMaterial(OpeningPlacementType type)
     {
-        Material cached = type == OpeningPlacementType.Door ? cachedDoorMaterial : cachedWindowMaterial;
-        if (cached != null)
-        {
-            return cached;
-        }
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null)
-        {
-            shader = Shader.Find("Standard");
-        }
-
-        if (shader == null)
-        {
-            return null;
-        }
-
-        Material material = new Material(shader);
-        material.color = type == OpeningPlacementType.Door
-            ? new Color(0.5f, 0.28f, 0.12f, 0.75f)
-            : new Color(0.35f, 0.75f, 1f, 0.55f);
-        material.SetFloat("_Surface", 1f);
-        material.SetFloat("_Blend", 0f);
-        material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        material.SetFloat("_ZWrite", 0f);
-        material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-
-        if (type == OpeningPlacementType.Door)
-        {
-            cachedDoorMaterial = material;
-        }
-        else
-        {
-            cachedWindowMaterial = material;
-        }
-
-        return material;
+        return visualResources.GetOpeningMaterial(type);
     }
 }

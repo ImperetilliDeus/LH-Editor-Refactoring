@@ -1,4 +1,4 @@
-using UnityEngine;
+using System.Collections.Generic;
 
 public partial class WallOpeningPlacementManager
 {
@@ -14,39 +14,16 @@ public partial class WallOpeningPlacementManager
         }
 
         float minimumSideWall = MillimetersToUnits(minimumSideWallMillimeters);
-        float targetWidth = overrideWidth > 0f ? overrideWidth : (targetOpening != null ? targetOpening.Width : 0f);
-        float halfWidth = targetWidth * 0.5f;
-        float minDistance = minimumSideWall + halfWidth;
-        float maxDistance = container.WallLength - minimumSideWall - halfWidth;
-
         CollectOpenings(container, cachedOpenings);
-        for (int i = 0; i < cachedOpenings.Count; i++)
-        {
-            WallOpening opening = cachedOpenings[i];
-            if (opening == null || opening == targetOpening)
-            {
-                continue;
-            }
-
-            float clearance = minimumSideWall + halfWidth + opening.Width * 0.5f;
-            if (opening.CenterDistance <= desiredDistance)
-            {
-                minDistance = Mathf.Max(minDistance, opening.CenterDistance + clearance);
-            }
-            else
-            {
-                maxDistance = Mathf.Min(maxDistance, opening.CenterDistance - clearance);
-            }
-        }
-
-        if (maxDistance < minDistance)
-        {
-            float midpoint = (minDistance + maxDistance) * 0.5f;
-            minDistance = midpoint;
-            maxDistance = midpoint;
-        }
-
-        return Mathf.Clamp(desiredDistance, minDistance, maxDistance);
+        int targetIndex = CollectOpeningData(cachedOpenings, targetOpening, cachedOpeningData);
+        float targetWidth = overrideWidth > 0f ? overrideWidth : (targetOpening != null ? targetOpening.Width : 0f);
+        return OpeningLayoutService.ClampCenterDistance(
+            container.Data,
+            cachedOpeningData,
+            targetIndex,
+            targetWidth,
+            desiredDistance,
+            minimumSideWall);
     }
 
     private float ClampOpeningWidth(WallOpeningContainer container, WallOpening targetOpening, float desiredWidth)
@@ -56,34 +33,18 @@ public partial class WallOpeningPlacementManager
             return desiredWidth;
         }
 
-        float minimumSideWall = MillimetersToUnits(minimumSideWallMillimeters);
-        float leftLimit = minimumSideWall;
-        float rightLimit = container.WallLength - minimumSideWall;
-
         CollectOpenings(container, cachedOpenings);
-        for (int i = 0; i < cachedOpenings.Count; i++)
-        {
-            WallOpening opening = cachedOpenings[i];
-            if (opening == null || opening == targetOpening)
-            {
-                continue;
-            }
-
-            float neighborHalfWidth = opening.Width * 0.5f;
-            if (opening.CenterDistance < targetOpening.CenterDistance)
-            {
-                leftLimit = Mathf.Max(leftLimit, opening.CenterDistance + neighborHalfWidth + minimumSideWall);
-            }
-            else
-            {
-                rightLimit = Mathf.Min(rightLimit, opening.CenterDistance - neighborHalfWidth - minimumSideWall);
-            }
-        }
-
-        float maxWidth = Mathf.Max(MinimumWallSegmentLength, Mathf.Min(
-            (targetOpening.CenterDistance - leftLimit) * 2f,
-            (rightLimit - targetOpening.CenterDistance) * 2f));
-        return Mathf.Clamp(desiredWidth, MinimumWallSegmentLength, maxWidth);
+        int targetIndex = CollectOpeningData(cachedOpenings, targetOpening, cachedOpeningData);
+        TryGetOpeningTypeDefinition(targetOpening, out OpeningTypeCatalogItem definition);
+        return OpeningLayoutService.ClampWidth(
+            container.Data,
+            cachedOpeningData,
+            targetIndex,
+            targetOpening.CenterDistance,
+            desiredWidth,
+            MillimetersToUnits(minimumSideWallMillimeters),
+            MinimumWallSegmentLength,
+            ResolveSizeLimits(definition));
     }
 
     private float ClampOpeningHeight(WallOpeningContainer container, WallOpening targetOpening, float desiredHeight, float bottomY)
@@ -93,10 +54,13 @@ public partial class WallOpeningPlacementManager
             return desiredHeight;
         }
 
-        float maxHeight = Mathf.Max(
+        TryGetOpeningTypeDefinition(targetOpening, out OpeningTypeCatalogItem definition);
+        return OpeningLayoutService.ClampHeight(
+            container.Data,
+            desiredHeight,
+            bottomY,
             MinimumWallSegmentLength,
-            container.WallTopY - bottomY);
-        return Mathf.Clamp(desiredHeight, MinimumWallSegmentLength, maxHeight);
+            ResolveSizeLimits(definition));
     }
 
     private float ClampOpeningBottomY(WallOpeningContainer container, WallOpening targetOpening, float desiredBottomY)
@@ -106,14 +70,36 @@ public partial class WallOpeningPlacementManager
             return desiredBottomY;
         }
 
-        float minBottomY = container.WallBottomY;
-        float maxBottomY = container.WallTopY - targetOpening.Height;
-        if (maxBottomY < minBottomY)
+        return OpeningLayoutService.ClampBottomY(container.Data, targetOpening.Height, desiredBottomY);
+    }
+
+    // Copies the openings' data in list order; returns the index of target in output, or -1.
+    private static int CollectOpeningData(List<WallOpening> openings, WallOpening target, List<OpeningData> output)
+    {
+        output.Clear();
+        int targetIndex = -1;
+        for (int i = 0; i < openings.Count; i++)
         {
-            maxBottomY = minBottomY;
+            WallOpening opening = openings[i];
+            if (opening == null)
+            {
+                continue;
+            }
+
+            if (opening == target)
+            {
+                targetIndex = output.Count;
+            }
+
+            output.Add(opening.Data);
         }
 
-        return Mathf.Clamp(desiredBottomY, minBottomY, maxBottomY);
+        return targetIndex;
+    }
+
+    private static OpeningSizeLimits? ResolveSizeLimits(OpeningTypeCatalogItem definition)
+    {
+        return definition != null ? definition.SizeLimits : (OpeningSizeLimits?)null;
     }
 
     private bool TryParsePositiveMillimeters(string inputText, out float value)
