@@ -18,8 +18,15 @@ const HandlePixels = 6;
 const HandleHitPixels = 8;
 const WallHitPixels = 5;
 const DragThresholdPixels = 3;
+// The Alt grid snap step (EditSession's GridSize), drawn from the world origin like the snap rounds.
+const GridStep = 10;
+const GridMajorEvery = 10;
+const MinGridPixels = 8;
 const Colors = {
   background: '#f4f4f2',
+  gridMinor: 'rgba(0, 0, 0, 0.07)',
+  gridMajor: 'rgba(0, 0, 0, 0.16)',
+  gridAxis: 'rgba(0, 0, 0, 0.3)',
   roomFill: 'rgba(120, 160, 210, 0.16)',
   roomStroke: 'rgba(80, 120, 170, 0.6)',
   roomLabel: '#3d5a80',
@@ -372,6 +379,47 @@ function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: Plan
   context.fill();
 }
 
+// Lines every grid step; zoomed out until they crowd, every tenth one instead. Every tenth drawn line is darker and
+// the world axes darkest.
+function drawGrid(context: CanvasRenderingContext2D, width: number, height: number, view: View) {
+  let step = GridStep;
+  while (step * view.scale < MinGridPixels) {
+    step *= GridMajorEvery;
+  }
+
+  const left = -view.offsetX / view.scale;
+  const right = (width - view.offsetX) / view.scale;
+  const top = view.offsetY / view.scale;
+  const bottom = (view.offsetY - height) / view.scale;
+  const colorOf = (value: number) => {
+    const index = Math.round(value / step);
+    if (index === 0) {
+      return Colors.gridAxis;
+    }
+
+    return index % GridMajorEvery === 0 ? Colors.gridMajor : Colors.gridMinor;
+  };
+
+  context.lineWidth = 1;
+  for (let x = Math.ceil(left / step) * step; x <= right; x += step) {
+    const screenX = Math.round(x * view.scale + view.offsetX) + 0.5;
+    context.strokeStyle = colorOf(x);
+    context.beginPath();
+    context.moveTo(screenX, 0);
+    context.lineTo(screenX, height);
+    context.stroke();
+  }
+
+  for (let y = Math.ceil(bottom / step) * step; y <= top; y += step) {
+    const screenY = Math.round(-y * view.scale + view.offsetY) + 0.5;
+    context.strokeStyle = colorOf(y);
+    context.beginPath();
+    context.moveTo(0, screenY);
+    context.lineTo(width, screenY);
+    context.stroke();
+  }
+}
+
 function drawPlan(context: CanvasRenderingContext2D, width: number, height: number, plan: FloorPlan | null, view: View) {
   context.fillStyle = Colors.background;
   context.fillRect(0, 0, width, height);
@@ -379,6 +427,7 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     return;
   }
 
+  drawGrid(context, width, height, view);
   const toScreen = (point: PlanPoint) => screenOf(view, point);
   context.lineCap = 'butt';
   context.lineJoin = 'miter';
