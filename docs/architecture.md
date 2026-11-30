@@ -221,7 +221,7 @@ LhSceneExporter
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | 웹 1 | 기반 + 읽기 전용 뷰어: 코어를 .NET 10 `browser-wasm`으로 빌드(`web/LH.Web.Interop`, `[JSExport]`), `.lhscene` → 평면도 데이터(`web/LH.Web.Plan`, 벽 조각은 `OpeningSegmentPlanner`), Vite + React 화면(`web/app`) | 완료 |
-| 웹 2 | export: 카탈로그·방 종류 데이터 추출, 불러오기 해석(벽 id·방-벽 연결·가구 상대 좌표)의 코어 이전, golden export 비교 | 예정 |
+| 웹 2 | export: 불러오기 전처리를 코어로(`LhWorkStateNormalizer`, `LhWorkStateOpenings`, `WallNames`), 카탈로그 데이터 추출(`LhWebCatalogData`, 메뉴 `LH/Web/Export Catalog Data`, `web/data/lh-catalog.json`), 작업 상태 → export 스냅샷(`LhWorkStateExportSnapshotBuilder`), 관리 `Euler`·`LookRotation`, 웹 `ExportScene`. golden legacy·extended와 1e-3 이내 일치 | 완료 |
 | 웹 3 | 편집: 벽 그리기·손잡이 드래그·문 배치·저장 | 예정 |
 
 ### 프론트와 백엔드
