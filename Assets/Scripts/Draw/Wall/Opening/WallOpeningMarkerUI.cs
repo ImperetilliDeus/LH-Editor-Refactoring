@@ -178,6 +178,12 @@ public class WallOpeningMarkerUI : MonoBehaviour
             return;
         }
 
+        if (ownerOpening != null && ownerOpening.IsMarkerHidden)
+        {
+            markerRootRect.gameObject.SetActive(false);
+            return;
+        }
+
         Camera uiCamera = targetCanvas.renderMode == RenderMode.ScreenSpaceOverlay
             ? null
             : (targetCanvas.worldCamera != null ? targetCanvas.worldCamera : worldCamera);

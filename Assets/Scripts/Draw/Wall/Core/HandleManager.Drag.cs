@@ -145,6 +145,8 @@ public partial class HandleManager
             }
         }
 
+        SetDragContainerMarkersHidden(true);
+
         SetGroupColor(draggingGroup, GetActiveColor(draggingGroup));
     }
 
@@ -152,6 +154,8 @@ public partial class HandleManager
     {
         if (draggingGroup == null)
         {
+            SetDragContainerMarkersHidden(false);
+            dragStartOpeningLayoutSnapshots.Clear();
             pendingGroup = null;
             return;
         }
@@ -162,6 +166,7 @@ public partial class HandleManager
         }
         VertexGroup finalizedGroup = draggingGroup;
         int draggedVertexId = finalizedGroup != null ? finalizedGroup.vertexId : 0;
+        SetDragContainerMarkersHidden(false);
         FinalizeDraggedOpeningContainers(finalizedGroup, draggedVertexId);
         if (draggedVertexId > 0 && groupsByVertexId.TryGetValue(draggedVertexId, out VertexGroup rebuiltGroup))
         {
@@ -181,6 +186,23 @@ public partial class HandleManager
         RoomTopologyEvents.RequestRefreshAll();
         EditorVisualEvents.RequestTopViewRefresh();
         handlePositionsDirty = true;
+    }
+
+    // The containers the drag reshapes, recorded when it began.
+    private void SetDragContainerMarkersHidden(bool hidden)
+    {
+        if (wallOpeningPlacementManager == null)
+        {
+            return;
+        }
+
+        foreach (WallOpeningContainer container in dragStartOpeningLayoutSnapshots.Keys)
+        {
+            if (container != null)
+            {
+                wallOpeningPlacementManager.SetContainerMarkersHidden(container, hidden);
+            }
+        }
     }
 
     private void FinalizeDraggedOpeningContainers(VertexGroup group, int draggedVertexId)

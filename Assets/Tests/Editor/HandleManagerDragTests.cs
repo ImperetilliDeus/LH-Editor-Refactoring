@@ -629,6 +629,28 @@ public class HandleManagerDragTests
         AssertSegmentsRunForward(second);
     }
 
+    [Test]
+    public void SplitPointNextToContainer_Drag_HidesTheOpeningMarkerUntilRelease()
+    {
+        CreateOpeningManager();
+        CreateWall(new Vector3(-4f, 0f, 0f), new Vector3(0f, 0f, 0f), 21, 11, false, true);
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, true, false, 5f, 2f);
+        Component opening = OpeningsOf(container)[0];
+        Assert.That(Read<bool>(opening, "IsMarkerHidden"), Is.False);
+
+        BeginDrag(11);
+        Assert.That(Read<bool>(opening, "IsMarkerHidden"), Is.True, "Hidden as soon as the drag starts.");
+        DragTo(new Vector3(2f, 0f, 0f));
+        Assert.That(Read<bool>(opening, "IsMarkerHidden"), Is.True);
+
+        EndDrag();
+
+        foreach (Component remaining in OpeningsOf(container))
+        {
+            Assert.That(Read<bool>(remaining, "IsMarkerHidden"), Is.False);
+        }
+    }
+
     // ---- Fixture helpers ----
 
     private Component[] BuildSplitChain()

@@ -18,8 +18,10 @@ public class WallOpening : MonoBehaviour
     private GameObject activeModelInstance;
     private GameObject activeModelPrefab;
     private bool facingFlipped;
+    private bool markerHidden;
 
     public OpeningData Data => data;
+    public bool IsMarkerHidden => markerHidden;
     public OpeningPlacementType Type => data.type;
     public string DoorTypeKey => data.doorTypeKey;
     public string WindowTypeKey => data.windowTypeKey;
@@ -117,6 +119,22 @@ public class WallOpening : MonoBehaviour
     public void SetFacingFlipped(bool value)
     {
         facingFlipped = value;
+    }
+
+    // A wall handle drag moves the opening in its preview before the release decides where it ends up (it may move
+    // over to the neighbouring wall), so the marker is hidden for the length of the drag.
+    public void SetMarkerHidden(bool hidden)
+    {
+        if (markerHidden == hidden)
+        {
+            return;
+        }
+
+        markerHidden = hidden;
+        if (markerUI != null)
+        {
+            markerUI.RefreshVisual();
+        }
     }
 
     public void EnsureMarker(Canvas canvas, Camera worldCamera)

@@ -549,6 +549,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             SetGroupColor(previewSnappedGroup, GetBaseColor(previewSnappedGroup));
         }
 
+        SetDragContainerMarkersHidden(false);
         pendingGroup = null;
         draggingGroup = null;
         previewSnappedGroup = null;

@@ -39,6 +39,21 @@ public partial class WallOpeningPlacementManager
         markerViews.RefreshAll();
     }
 
+    // Hides or shows the markers of a container's openings while a wall handle drag reshapes it.
+    public void SetContainerMarkersHidden(WallOpeningContainer container, bool hidden)
+    {
+        if (container == null)
+        {
+            return;
+        }
+
+        CollectOpenings(container, cachedOpenings);
+        for (int i = 0; i < cachedOpenings.Count; i++)
+        {
+            cachedOpenings[i].SetMarkerHidden(hidden);
+        }
+    }
+
     private void UpdateOpeningVisual(WallOpeningContainer container, WallOpening opening, int index, Transform segmentRoot)
     {
         UpdateOpeningFacing(container, opening);
