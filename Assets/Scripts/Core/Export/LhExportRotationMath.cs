@@ -101,6 +101,98 @@ public sealed class LhExportRotationMath : ILhExportRotationMath
         return Multiply(Inverse(root), target);
     }
 
+    // Quaternion.Euler: Z first, then X, then Y, in degrees.
+    public static LhExportRotation Euler(Vector3 degrees)
+    {
+        const double HalfDegreesToRadians = Math.PI / 360.0;
+        double hx = degrees.x * HalfDegreesToRadians, hy = degrees.y * HalfDegreesToRadians, hz = degrees.z * HalfDegreesToRadians;
+        var qx = new LhExportRotation((float)Math.Sin(hx), 0f, 0f, (float)Math.Cos(hx));
+        var qy = new LhExportRotation(0f, (float)Math.Sin(hy), 0f, (float)Math.Cos(hy));
+        var qz = new LhExportRotation(0f, 0f, (float)Math.Sin(hz), (float)Math.Cos(hz));
+        return Multiply(Multiply(qy, qx), qz);
+    }
+
+    // Quaternion.LookRotation(forward, Vector3.up); identity for a zero direction.
+    public static LhExportRotation LookRotation(Vector3 forward)
+    {
+        double fx = forward.x, fy = forward.y, fz = forward.z;
+        double length = Math.Sqrt(fx * fx + fy * fy + fz * fz);
+        if (length < ParallelEpsilon)
+        {
+            return LhExportRotation.Identity;
+        }
+
+        fx /= length;
+        fy /= length;
+        fz /= length;
+        // right = up x forward, then up' = forward x right.
+        double rx = fz, ry = 0.0, rz = -fx;
+        double rightLength = Math.Sqrt(rx * rx + rz * rz);
+        if (rightLength < ParallelEpsilon)
+        {
+            rx = 1.0;
+            rz = 0.0;
+            rightLength = 1.0;
+        }
+
+        rx /= rightLength;
+        rz /= rightLength;
+        double ux = fy * rz - fz * ry, uy = fz * rx - fx * rz, uz = fx * ry - fy * rx;
+
+        // Rotation matrix columns: right, up, forward.
+        double m00 = rx, m01 = ux, m02 = fx;
+        double m10 = ry, m11 = uy, m12 = fy;
+        double m20 = rz, m21 = uz, m22 = fz;
+        double trace = m00 + m11 + m22;
+        double qw, qx, qy, qz;
+        if (trace > 0.0)
+        {
+            double s = Math.Sqrt(trace + 1.0) * 2.0;
+            qw = 0.25 * s;
+            qx = (m21 - m12) / s;
+            qy = (m02 - m20) / s;
+            qz = (m10 - m01) / s;
+        }
+        else if (m00 > m11 && m00 > m22)
+        {
+            double s = Math.Sqrt(1.0 + m00 - m11 - m22) * 2.0;
+            qw = (m21 - m12) / s;
+            qx = 0.25 * s;
+            qy = (m01 + m10) / s;
+            qz = (m02 + m20) / s;
+        }
+        else if (m11 > m22)
+        {
+            double s = Math.Sqrt(1.0 + m11 - m00 - m22) * 2.0;
+            qw = (m02 - m20) / s;
+            qx = (m01 + m10) / s;
+            qy = 0.25 * s;
+            qz = (m12 + m21) / s;
+        }
+        else
+        {
+            double s = Math.Sqrt(1.0 + m22 - m00 - m11) * 2.0;
+            qw = (m10 - m01) / s;
+            qx = (m02 + m20) / s;
+            qy = (m12 + m21) / s;
+            qz = 0.25 * s;
+        }
+
+        return new LhExportRotation((float)qx, (float)qy, (float)qz, (float)qw);
+    }
+
+    // lhs * rhs.
+    public static LhExportRotation Combine(LhExportRotation lhs, LhExportRotation rhs)
+    {
+        return Multiply(lhs, rhs);
+    }
+
+    // rotation * point.
+    public static Vector3 RotatePoint(LhExportRotation rotation, Vector3 point)
+    {
+        return Rotate(rotation, point);
+    }
+
     private static LhExportRotation Inverse(LhExportRotation rotation)
     {
         float lengthSquared = rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w;

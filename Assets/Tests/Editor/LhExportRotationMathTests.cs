@@ -89,6 +89,34 @@ public class LhExportRotationMathTests
         }
     }
 
+    [Test]
+    public void LookRotation_MatchesUnityForFlatDirections()
+    {
+        var random = new System.Random(64);
+        for (int i = 0; i < 2000; i++)
+        {
+            float angle = (float)(random.NextDouble() * Math.PI * 2.0);
+            Vector3 direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 3f;
+            AssertSameRotation(Quaternion.LookRotation(direction, Vector3.up), LhExportRotationMath.LookRotation(direction), $"direction {direction}");
+        }
+
+        foreach (Vector3 direction in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        {
+            AssertSameRotation(Quaternion.LookRotation(direction, Vector3.up), LhExportRotationMath.LookRotation(direction), $"direction {direction}");
+        }
+    }
+
+    [Test]
+    public void Euler_MatchesUnity()
+    {
+        var random = new System.Random(65);
+        for (int i = 0; i < 2000; i++)
+        {
+            Vector3 degrees = new Vector3((float)random.NextDouble() * 360f, (float)random.NextDouble() * 360f, (float)random.NextDouble() * 360f);
+            AssertSameRotation(Quaternion.Euler(degrees), LhExportRotationMath.Euler(degrees), $"degrees {degrees}");
+        }
+    }
+
     private static void AssertSameRotation(Quaternion expected, LhExportRotation actual, string label)
     {
         float sign = expected.x * actual.x + expected.y * actual.y + expected.z * actual.z + expected.w * actual.w < 0f ? -1f : 1f;
