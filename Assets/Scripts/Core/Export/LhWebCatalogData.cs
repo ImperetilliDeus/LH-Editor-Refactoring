@@ -21,9 +21,70 @@ public class LhWebCatalogData
     public float defaultWallTopY = RoomCeiling.DefaultWallTopY;
     // RoomManager.allowAutomaticRoomGeneration in SampleScene; when false only manual rooms survive a load.
     public bool allowAutomaticRoomGeneration;
+    // WallOpeningPlacementManager defaults in SampleScene, for doors and windows added in the web version.
+    public LhWebOpeningDefaults openingDefaults = new LhWebOpeningDefaults();
+
+    // The catalog entry an opening's model key names, matched as the editor matches it.
+    public bool TryFindOpeningType(OpeningPlacementType type, string typeKey, out LhWebOpeningType entry)
+    {
+        entry = null;
+        if (openingTypes == null)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < openingTypes.Count; i++)
+        {
+            LhWebOpeningType candidate = openingTypes[i];
+            if (candidate != null &&
+                OpeningEditRules.MatchesCatalogEntry(candidate.Type, candidate.typeKey, candidate.displayName, type, typeKey))
+            {
+                entry = candidate;
+                return true;
+            }
+        }
+
+        return false;
+    }
 }
 
-// An OpeningTypeCatalog entry, reduced to what the export writes.
+// New-opening sizes and the side wall the editor's opening tool uses, in millimetres as the scene stores them.
+[Serializable]
+public class LhWebOpeningDefaults
+{
+    private const float MillimetersPerUnit = 100f;
+
+    public float doorWidthMillimeters = 900f;
+    public float doorHeightMillimeters = 2100f;
+    public float doorDepthMillimeters = 50f;
+    public float doorBottomOffsetMillimeters = 50f;
+    public float windowWidthMillimeters = 900f;
+    public float windowHeightMillimeters = 1200f;
+    public float windowDepthMillimeters = 50f;
+    public float windowBottomOffsetMillimeters = 50f;
+    public float minimumSideWallMillimeters = 100f;
+
+    public float MinimumSideWall => minimumSideWallMillimeters / MillimetersPerUnit;
+
+    public OpeningEditDefaults ToEditDefaults()
+    {
+        return new OpeningEditDefaults
+        {
+            DoorWidth = doorWidthMillimeters / MillimetersPerUnit,
+            DoorHeight = doorHeightMillimeters / MillimetersPerUnit,
+            DoorDepth = doorDepthMillimeters / MillimetersPerUnit,
+            DoorBottomOffset = doorBottomOffsetMillimeters / MillimetersPerUnit,
+            WindowWidth = windowWidthMillimeters / MillimetersPerUnit,
+            WindowHeight = windowHeightMillimeters / MillimetersPerUnit,
+            WindowDepth = windowDepthMillimeters / MillimetersPerUnit,
+            WindowBottomOffset = windowBottomOffsetMillimeters / MillimetersPerUnit,
+            MinimumSideWall = MinimumSideWall,
+            MinimumSegmentLength = GeometryTolerance.MinimumWallLength,
+        };
+    }
+}
+
+// An OpeningTypeCatalog entry, reduced to what the export writes and new openings are sized by.
 [Serializable]
 public class LhWebOpeningType
 {
@@ -37,6 +98,27 @@ public class LhWebOpeningType
     public string modelLayoutKind = "Auto";
     public string collisionPolicy = "Auto";
     public bool selectable = true;
+    // Sizing, in world units as the catalog asset stores it.
+    public string displayName = string.Empty;
+    public LhWorkVector3Dto referenceSize;
+    public LhWorkVector3Dto minSize;
+    public LhWorkVector3Dto maxSize;
+    public bool useDefaultBottomOffset;
+    public float defaultBottomOffset;
+
+    public OpeningPlacementType Type => string.Equals(openingType, OpeningPlacementType.Window.ToString(), StringComparison.Ordinal)
+        ? OpeningPlacementType.Window
+        : OpeningPlacementType.Door;
+
+    public OpeningSizeDefinition SizeDefinition => new OpeningSizeDefinition
+    {
+        referenceSize = referenceSize.ToVector3(),
+        useParametricModel = useParametricModel,
+        parametricProfileKey = parametricProfileKey,
+        useDefaultBottomOffset = useDefaultBottomOffset,
+        defaultBottomOffset = defaultBottomOffset,
+        sizeLimits = new OpeningSizeLimits(minSize.ToVector3(), maxSize.ToVector3()),
+    };
 }
 
 // A FurnitureCatalog entry plus the prefab's renderer boxes, which decide the room a placed piece belongs to.
