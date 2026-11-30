@@ -28,6 +28,8 @@ export interface PlanWall {
   name: string;
   thickness: number;
   height: number;
+  // Flat length in Unity units (mm / 100).
+  length: number;
   textureCode: string;
   segments: PlanSegment[];
   openings: PlanOpening[];
@@ -68,6 +70,24 @@ export interface FloorPlan {
   furniture: PlanFurniture[];
   bounds: PlanBounds;
   warnings: string[];
+  handles: PlanHandle[];
+  // Index into walls, or -1.
+  selectedWall: number;
+}
+
+export interface PlanHandle {
+  vertexId: number;
+  point: PlanPoint;
+  isSplitPoint: boolean;
+}
+
+// web/LH.Web.Plan/EditApi.cs EditResult.
+export interface EditResult {
+  ok: boolean;
+  error: string;
+  plan: FloorPlan | null;
+  point: PlanPoint | null;
+  text: string;
 }
 
 export interface PlanLoadResult {

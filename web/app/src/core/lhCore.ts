@@ -1,4 +1,4 @@
-import type { PlanLoadResult } from '../plan/types';
+import type { EditResult, PlanLoadResult, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -16,6 +16,43 @@ interface LhCoreExports {
   CoreVersion(): string;
   LoadPlan(lhsceneText: string): string;
   ExportScene(lhsceneText: string, mode: string): string;
+  EditNew(): string;
+  EditOpen(lhsceneText: string): string;
+  EditPlan(): string;
+  EditSnapDrawPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, modifiers: number): string;
+  EditAddWall(startX: number, startY: number, endX: number, endY: number): string;
+  EditSelect(wallIndex: number): string;
+  EditDeleteSelected(): string;
+  EditBeginDrag(vertexId: number): string;
+  EditDrag(x: number, y: number, modifiers: number): string;
+  EditEndDrag(): string;
+  EditSetLength(millimetres: number, keepsStartFixed: boolean): string;
+  EditSetHeight(height: number): string;
+  EditSetThickness(thickness: number): string;
+  EditSave(): string;
+}
+
+// Modifier bits the core reads (EditApi): Alt grid, Shift axis lock, Ctrl vertex snap, as in the editor.
+export function modifierBits(event: { altKey: boolean; shiftKey: boolean; ctrlKey: boolean }): number {
+  return (event.altKey ? 1 : 0) | (event.shiftKey ? 2 : 0) | (event.ctrlKey ? 4 : 0);
+}
+
+// The editing commands on the one document the page edits. Each returns the plan to draw, or ok: false.
+export interface LhEditor {
+  newDocument(): EditResult;
+  open(lhsceneText: string): EditResult;
+  plan(): EditResult;
+  snapDrawPoint(point: PlanPoint, anchor: PlanPoint | null, modifiers: number): PlanPoint;
+  addWall(start: PlanPoint, end: PlanPoint): EditResult;
+  select(wallIndex: number): EditResult;
+  deleteSelected(): EditResult;
+  beginDrag(vertexId: number): EditResult;
+  drag(point: PlanPoint, modifiers: number): EditResult;
+  endDrag(): EditResult;
+  setLength(millimetres: number, keepsStartFixed: boolean): EditResult;
+  setHeight(height: number): EditResult;
+  setThickness(thickness: number): EditResult;
+  save(): EditResult;
 }
 
 interface DotnetRuntime {
@@ -27,6 +64,7 @@ export interface LhCore {
   version: string;
   loadPlan(lhsceneText: string): PlanLoadResult;
   exportScene(lhsceneText: string, mode: ExportMode): SceneExportResult;
+  editor: LhEditor;
 }
 
 let corePromise: Promise<LhCore> | null = null;
@@ -47,5 +85,29 @@ async function startCore(): Promise<LhCore> {
     version: core.CoreVersion(),
     loadPlan: (lhsceneText) => JSON.parse(core.LoadPlan(lhsceneText)) as PlanLoadResult,
     exportScene: (lhsceneText, mode) => JSON.parse(core.ExportScene(lhsceneText, mode)) as SceneExportResult,
+    editor: createEditor(core),
+  };
+}
+
+function createEditor(core: LhCoreExports): LhEditor {
+  const parse = (json: string) => JSON.parse(json) as EditResult;
+  return {
+    newDocument: () => parse(core.EditNew()),
+    open: (text) => parse(core.EditOpen(text)),
+    plan: () => parse(core.EditPlan()),
+    snapDrawPoint: (point, anchor, modifiers) => {
+      const result = parse(core.EditSnapDrawPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, modifiers));
+      return result.point ?? point;
+    },
+    addWall: (start, end) => parse(core.EditAddWall(start.x, start.y, end.x, end.y)),
+    select: (wallIndex) => parse(core.EditSelect(wallIndex)),
+    deleteSelected: () => parse(core.EditDeleteSelected()),
+    beginDrag: (vertexId) => parse(core.EditBeginDrag(vertexId)),
+    drag: (point, modifiers) => parse(core.EditDrag(point.x, point.y, modifiers)),
+    endDrag: () => parse(core.EditEndDrag()),
+    setLength: (millimetres, keepsStartFixed) => parse(core.EditSetLength(millimetres, keepsStartFixed)),
+    setHeight: (height) => parse(core.EditSetHeight(height)),
+    setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
+    save: () => parse(core.EditSave()),
   };
 }

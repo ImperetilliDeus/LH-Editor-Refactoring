@@ -1,78 +1,181 @@
 import { useEffect, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
-import { PlanCanvas } from './plan/PlanCanvas';
-import type { FloorPlan } from './plan/types';
+import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
+import { WallPanel } from './plan/WallPanel';
+import type { EditResult, FloorPlan } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
+
+// The editor writes .lhscene files as UTF-8 with a byte order mark.
+const ByteOrderMark = '﻿';
 
 export function App() {
   const [coreState, setCoreState] = useState<CoreState>({ status: 'loading' });
   const [plan, setPlan] = useState<FloorPlan | null>(null);
   const [fileName, setFileName] = useState('');
-  const [fileText, setFileText] = useState('');
   const [error, setError] = useState('');
-  const [exportMessages, setExportMessages] = useState<string[]>([]);
+  const [messages, setMessages] = useState<string[]>([]);
+  const [tool, setTool] = useState<EditTool>('select');
+  const [fitKey, setFitKey] = useState(0);
+
+  const core = coreState.status === 'ready' ? coreState.core : null;
+  const editor = core && plan ? core.editor : null;
 
   useEffect(() => {
     loadCore()
-      .then((core) => setCoreState({ status: 'ready', core }))
+      .then((loaded) => setCoreState({ status: 'ready', core: loaded }))
       .catch((reason: unknown) => setCoreState({ status: 'failed', message: String(reason) }));
   }, []);
+
+  // A command's plan replaces the drawing; a refused command keeps it and shows why.
+  const handleResult = (result: EditResult) => {
+    if (result.ok) {
+      setError('');
+      if (result.plan) {
+        setPlan(result.plan);
+      }
+    } else {
+      setError(result.error);
+    }
+  };
+
+  // Delete removes the selected wall; Alt alone would otherwise move the focus to the browser menu.
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Alt') {
+        event.preventDefault();
+      }
+
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) {
+        return;
+      }
+
+      if (event.key === 'Delete' && editor && plan && plan.selectedWall >= 0) {
+        handleResult(editor.deleteSelected());
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  });
 
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || coreState.status !== 'ready') {
+    if (!file || !core) {
       return;
     }
 
-    const text = await file.text();
-    const result = coreState.core.loadPlan(text);
+    const result = core.editor.open(await file.text());
+    setMessages([]);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+
     setFileName(file.name);
-    setFileText(result.ok ? text : '');
-    setError(result.ok ? '' : result.error);
-    setExportMessages([]);
-    setPlan(result.ok ? result.plan : null);
+    setError('');
+    setPlan(result.plan);
+    setTool('select');
+    setFitKey((key) => key + 1);
   };
 
-  // Same JSON the editor's export writes; the file is offered as a download.
-  const handleExport = (mode: ExportMode) => {
-    if (coreState.status !== 'ready' || !fileText) {
+  const handleNew = () => {
+    if (!core) {
       return;
     }
 
-    const result = coreState.core.exportScene(fileText, mode);
-    const messages = [...result.warnings, ...result.errors];
-    if (!result.ok) {
-      setExportMessages([`내보내기 실패: ${result.error}`, ...messages]);
-      return;
-    }
+    const result = core.editor.newDocument();
+    setFileName('새 문서.lhscene');
+    setMessages([]);
+    handleResult(result);
+    setTool('draw');
+    setFitKey((key) => key + 1);
+  };
 
-    setExportMessages(messages.length > 0 ? messages : [`${mode} 형식으로 내보냈습니다.`]);
-    const baseName = fileName.replace(/\.[^.]+$/, '') || 'scene';
-    const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }));
+  const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
+
+  const download = (text: string, name: string, type: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${baseName}.${mode}.json`;
+    link.download = name;
     link.click();
     URL.revokeObjectURL(url);
   };
 
+  // The text the editor would write after loading this document.
+  const saveText = (): string | null => {
+    if (!editor) {
+      return null;
+    }
+
+    const result = editor.save();
+    if (!result.ok) {
+      setError(result.error);
+      return null;
+    }
+
+    return result.text;
+  };
+
+  const handleSave = () => {
+    const text = saveText();
+    if (text !== null) {
+      download(ByteOrderMark + text, `${baseName()}.lhscene`, 'application/json');
+      setMessages([`${baseName()}.lhscene 파일로 저장했습니다.`]);
+    }
+  };
+
+  // Same JSON the editor's export writes, made from the document as it is now.
+  const handleExport = (mode: ExportMode) => {
+    const text = saveText();
+    if (text === null || !core) {
+      return;
+    }
+
+    const result = core.exportScene(text, mode);
+    const notes = [...result.warnings, ...result.errors];
+    if (!result.ok) {
+      setMessages([`내보내기 실패: ${result.error}`, ...notes]);
+      return;
+    }
+
+    setMessages(notes.length > 0 ? notes : [`${mode} 형식으로 내보냈습니다.`]);
+    download(result.json, `${baseName()}.${mode}.json`, 'application/json');
+  };
+
   const openingCount = plan ? plan.walls.reduce((sum, wall) => sum + wall.openings.length, 0) : 0;
+  const selectedWall = plan && plan.selectedWall >= 0 ? plan.walls[plan.selectedWall] : null;
 
   return (
     <div className="app">
       <header className="toolbar">
-        <h1>LH 웹 뷰어</h1>
-        <span className="badge">읽기 전용</span>
-        <label className={`open-button${coreState.status === 'ready' ? '' : ' disabled'}`}>
+        <h1>LH 웹 편집기</h1>
+        <button type="button" className="export-button" disabled={!core} onClick={handleNew}>
+          새 문서
+        </button>
+        <label className={`open-button${core ? '' : ' disabled'}`}>
           .lhscene 열기
-          <input type="file" accept=".lhscene,.json" onChange={handleFile} disabled={coreState.status !== 'ready'} />
+          <input type="file" accept=".lhscene,.json" onChange={handleFile} disabled={!core} />
         </label>
-        <button type="button" className="export-button" disabled={!plan} onClick={() => handleExport('legacy')}>
+        <button type="button" className="export-button" disabled={!editor} onClick={handleSave}>
+          저장
+        </button>
+        <span className="toolbar-separator" />
+        <div className="tool-group" role="group" aria-label="도구">
+          <button type="button" className={`tool-button${tool === 'select' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('select')}>
+            선택
+          </button>
+          <button type="button" className={`tool-button${tool === 'draw' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('draw')}>
+            벽 그리기
+          </button>
+        </div>
+        <span className="toolbar-separator" />
+        <button type="button" className="export-button" disabled={!editor} onClick={() => handleExport('legacy')}>
           내보내기 (legacy)
         </button>
-        <button type="button" className="export-button" disabled={!plan} onClick={() => handleExport('extended')}>
+        <button type="button" className="export-button" disabled={!editor} onClick={() => handleExport('extended')}>
           내보내기 (extended)
         </button>
         <span className="core-status">
@@ -82,16 +185,19 @@ export function App() {
         </span>
       </header>
       <main className="workspace">
-        <PlanCanvas plan={plan} />
+        <PlanCanvas plan={plan} editor={editor} tool={tool} fitKey={fitKey} onResult={handleResult} />
         <aside className="side-panel">
           {fileName && <h2>{fileName}</h2>}
           {error && <p className="error">{error}</p>}
-          {exportMessages.length > 0 && (
+          {messages.length > 0 && (
             <ul className="export-messages">
-              {exportMessages.map((message, index) => (
+              {messages.map((message, index) => (
                 <li key={index}>{message}</li>
               ))}
             </ul>
+          )}
+          {editor && selectedWall && (
+            <WallPanel key={`${plan?.selectedWall}`} wall={selectedWall} editor={editor} onResult={handleResult} />
           )}
           {plan && (
             <>
@@ -119,7 +225,20 @@ export function App() {
                 <li><span className="swatch room" />방</li>
                 <li><span className="swatch furniture" />가구</li>
               </ul>
-              <p className="hint">드래그로 이동, 휠로 확대·축소</p>
+              <ul className="hint">
+                {tool === 'draw' ? (
+                  <>
+                    <li>클릭할 때마다 벽이 이어집니다. 오른쪽 클릭이나 Esc로 끝냅니다.</li>
+                    <li>Alt: 격자, Shift: 축 고정, Ctrl: 꼭짓점 스냅</li>
+                  </>
+                ) : (
+                  <>
+                    <li>네모 손잡이를 끌어 끝점을 옮깁니다. 빨간 손잡이(분할점)는 아직 옮길 수 없습니다.</li>
+                    <li>벽을 클릭해 선택하고 Delete로 지웁니다.</li>
+                    <li>빈 곳을 끌어 이동, 휠로 확대·축소</li>
+                  </>
+                )}
+              </ul>
             </>
           )}
         </aside>
