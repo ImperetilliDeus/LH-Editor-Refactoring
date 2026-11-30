@@ -2,9 +2,56 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 2 (평면도 뷰어 + 모바일 뷰어 export)
+## 현재 단계: 웹 3a (벽 편집 + 저장)
 
-웹 1에서 만든 평면도 뷰어에 export를 더했습니다. 편집과 저장은 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장을 더했습니다. 분할점 만들기·문·창·방·가구 편집은 아직 없습니다(웹 3b·3c).
+
+### 벽 편집 (웹 3a)
+
+- 위쪽 버튼
+  - "새 문서": 빈 문서를 만들고 "벽 그리기" 도구로 바꿉니다.
+  - ".lhscene 열기": 편집기가 불러올 수 없는 파일이면 이유를 보여 주고 지금 문서를 그대로 둡니다.
+  - "저장": 지금 문서를 `<파일명>.lhscene`(UTF-8 BOM)으로 내려받습니다. 편집기가 이 문서를 불러온 뒤 저장했을 때와 같은 내용입니다.
+- "벽 그리기" 도구
+  - 클릭할 때마다 선분이 하나씩 확정되며 이어집니다. 오른쪽 클릭이나 Esc로 끝냅니다. 미리보기 선과 길이(mm)가 따라다닙니다.
+  - 새 벽의 기본값은 편집기와 같습니다: 두께 1.5, 높이 22, 중심 높이 11.01.
+  - 끝점은 0.12 안에 있는 꼭짓점의 id를 받아 이웃 벽과 이어집니다.
+- "선택" 도구
+  - 네모 손잡이를 끌어 끝점을 옮깁니다. 같은 꼭짓점에 붙은 벽 끝이 모두 따라옵니다.
+  - 반대쪽 끝이 분할점이면 일직선 벽 사슬 전체가 비율대로 늘거나 줄어듭니다.
+  - 문·창이 있는 벽은 드래그 시작 상태를 기준으로 계산합니다. 문·창 위를 넘어 줄어들지 않고, 문·창은 움직이지 않은 끝을 기준으로 제자리를 지킵니다.
+  - 다른 꼭짓점 0.12 안에서 놓으면 그 꼭짓점 위로 붙고 같은 id가 됩니다.
+  - 빨간 손잡이는 분할점입니다. 웹에서는 아직 옮길 수 없습니다.
+  - 벽을 클릭하면 선택됩니다(주황색). 빈 곳을 클릭하면 선택이 풀리고, 빈 곳을 끌면 화면이 이동합니다.
+- 오른쪽 패널: 선택한 벽의 길이(mm)·높이·두께를 고칩니다. Enter를 누르거나 칸을 벗어나면 적용됩니다.
+  - 길이: "시작점 고정"이면 끝점이, "끝점 고정"이면 시작점이 움직입니다. 움직인 끝의 꼭짓점을 쓰는 벽도 따라옵니다.
+  - 문·창이 벽 밖으로 나가게 되는 길이는 거절합니다. 시작점이 움직이면 문·창 위치값을 보정해 제자리에 둡니다.
+  - 높이는 바닥을 고정하고 바꿉니다.
+- 삭제: 선택한 벽은 Delete 키나 "벽 삭제" 버튼으로 지웁니다.
+  - 문·창이 있는 벽은 문·창과 함께 지워집니다.
+  - 그 벽으로 만든 방(`wallIds`에 그 벽이 있는 방)도 지워집니다.
+- 수정키는 편집기와 같습니다.
+  - Alt: 10 단위 격자. 걸리면 다른 스냅은 보지 않습니다.
+  - Shift: 시작점(드래그는 드래그 시작점) 기준 축 고정.
+  - Ctrl: 거리 10 안의 꼭짓점 스냅. 벽 선 스냅(거리 5, 항상 켜짐)이 함께 걸리면 벽 선이 이깁니다.
+  - 선을 그리는 첫 클릭에는 격자만 적용됩니다.
+- 내보내기는 지금 문서를 기준으로 합니다(저장할 텍스트를 만든 뒤 export).
+- Undo는 편집기에서 뺀 기능이라 웹에도 없습니다.
+- 동작 방식
+  - 웹의 `EditSession`(`web/LH.Web.Plan`)이 문서(`LhWorkStateDto`)를 들고 명령을 처리합니다. 판단은 모두 편집기와 같은 코어 규칙으로 합니다.
+    - 스냅: `WallSnapRules`
+    - 꼭짓점 id·병합: `WallVertexGraph`
+    - 분할점 사슬: `LinearSplitChainPlanner`
+    - 문·창이 있는 벽의 끝 드래그: `OpeningContainerEndpointDrag`, `OpeningSpanChange`
+    - 길이·높이: `WallPropertyRules`
+  - 저장은 코어의 `LhWorkStateSaveSnapshotBuilder`가 편집기의 불러오기를 데이터로 재현해(`LhWorkStateLoadReplay`) 저장 스냅샷을 만들고, 편집기와 같은 `LhWorkStateAssembler`로 씁니다. golden `*.resaved.lhscene`과 비교하는 테스트가 있습니다.
+
+### 편집기와 다른 점 (웹 3a)
+
+- 편집기는 꼭짓점 스냅 거리를 화면 픽셀로 잽니다. 웹은 월드 단위(10)로 잽니다.
+- 편집기는 벽을 더블클릭해 그리기를 시작합니다. 웹은 "벽 그리기" 도구를 고르면 바로 그립니다.
+- 분할점 드래그와, 분할점 끝을 끈 뒤 문·창이 있는 벽과 옆 일반 벽 사이의 재분배(`TryRepartitionContainerWithAdjacentWallAtSplit`)는 하지 않습니다.
+- 다중 선택은 없습니다(편집기도 편집 모드는 단일 선택).
 
 ### 평면도 (웹 1)
 
@@ -48,10 +95,11 @@
 |---|---|
 | `web/LH.Web.Plan` | `.lhscene`(`LhWorkStateDto`)을 평면도 데이터(`FloorPlan`)로 바꾸는 .NET 라이브러리. 코어(`core/LH.Core`)를 참조하고, JSON은 System.Text.Json 소스 생성으로 씁니다 |
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
-| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`를 엽니다. 문자열만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트 |
+| `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`)와 선택한 벽(`selectedWall`)이 들어갑니다 |
+| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
-| `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그립니다 |
+| `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
 
 - `web/`는 `Assets` 밖에 있어 Unity가 가져오지 않습니다. 코어 파일은 `core/LH.Core` 프로젝트를 거쳐 링크로만 씁니다.
@@ -84,9 +132,11 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
-- 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export를 golden과 비교합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 편집 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`(양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **웹 3: 편집** — 벽 그리기, 손잡이 드래그, 문·창 배치, 저장. 이미 코어로 옮긴 드래그·배치 규칙(`LinearSplitChainPlanner`, `OpeningContainerEndpointDrag`, `OpeningContainerSplitPlanner` 등)을 씁니다.
+- **웹 3b: 분할점과 문·창**: 분할점 만들기·드래그, 문·창 추가·이동·크기·방향, 재분배. 이미 코어에 있는 `OpeningContainerSplitPlanner`, `OpeningLayoutService`, `OpeningNewSizeRules` 등을 씁니다.
+- **웹 3c: 방과 가구**: 방 만들기·편집, 가구 배치.
