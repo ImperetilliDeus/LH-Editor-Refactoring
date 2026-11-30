@@ -174,6 +174,25 @@ public class WallEditRulesTests
     }
 
     [Test]
+    public void TryPlanSpan_PushesADraggedEndOffTheOpeningsAndSpotsATranslation()
+    {
+        OpeningContainerData baseline = Container(0f, 10f);
+        var openings = new[] { Opening(5f, 2f) };
+
+        bool shrunk = OpeningSpanChange.TryPlanSpan(baseline, openings, Vector3.zero, new Vector3(5.5f, 0f, 0f), 0.01f, out OpeningSpanPlan endPlan);
+        bool moved = OpeningSpanChange.TryPlanSpan(baseline, openings, new Vector3(1f, 0f, 2f), new Vector3(11f, 0f, 2f), 0.01f, out OpeningSpanPlan movePlan);
+        bool collapsed = OpeningSpanChange.TryPlanSpan(baseline, null, Vector3.zero, new Vector3(0.005f, 0f, 0f), 0.01f, out _);
+
+        Assert.That(shrunk, Is.True);
+        Assert.That(endPlan.MovedEnd && !endPlan.MovedStart && !endPlan.Translated, Is.True);
+        Assert.That(endPlan.End.x, Is.GreaterThanOrEqualTo(6f), "an end over an opening is pushed off it");
+        Assert.That(endPlan.OldLength, Is.EqualTo(10f).Within(Tolerance));
+        Assert.That(endPlan.NewLength, Is.EqualTo(endPlan.End.x).Within(Tolerance));
+        Assert.That(moved && movePlan.Translated, Is.True);
+        Assert.That(collapsed, Is.False);
+    }
+
+    [Test]
     public void TryResolveLength_MovesTheEndOrTheStartAlongTheWall()
     {
         bool ok = WallPropertyRules.TryResolveLength(Vector3.zero, new Vector3(4f, 0f, 0f), 10f, true, out Vector3 startFixedStart, out Vector3 startFixedEnd);

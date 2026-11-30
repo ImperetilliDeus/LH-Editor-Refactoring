@@ -17,34 +17,24 @@ public partial class WallOpeningPlacementManager
 
         RestoreContainerSpanDragSnapshotSettings(container, baselineSnapshot);
 
-        float oldLength = Vector3.Distance(baselineSnapshot.wallStart, baselineSnapshot.wallEnd);
-        float newLength = Vector3.Distance(newStart, newEnd);
-        if (!HasValidContainerSpanLength(oldLength) || !HasValidContainerSpanLength(newLength))
+        OpeningContainerData baselineData = container.Data;
+        baselineData.SetWallSpan(baselineSnapshot.wallStart, baselineSnapshot.wallEnd);
+        if (!OpeningSpanChange.TryPlanSpan(baselineData, baselineSnapshot.openings, newStart, newEnd, MinimumWallSegmentLength, out OpeningSpanPlan plan))
         {
             return;
         }
 
-        bool movedStart = HasContainerSpanEndpointMoved(newStart, baselineSnapshot.wallStart);
-        bool movedEnd = HasContainerSpanEndpointMoved(newEnd, baselineSnapshot.wallEnd);
-        bool translated = IsContainerSpanTranslated(newStart, newEnd, baselineSnapshot, movedStart, movedEnd);
-
-        ApplyContainerSpanEndpointConstraints(container, baselineSnapshot, ref newStart, ref newEnd, movedStart, movedEnd);
-
-        newLength = Vector3.Distance(newStart, newEnd);
-        if (!HasValidContainerSpanLength(newLength))
-        {
-            return;
-        }
-
-        container.SetWallSpan(newStart, newEnd);
+        newStart = plan.Start;
+        float newLength = plan.NewLength;
+        container.SetWallSpan(plan.Start, plan.End);
         RepositionOpeningsAfterContainerSpanChange(
             container,
             baselineSnapshot,
-            oldLength,
-            newLength,
-            movedStart,
-            movedEnd,
-            translated);
+            plan.OldLength,
+            plan.NewLength,
+            plan.MovedStart,
+            plan.MovedEnd,
+            plan.Translated);
 
         if (rebuildDuringDrag || !TryUpdateContainerSpanDragPreview(container))
         {
@@ -188,52 +178,6 @@ public partial class WallOpeningPlacementManager
         container.SetHandleSuppression(baselineSnapshot.suppressOuterStartHandle, baselineSnapshot.suppressOuterEndHandle);
     }
 
-    private static bool HasContainerSpanEndpointMoved(Vector3 currentPoint, Vector3 baselinePoint)
-    {
-        return (currentPoint - baselinePoint).sqrMagnitude > 0.000001f;
-    }
-
-    private static bool HasValidContainerSpanLength(float spanLength)
-    {
-        return spanLength > MinimumWallSegmentLength;
-    }
-
-    // Only one moved end is constrained, against the baseline openings and span.
-    private void ApplyContainerSpanEndpointConstraints(
-        WallOpeningContainer container,
-        OpeningLayoutSnapshot baselineSnapshot,
-        ref Vector3 newStart,
-        ref Vector3 newEnd,
-        bool movedStart,
-        bool movedEnd)
-    {
-        if (movedStart == movedEnd)
-        {
-            return;
-        }
-
-        int draggedVertexId = movedStart ? container.OuterStartVertexId : container.OuterEndVertexId;
-        Vector3 desiredPoint = movedStart ? newStart : newEnd;
-        if (!TryConstrainContainerOuterSplitPointFromBaseline(
-                container,
-                baselineSnapshot,
-                draggedVertexId,
-                desiredPoint,
-                out Vector3 constrainedPoint))
-        {
-            return;
-        }
-
-        if (movedStart)
-        {
-            newStart = constrainedPoint;
-        }
-        else
-        {
-            newEnd = constrainedPoint;
-        }
-    }
-
     private void RefreshSelectedWallAfterContainerSpanDrag(
         WallOpeningContainer container,
         Vector3 newStart,
@@ -249,18 +193,6 @@ public partial class WallOpeningPlacementManager
         bool startDragged = (newStart - baselineSnapshot.wallStart).sqrMagnitude > 0.001f;
         float preferredDistance = startDragged ? 0f : newLength;
         RefreshSelectedWallForContainer(container, preferredDistance);
-    }
-
-    private static bool IsContainerSpanTranslated(
-        Vector3 newStart,
-        Vector3 newEnd,
-        OpeningLayoutSnapshot baselineSnapshot,
-        bool movedStart,
-        bool movedEnd)
-    {
-        Vector3 startDelta = newStart - baselineSnapshot.wallStart;
-        Vector3 endDelta = newEnd - baselineSnapshot.wallEnd;
-        return movedStart && movedEnd && (startDelta - endDelta).sqrMagnitude <= 0.000001f;
     }
 
     internal bool TryConstrainContainerOuterSplitPointDrag(
