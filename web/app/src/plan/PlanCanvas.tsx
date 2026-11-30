@@ -10,7 +10,7 @@ interface View {
   offsetY: number;
 }
 
-export type EditTool = 'select' | 'draw';
+export type EditTool = 'select' | 'draw' | 'split';
 
 const FitPadding = 40;
 const MinWallPixels = 2;
@@ -194,6 +194,18 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
     }
 
     const point = toPlan(event);
+    if (tool === 'split') {
+      // A click on a wall puts a split point where it projects onto the wall.
+      if (event.button === 0 && plan) {
+        const wallIndex = findWall(plan, point, view.scale);
+        if (wallIndex >= 0) {
+          apply(editor.splitWall(wallIndex, point));
+        }
+      }
+
+      return;
+    }
+
     if (tool === 'draw') {
       if (event.button === 2) {
         setAnchor(null);
@@ -315,7 +327,7 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
     <div className="plan-canvas" ref={containerRef}>
       <canvas
         ref={canvasRef}
-        style={{ width: size.width, height: size.height, cursor: tool === 'draw' ? 'crosshair' : 'default' }}
+        style={{ width: size.width, height: size.height, cursor: tool === 'select' ? 'default' : 'crosshair' }}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
