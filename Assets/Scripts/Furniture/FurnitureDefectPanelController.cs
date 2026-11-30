@@ -16,12 +16,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
     private const string FurnitureActionButtonsPrefabPath = "Assets/Prefabs/UIPrefab/FurnitureActionButtons.prefab";
     private const string LayerScrollViewPrefabPath = "Assets/Prefabs/UIPrefab/LayerScrollView.prefab";
 
-    private static readonly LhDefectLocationCodeOption[] FixedLocationOptions =
-    {
-        new LhDefectLocationCodeOption { code = "2", displayName = "벽" },
-        new LhDefectLocationCodeOption { code = "1", displayName = "천장" },
-        new LhDefectLocationCodeOption { code = "3", displayName = "바닥" },
-    };
+    private static readonly LhDefectLocationCodeOption[] FixedLocationOptions = FurniturePlacementRules.LocationOptions();
 
     [Header("References")]
     [SerializeField] private FurnitureMenuController furnitureMenuController;
