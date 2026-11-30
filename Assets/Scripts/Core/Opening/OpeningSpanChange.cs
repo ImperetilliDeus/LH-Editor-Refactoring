@@ -64,15 +64,16 @@ public static class OpeningSpanChange
 
     // The span a drag gives a wall with openings (WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag).
     // baseline is the wall as the drag found it, with its drag-start span and end flags; a single moved end is
-    // kept clear of the drag-start openings. False when either length is not above minimumSegmentLength, and the
-    // wall must stay as it is.
+    // kept clear of the drag-start openings, unless constrainsSplitEnd is false (a rescaled split chain, which places
+    // every wall itself). False when either length is not above minimumSegmentLength, and the wall must stay as it is.
     public static bool TryPlanSpan(
         OpeningContainerData baseline,
         IReadOnlyList<OpeningData> baselineOpenings,
         Vector3 newStart,
         Vector3 newEnd,
         float minimumSegmentLength,
-        out OpeningSpanPlan plan)
+        out OpeningSpanPlan plan,
+        bool constrainsSplitEnd = true)
     {
         plan = default;
         Vector3 baselineStart = baseline.WallStart;
@@ -89,7 +90,7 @@ public static class OpeningSpanChange
         Vector3 endDelta = newEnd - baselineEnd;
         plan.Translated = plan.MovedStart && plan.MovedEnd && (startDelta - endDelta).sqrMagnitude <= 0.000001f;
 
-        if (plan.MovedStart != plan.MovedEnd)
+        if (constrainsSplitEnd && plan.MovedStart != plan.MovedEnd)
         {
             int draggedVertexId = plan.MovedStart ? baseline.OuterStartVertexId : baseline.OuterEndVertexId;
             if (OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(

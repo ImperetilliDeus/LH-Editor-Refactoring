@@ -847,7 +847,7 @@ public partial class HandleManager
                 return false;
             }
 
-            if (!TryApplyLinearChainElementSpan(element, startPoint, endPoint))
+            if (!TryApplyLinearChainElementSpan(element, startPoint, endPoint, keepsSpan: true))
             {
                 return false;
             }
@@ -872,7 +872,7 @@ public partial class HandleManager
                 return false;
             }
 
-            if (!TryApplyLinearChainElementSpan(element, startPoint, endPoint))
+            if (!TryApplyLinearChainElementSpan(element, startPoint, endPoint, keepsSpan: true))
             {
                 return false;
             }
@@ -900,7 +900,9 @@ public partial class HandleManager
         return LinearSplitChainPlanner.TryResolveSpan(element.Data, firstVertexId, secondVertexId, firstPoint, secondPoint, out startPoint, out endPoint);
     }
 
-    private bool TryApplyLinearChainElementSpan(LinearChainElement element, Vector3 startPoint, Vector3 endPoint)
+    // keepsSpan: a rescaled split chain places every element itself, so a container takes the span as given instead
+    // of having its moved split end pulled back onto its drag-start line, which would tear the chain at that point.
+    private bool TryApplyLinearChainElementSpan(LinearChainElement element, Vector3 startPoint, Vector3 endPoint, bool keepsSpan = false)
     {
         if (element == null)
         {
@@ -928,7 +930,8 @@ public partial class HandleManager
                 startPoint,
                 endPoint,
                 snapshot,
-                rebuildDuringDrag: false);
+                rebuildDuringDrag: false,
+                keepsSpan: keepsSpan);
             return true;
         }
 

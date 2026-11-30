@@ -8,7 +8,8 @@ public partial class WallOpeningPlacementManager
         Vector3 newStart,
         Vector3 newEnd,
         OpeningLayoutSnapshot baselineSnapshot,
-        bool rebuildDuringDrag = true)
+        bool rebuildDuringDrag = true,
+        bool keepsSpan = false)
     {
         if (container == null || !baselineSnapshot.hasContainer)
         {
@@ -19,7 +20,7 @@ public partial class WallOpeningPlacementManager
 
         OpeningContainerData baselineData = container.Data;
         baselineData.SetWallSpan(baselineSnapshot.wallStart, baselineSnapshot.wallEnd);
-        if (!OpeningSpanChange.TryPlanSpan(baselineData, baselineSnapshot.openings, newStart, newEnd, MinimumWallSegmentLength, out OpeningSpanPlan plan))
+        if (!OpeningSpanChange.TryPlanSpan(baselineData, baselineSnapshot.openings, newStart, newEnd, MinimumWallSegmentLength, out OpeningSpanPlan plan, !keepsSpan))
         {
             return;
         }

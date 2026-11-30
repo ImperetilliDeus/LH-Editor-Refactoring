@@ -1002,8 +1002,7 @@ namespace LH.Web.Plan
             bool isDraggingStart = vertexId == baseline.startVertexId;
             if (TryApplyChainFrom(containerIndex, vertexId, point, out List<int> chain, requireOppositeSplit: true))
             {
-                // The editor stops here and leaves the other walls at the group behind; they follow the chain's
-                // new end instead, so the corner stays joined.
+                // The other walls at the group follow the chain's new end, so the corner stays joined.
                 LhWorkWallDto moved = document.walls[containerIndex];
                 Vector3 chainEnd = isDraggingStart ? moved.start.ToVector3() : moved.end.ToVector3();
                 var followers = connected.FindAll(index => !chain.Contains(index));
@@ -1189,23 +1188,16 @@ namespace LH.Web.Plan
         }
 
         // WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag against the drag-start wall. keepsSpan takes
-        // the span as given: a rescaled split chain places every wall itself, and TryPlanSpan would pull a moved split
-        // end back onto the drag-start line (the editor does, which tears the chain apart at the split point).
+        // the span as given: a rescaled split chain places every wall itself, and pulling a moved split end back onto
+        // the drag-start line would tear the chain apart at the split point.
         private void ApplyContainerSpan(int wallIndex, Vector3 newStart, Vector3 newEnd, bool keepsSpan = false)
         {
             LhWorkWallDto baseline = dragBaseline != null ? dragBaseline[wallIndex] : document.walls[wallIndex];
             LhWorkWallDto wall = document.walls[wallIndex];
             List<OpeningData> baselineSorted = SortedOpenings(baseline);
-            if (!OpeningSpanChange.TryPlanSpan(ToContainer(baseline), baselineSorted, newStart, newEnd, MinimumWallLength, out OpeningSpanPlan plan))
+            if (!OpeningSpanChange.TryPlanSpan(ToContainer(baseline), baselineSorted, newStart, newEnd, MinimumWallLength, out OpeningSpanPlan plan, !keepsSpan))
             {
                 return;
-            }
-
-            if (keepsSpan)
-            {
-                plan.Start = newStart;
-                plan.End = newEnd;
-                plan.NewLength = Vector3.Distance(newStart, newEnd);
             }
 
             SetEnds(wall, plan.Start, plan.End);
