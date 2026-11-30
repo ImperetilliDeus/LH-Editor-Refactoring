@@ -1,0 +1,94 @@
+using System.Collections.Generic;
+
+namespace LH.Web.Plan
+{
+    // What the viewer draws. Plan coordinates are world X (plan X) and world Z (plan Y), in Unity units.
+    public sealed class FloorPlan
+    {
+        public int Version { get; set; }
+        public List<PlanWall> Walls { get; set; } = new List<PlanWall>();
+        public List<PlanRoom> Rooms { get; set; } = new List<PlanRoom>();
+        public List<PlanFurniture> Furniture { get; set; } = new List<PlanFurniture>();
+        public PlanBounds Bounds { get; set; } = new PlanBounds();
+        public List<string> Warnings { get; set; } = new List<string>();
+    }
+
+    public sealed class PlanWall
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public float Thickness { get; set; }
+        public float Height { get; set; }
+        public string TextureCode { get; set; } = string.Empty;
+        // The wall line split around its openings, in order from start to end.
+        public List<PlanSegment> Segments { get; set; } = new List<PlanSegment>();
+        // Openings in order along the wall; PlanSegment.OpeningIndex points into this list.
+        public List<PlanOpening> Openings { get; set; } = new List<PlanOpening>();
+    }
+
+    public sealed class PlanSegment
+    {
+        public PlanPoint Start { get; set; } = new PlanPoint();
+        public PlanPoint End { get; set; } = new PlanPoint();
+        public bool IsOpeningSpan { get; set; }
+        public int OpeningIndex { get; set; } = -1;
+    }
+
+    public sealed class PlanOpening
+    {
+        public string Type { get; set; } = string.Empty;
+        public string TypeKey { get; set; } = string.Empty;
+        public float CenterDistance { get; set; }
+        public float Width { get; set; }
+        public float Height { get; set; }
+        public float BottomY { get; set; }
+        public PlanPoint Center { get; set; } = new PlanPoint();
+        public string FacingMode { get; set; } = string.Empty;
+    }
+
+    public sealed class PlanRoom
+    {
+        public string Name { get; set; } = string.Empty;
+        public string RoomTypeKey { get; set; } = string.Empty;
+        public string RoomCode { get; set; } = string.Empty;
+        public string FloorTextureCode { get; set; } = string.Empty;
+        public string CeilingTextureCode { get; set; } = string.Empty;
+        public bool IsManual { get; set; }
+        public List<PlanPoint> Outline { get; set; } = new List<PlanPoint>();
+    }
+
+    public sealed class PlanFurniture
+    {
+        public string Name { get; set; } = string.Empty;
+        public string CatalogCode { get; set; } = string.Empty;
+        public string ExportCode { get; set; } = string.Empty;
+        public PlanPoint Position { get; set; } = new PlanPoint();
+        // Degrees about the world Y axis.
+        public float RotationY { get; set; }
+        public bool IsPlaced { get; set; }
+        public string RoomName { get; set; } = string.Empty;
+    }
+
+    public sealed class PlanPoint
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+    }
+
+    public sealed class PlanBounds
+    {
+        public bool IsEmpty { get; set; } = true;
+        public float MinX { get; set; }
+        public float MinY { get; set; }
+        public float MaxX { get; set; }
+        public float MaxY { get; set; }
+    }
+
+    // The result handed to the web page: a plan, or the reason there is none.
+    public sealed class PlanLoadResult
+    {
+        public bool Ok { get; set; }
+        public string Error { get; set; } = string.Empty;
+        public FloorPlan? Plan { get; set; }
+    }
+}

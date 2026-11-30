@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Turns a work state into the drawing data the web viewer renders, using the shared core. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AssemblyName>LH.Web.Plan</AssemblyName>
+    <RootNamespace>LH.Web.Plan</RootNamespace>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../core/LH.Core/LH.Core.csproj" />
+    <ProjectReference Include="../../core/UnityShim/LH.UnityShim.csproj" />
+  </ItemGroup>
+
+</Project>
