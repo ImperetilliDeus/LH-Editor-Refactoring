@@ -39,6 +39,7 @@ npm run dev          # 개발 서버 (표시되는 주소를 브라우저로 열
 npm run build        # 타입 검사 + 배포용 빌드 (dist/)
 ```
 
+- PowerShell에서 "스크립트를 실행할 수 없으므로 npm.ps1 파일을 로드할 수 없습니다"가 나오면 실행 정책 때문입니다. `npm.cmd run dev`처럼 `npm.cmd`로 실행하거나, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`로 현재 사용자만 허용합니다.
 - `npm run dev` 뒤 화면 위쪽 ".lhscene 열기"로 파일을 고릅니다. 예제는 `Assets/Tests/Editor/Fixtures/Golden/real-0805.lhscene`.
 - `dist/`는 정적 파일만이라 아무 정적 웹 서버에 올려도 됩니다. `.wasm`은 `application/wasm`으로 내보내야 합니다.
 
