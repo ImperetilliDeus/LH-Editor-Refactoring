@@ -2,9 +2,9 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 3a (벽 편집 + 저장)
+## 현재 단계: 웹 3b-1 (문·창 편집)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장을 더했습니다. 분할점 만들기·문·창·방·가구 편집은 아직 없습니다(웹 3b·3c).
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1)을 더했습니다. 분할점 만들기·드래그(웹 3b-2)와 방·가구 편집(웹 3c)은 아직 없습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -46,12 +46,45 @@
     - 길이·높이: `WallPropertyRules`
   - 저장은 코어의 `LhWorkStateSaveSnapshotBuilder`가 편집기의 불러오기를 데이터로 재현해(`LhWorkStateLoadReplay`) 저장 스냅샷을 만들고, 편집기와 같은 `LhWorkStateAssembler`로 씁니다. golden `*.resaved.lhscene`과 비교하는 테스트가 있습니다.
 
+### 문·창 편집 (웹 3b-1)
+
+- 추가: "선택" 도구로 벽을 고르면 오른쪽 패널에 "문 추가"와 "창 추가"가 나옵니다.
+  - 각 버튼 옆에서 모델을 고릅니다. 목록은 카탈로그 순서이고 처음에는 첫 모델입니다. 고른 모델은 다른 벽을 골라도 유지됩니다.
+  - 편집기처럼 위치는 고르지 않습니다. 벽 가운데에 가장 가까운 빈 구간에 들어가고, 구간이 좁으면 폭이 줄어듭니다.
+  - 크기는 SampleScene의 기본값(문 900×2100×50, 하단 50mm, 창 900×800×50, 하단 800mm)에서 시작합니다. 카탈로그 모델의 기준 크기·하단 높이·최소·최대 크기를 적용하고, 깊이는 벽 두께 이하로 둡니다.
+  - 빈 구간이 없거나 벽 위에 높이가 남지 않으면 추가하지 않고 이유를 보여 줍니다.
+  - 새 문·창의 앞면은 "자동"이고, 추가하면 바로 선택됩니다.
+- 선택과 이동
+  - 문·창 구간을 클릭하면 문·창이 선택됩니다(주황 테두리). 손잡이가 문·창보다, 문·창이 벽보다 먼저 잡힙니다.
+  - 끌면 벽을 따라 움직입니다. 벽 끝과 이웃 문·창에 닿으면 멈추고, 이웃을 넘어갈 수도 있습니다. 스냅은 없습니다.
+- 오른쪽 패널(문·창 선택 시)
+  - 모델: 바꾸면 크기를 새 모델에 맞춥니다. 기준 크기를 쓰는 모델(환기창 등 여섯 종)은 기준 크기와 카탈로그 하단 높이를 그대로 받습니다. 이때 편집기처럼 이웃과 겹치는지는 다시 보지 않습니다.
+  - 폭(mm): 중심을 고정하고 이웃·벽 끝까지만 늘어납니다. 남는 폭이 없으면 거절합니다.
+  - 높이(mm): 벽 위까지만 늘어납니다.
+  - 깊이(mm): 벽 두께를 넘지 않습니다.
+  - 하단 높이(mm): 벽 바닥에서 잰 높이입니다. 문·창이 벽 위로 나가지 않게 맞추고 높이를 다시 맞춥니다.
+  - "방향 뒤집기": 앞면을 지금 보이는 쪽의 반대로 바꿉니다. 저장값은 "그린 방향 오른쪽"(Normal)이나 "왼쪽"(Flipped)이 되고 "자동"으로는 돌아가지 않습니다(편집기와 같음).
+  - 삭제: "삭제" 버튼이나 Delete 키. 문·창만 지워지고 벽은 남습니다.
+- 평면도에서 문·창 가운데의 짧은 선이 앞면 쪽입니다. "자동"은 편집기처럼 방 반대쪽을 앞면으로 봅니다.
+- 동작 방식
+  - 문·창 추가·크기·모델·뒤집기 규칙은 코어의 `OpeningEditRules`에 있고, 편집기의 문·창 패널도 같은 것을 호출합니다.
+  - 수치 제한은 `OpeningLayoutService`·`OpeningNewSizeRules`가 정합니다.
+  - 카탈로그의 문·창 크기 정보와 SampleScene의 기본값은 `web/data/lh-catalog.json`에서 읽습니다.
+
 ### 편집기와 다른 점 (웹 3a)
 
 - 편집기는 꼭짓점 스냅 거리를 화면 픽셀로 잽니다. 웹은 월드 단위(10)로 잽니다.
 - 편집기는 벽을 더블클릭해 그리기를 시작합니다. 웹은 "벽 그리기" 도구를 고르면 바로 그립니다.
 - 분할점 드래그와, 분할점 끝을 끈 뒤 문·창이 있는 벽과 옆 일반 벽 사이의 재분배(`TryRepartitionContainerWithAdjacentWallAtSplit`)는 하지 않습니다.
 - 다중 선택은 없습니다(편집기도 편집 모드는 단일 선택).
+
+### 편집기와 다른 점 (웹 3b-1)
+
+- 편집기는 벽의 마지막 문·창을 지우면 벽 id를 새로 만듭니다. 웹은 벽 id를 그대로 둡니다.
+- 편집기는 문·창이 선택되지 않았을 때 크기 칸에 값을 넣으면 다음 새 문·창의 기본값이 바뀝니다. 웹에는 이 기능이 없고 SampleScene의 기본값을 씁니다.
+- 편집기는 문·창을 고르면 그 모델이 "추가" 드롭다운에도 반영됩니다. 웹은 추가할 모델을 따로 고릅니다.
+- 문 경첩 방향(`doorOpensRight`)과 상하 뒤집기(`doorVerticalFlip`)는 편집기에도 바꾸는 화면이 없어 웹에도 없습니다. 저장된 값은 그대로 둡니다.
+- 편집기는 문·창 추가가 실패해도 벽을 문·창 벽 묶음으로 바꿔 둡니다. 웹은 벽 하나에 문·창 목록이 붙는 저장 형식을 그대로 다루므로 그런 상태가 생기지 않습니다.
 
 ### 평면도 (웹 1)
 
@@ -81,7 +114,7 @@
 
 ## 카탈로그 데이터 다시 뽑기
 
-문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·DrawManager 값을 바꾸면 다음을 합니다.
+문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·DrawManager·WallOpeningPlacementManager 값을 바꾸면 다음을 합니다.
 
 1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다.
 2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다.
@@ -95,11 +128,11 @@
 |---|---|
 | `web/LH.Web.Plan` | `.lhscene`(`LhWorkStateDto`)을 평면도 데이터(`FloorPlan`)로 바꾸는 .NET 라이브러리. 코어(`core/LH.Core`)를 참조하고, JSON은 System.Text.Json 소스 생성으로 씁니다 |
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
-| `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`)와 선택한 벽(`selectedWall`)이 들어갑니다 |
-| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`) |
+| `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
+| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
-| `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성을 고칩니다 |
+| `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
 
 - `web/`는 `Assets` 밖에 있어 Unity가 가져오지 않습니다. 코어 파일은 `core/LH.Core` 프로젝트를 거쳐 링크로만 씁니다.
@@ -132,11 +165,11 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 편집 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`(양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`와 `OpeningEditRulesTests`(둘 다 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **웹 3b: 분할점과 문·창**: 분할점 만들기·드래그, 문·창 추가·이동·크기·방향, 재분배. 이미 코어에 있는 `OpeningContainerSplitPlanner`, `OpeningLayoutService`, `OpeningNewSizeRules` 등을 씁니다.
+- **웹 3b-2: 분할점**: 분할점 만들기, 벽 선을 따라 드래그, 놓을 때 문·창이 있는 벽과 옆 벽 사이의 재분배. 계산은 이미 코어에 있고(`OpeningContainerSplitPlanner`, `LinearSplitChainPlanner.TryGetSplitPointDragSegment`, `OpeningContainerEndpointDrag`), 편집기 `HandleManager.Drag`·`WallOpeningPlacementManager.LayoutContainers`에 남은 흐름을 코어로 옮깁니다.
 - **웹 3c: 방과 가구**: 방 만들기·편집, 가구 배치.
