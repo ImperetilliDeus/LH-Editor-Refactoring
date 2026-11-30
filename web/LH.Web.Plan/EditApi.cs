@@ -13,6 +13,8 @@ namespace LH.Web.Plan
         public PlanPoint? Point { get; set; }
         public string Text { get; set; } = string.Empty;
         public List<PlanOpeningType>? OpeningTypes { get; set; }
+        public List<string>? RoomTypes { get; set; }
+        public int Index { get; set; } = -1;
     }
 
     // A door or window model the page offers, from the catalog.
@@ -156,6 +158,140 @@ namespace LH.Web.Plan
 
                 return new EditResult { Ok = true, OpeningTypes = types };
             });
+        }
+
+        // Room type names in catalog order, as the room panel's dropdown lists them.
+        public static string RoomTypes()
+        {
+            return Run(() =>
+            {
+                var names = new List<string>();
+                foreach (LhWebRoomType type in SceneExporter.Catalog.roomTypes)
+                {
+                    string name = (type?.name ?? string.Empty).Trim();
+                    if (name.Length > 0 && !names.Contains(name))
+                    {
+                        names.Add(name);
+                    }
+                }
+
+                return new EditResult { Ok = true, RoomTypes = names };
+            });
+        }
+
+        // The room under the point in Index (-1 for none); nothing changes.
+        public static string RoomAt(double x, double y)
+        {
+            return Run(() => new EditResult { Ok = true, Index = Session.RoomAt(ToWorld(x, y)) });
+        }
+
+        public static string SnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers)
+        {
+            return Run(() =>
+            {
+                Vector3? anchor = hasAnchor ? ToWorld(anchorX, anchorY) : (Vector3?)null;
+                Vector3 point = Session.SnapRoomPoint(ToWorld(x, y), anchor, ParsePoints(draftJson), ToModifiers(modifiers));
+                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(point) };
+            });
+        }
+
+        // pointsJson is [x0, y0, x1, y1, ...] in plan coordinates.
+        public static string AddRoom(string pointsJson)
+        {
+            return Run(() =>
+            {
+                string error = Session.AddRoom(ParsePoints(pointsJson));
+                return error.Length > 0 ? Fail(error) : WithPlan();
+            });
+        }
+
+        public static string SelectRoom(int roomIndex)
+        {
+            return Run(() =>
+            {
+                Session.SelectRoom(roomIndex);
+                return WithPlan();
+            });
+        }
+
+        public static string BeginRoomDrag(int roomIndex, double x, double y, int modifiers)
+        {
+            return Run(() => Session.BeginRoomDrag(roomIndex, ToWorld(x, y), ToModifiers(modifiers)) ? WithPlan() : Fail("이 방은 옮길 수 없습니다."));
+        }
+
+        public static string DragRoom(double x, double y, int modifiers)
+        {
+            return Run(() =>
+            {
+                Session.DragRoom(ToWorld(x, y), ToModifiers(modifiers));
+                return WithPlan();
+            });
+        }
+
+        public static string BeginRoomVertexDrag(int vertexIndex)
+        {
+            return Run(() => Session.BeginRoomVertexDrag(vertexIndex) ? WithPlan() : Fail("이 꼭짓점은 옮길 수 없습니다."));
+        }
+
+        public static string DragRoomVertex(double x, double y, int modifiers)
+        {
+            return Run(() =>
+            {
+                Vector3 point = Session.DragRoomVertex(ToWorld(x, y), ToModifiers(modifiers));
+                EditResult result = WithPlan();
+                result.Point = FloorPlanBuilder.ToPoint(point);
+                return result;
+            });
+        }
+
+        public static string EndRoomDrag()
+        {
+            return Run(() =>
+            {
+                Session.EndRoomDrag();
+                return WithPlan();
+            });
+        }
+
+        // A null-like empty argument keeps that value: pass the current value to keep it. Texture codes left blank
+        // fall back to the defaults.
+        public static string SetRoomMetadata(string name, string roomCode, string nativeCode, string floorTextureCode, string ceilingTextureCode)
+        {
+            return Run(() => Session.SetRoomMetadata(name, roomCode, nativeCode, floorTextureCode, ceilingTextureCode) ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        public static string SetRoomType(string typeKey)
+        {
+            return Run(() => Session.SetRoomType(typeKey) ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        public static string SetRoomBaseboardMode(int mode)
+        {
+            return Run(() => Session.SetRoomBaseboardMode(mode) ? WithPlan() : Fail("걸레받이 설정을 바꿀 수 없습니다."));
+        }
+
+        public static string DeleteSelectedRoom()
+        {
+            return Run(() => Session.DeleteSelectedRoom() ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        private static List<Vector3> ParsePoints(string pointsJson)
+        {
+            var points = new List<Vector3>();
+            if (string.IsNullOrWhiteSpace(pointsJson))
+            {
+                return points;
+            }
+
+            string[] parts = pointsJson.Trim().TrimStart('[').TrimEnd(']').Split(',', StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i + 1 < parts.Length; i += 2)
+            {
+                points.Add(ToWorld(
+                    double.Parse(parts[i], System.Globalization.CultureInfo.InvariantCulture),
+                    double.Parse(parts[i + 1], System.Globalization.CultureInfo.InvariantCulture)));
+            }
+
+            return points;
         }
 
         public static string SelectOpening(int wallIndex, int openingIndex)

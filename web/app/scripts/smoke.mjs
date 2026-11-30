@@ -122,4 +122,23 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Rooms: draw a room, name it and give it a type, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  const added = JSON.parse(core.EditAddRoom('[0,0,30,0,30,30,0,30]'));
+  const types = JSON.parse(core.EditRoomTypes());
+  let ok = added.ok && added.plan.selectedRoom === 0 && types.ok && types.roomTypes.length > 0;
+  if (ok) {
+    const named = JSON.parse(core.EditSetRoomMetadata('거실', '', '', '', ''));
+    const typed = JSON.parse(core.EditSetRoomType(types.roomTypes[0]));
+    ok = named.ok && typed.ok && typed.plan.rooms[0].name === '거실' && typed.plan.rooms[0].roomTypeKey === types.roomTypes[0];
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.rooms.length === 1 && reopened.plan.rooms[0].name === '거실';
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: draw a room, name and type it, save and reopen ${added.ok ? '' : added.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

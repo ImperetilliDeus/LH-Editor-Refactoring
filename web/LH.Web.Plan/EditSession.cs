@@ -60,6 +60,13 @@ namespace LH.Web.Plan
         // Index into the selected wall's openings, or -1 when the wall itself is selected.
         public int SelectedOpening { get; private set; } = -1;
 
+        // Index into the document's rooms, or -1. A room and a wall are never selected together.
+        public int SelectedRoom { get; private set; } = -1;
+
+        private List<Vector3>? roomDragBaseline;
+        private Vector3 roomDragStart;
+        private int roomDragVertex = -1;
+
         public bool IsDragging => draggingVertexId > 0;
 
         public void New()
@@ -161,6 +168,7 @@ namespace LH.Web.Plan
         {
             SelectedWall = wallIndex >= 0 && wallIndex < document.walls.Count ? wallIndex : -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
         }
 
         // The selected wall goes, with its openings, and so does every room built from it.
@@ -175,6 +183,7 @@ namespace LH.Web.Plan
             document.walls.RemoveAt(SelectedWall);
             SelectedWall = -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
             if (!string.IsNullOrWhiteSpace(wall.id))
             {
                 document.rooms.RemoveAll(room => room?.wallIds != null && room.wallIds.Contains(wall.id));
@@ -495,6 +504,341 @@ namespace LH.Web.Plan
             return definition.HasValue ? definition.Value.sizeLimits : (OpeningSizeLimits?)null;
         }
 
+        // Where a click while drawing a room lands: the wall drawing snap, with the room corners and the outline drawn
+        // so far as extra vertices (RoomCreateManager). Without an anchor the point is its own anchor.
+        public Vector3 SnapRoomPoint(Vector3 raw, Vector3? anchor, IReadOnlyList<Vector3>? draft, EditModifiers modifiers, int ignoredRoom = -1)
+        {
+            raw.y = PlaneY;
+            List<Vector3> vertices = CollectVertexPoints(0);
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                if (i != ignoredRoom && document.rooms[i]?.boundaryVertices != null)
+                {
+                    foreach (LhWorkVector3Dto vertex in document.rooms[i].boundaryVertices)
+                    {
+                        vertices.Add(vertex.ToVector3());
+                    }
+                }
+            }
+
+            if (draft != null)
+            {
+                vertices.AddRange(draft);
+            }
+
+            return WallSnapRules.SnapWallDrawPoint(
+                raw,
+                anchor ?? raw,
+                ToSnapModifiers(modifiers),
+                SnapSettings,
+                vertices,
+                CollectSnapSegments(-1)).Point;
+        }
+
+        // A hand-drawn room from the clicked outline (RoomManager.CreateRoomFromPolygon): cleaned up, checked, and
+        // added with the editor's defaults, or the existing room with the same outline. The room is selected. An
+        // empty string, or why there is no room.
+        public string AddRoom(IReadOnlyList<Vector3> outline)
+        {
+            if (!RoomEditRules.TryPreparePolygon(outline, catalog.roomDefaults.drawMinimumEdgeLength, RoomOutlines(), out List<Vector3> sanitized, out int equivalent))
+            {
+                return "방 모양이 올바르지 않습니다. 변이 너무 짧거나 서로 교차합니다.";
+            }
+
+            if (equivalent >= 0)
+            {
+                SelectRoom(equivalent);
+                return string.Empty;
+            }
+
+            var room = new LhWorkRoomDto
+            {
+                name = WallNames.RoomObjectName(document.rooms.Count),
+                floorTextureCode = RoomTextureCodes.Effective(null, catalog.defaultFloorTextureCode),
+                ceilingTextureCode = RoomTextureCodes.Effective(null, catalog.defaultCeilingTextureCode),
+                isManualRoom = true,
+                placementOffset = catalog.roomDefaults.placementOffset,
+                boundaryVertices = ToDtos(sanitized),
+            };
+            document.rooms.Add(room);
+            SelectRoom(document.rooms.Count - 1);
+            return string.Empty;
+        }
+
+        public void SelectRoom(int roomIndex)
+        {
+            SelectedWall = -1;
+            SelectedOpening = -1;
+            SelectedRoom = roomIndex >= 0 && roomIndex < document.rooms.Count ? roomIndex : -1;
+        }
+
+        // The smallest room holding the point, or -1.
+        public int RoomAt(Vector3 point)
+        {
+            return RoomEditRules.PickRoom(point, RoomOutlines());
+        }
+
+        // Moving a whole room: every corner follows the snapped pointer from where the drag started.
+        public bool BeginRoomDrag(int roomIndex, Vector3 start, EditModifiers modifiers)
+        {
+            SelectRoom(roomIndex);
+            if (SelectedRoom < 0 || RoomOutline(SelectedRoom).Count < 3)
+            {
+                return false;
+            }
+
+            roomDragBaseline = RoomOutline(SelectedRoom);
+            roomDragStart = SnapRoomPoint(start, null, null, modifiers, SelectedRoom);
+            roomDragVertex = -1;
+            return true;
+        }
+
+        public bool DragRoom(Vector3 point, EditModifiers modifiers)
+        {
+            if (roomDragBaseline == null || roomDragVertex >= 0 || SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            Vector3 snapped = SnapRoomPoint(point, roomDragStart, null, modifiers, SelectedRoom);
+            List<Vector3> moved = RoomEditRules.Translate(roomDragBaseline, roomDragStart, snapped);
+            if (!RoomPolygonValidationUtility.IsValidPolygon(moved))
+            {
+                return false;
+            }
+
+            SetRoomOutline(SelectedRoom, moved);
+            return true;
+        }
+
+        // Moving one corner of the selected room (RoomHandleManager): Alt snaps to the grid (Shift also locks the
+        // axis), Shift alone to the closest wall face. A frame that would spoil the outline is skipped.
+        public bool BeginRoomVertexDrag(int vertexIndex)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            List<Vector3> outline = RoomOutline(SelectedRoom);
+            if (outline.Count < 3 || vertexIndex < 0 || vertexIndex >= outline.Count)
+            {
+                return false;
+            }
+
+            roomDragBaseline = outline;
+            roomDragVertex = vertexIndex;
+            return true;
+        }
+
+        public Vector3 DragRoomVertex(Vector3 raw, EditModifiers modifiers)
+        {
+            raw.y = PlaneY;
+            if (roomDragBaseline == null || roomDragVertex < 0 || SelectedRoom < 0)
+            {
+                return raw;
+            }
+
+            Vector3 point = raw;
+            List<Vector3> current = RoomOutline(SelectedRoom);
+            Vector3 anchor = current[roomDragVertex];
+            if (modifiers.Grid)
+            {
+                point = WallSnapRules.BasePoint(raw, anchor, modifiers.Axis, true, SnapSettings.GridSize);
+            }
+            else if (modifiers.Axis && RoomEditRules.TryClosestWallFacePoint(raw, WallFaceSegments(), catalog.roomDefaults.wallFaceSnapDistance, out Vector3 face))
+            {
+                point.x = face.x;
+                point.z = face.z;
+            }
+
+            if (RoomEditRules.TryMoveVertex(roomDragBaseline, roomDragVertex, point, catalog.roomDefaults.cornerMinimumEdgeLength, out List<Vector3> moved))
+            {
+                SetRoomOutline(SelectedRoom, moved);
+            }
+
+            return point;
+        }
+
+        // Ends either room drag; an outline left invalid goes back to how the drag found it.
+        public void EndRoomDrag()
+        {
+            if (roomDragBaseline != null && SelectedRoom >= 0)
+            {
+                List<Vector3> final = PolygonUtility.CreateSanitizedPolygonCopy(RoomOutline(SelectedRoom));
+                float minimumEdge = roomDragVertex >= 0 ? catalog.roomDefaults.cornerMinimumEdgeLength : RoomPolygonValidationUtility.DefaultMinimumEdgeLength;
+                if (!RoomPolygonValidationUtility.IsValidPolygon(final, minimumEdge, RoomEditRules.MinimumArea))
+                {
+                    SetRoomOutline(SelectedRoom, roomDragBaseline);
+                }
+            }
+
+            roomDragBaseline = null;
+            roomDragVertex = -1;
+        }
+
+        // RoomManager.UpdateRoomMetadata for the selected room; a null value keeps the current one.
+        public bool SetRoomMetadata(string? name, string? roomCode, string? nativeCode, string? floorTextureCode, string? ceilingTextureCode)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            LhWorkRoomDto room = document.rooms[SelectedRoom];
+            ApplyMetadata(room, name ?? room.name, room.roomTypeKey, roomCode, nativeCode, floorTextureCode, ceilingTextureCode);
+            return true;
+        }
+
+        // Choosing a type writes that type's code over the room code (RoomAuthoringPanelManager.ApplySelectedRoomType).
+        public bool SetRoomType(string typeKey)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            LhWorkRoomDto room = document.rooms[SelectedRoom];
+            bool found = TryGetRoomTypeCode(typeKey, out int code);
+            ApplyMetadata(room, room.name, typeKey ?? string.Empty, RoomEditRules.CodeAfterTypeChange(room.roomCode, found, code), null, null, null);
+            return true;
+        }
+
+        public bool SetRoomBaseboardMode(int mode)
+        {
+            if (SelectedRoom < 0 || mode < (int)BaseboardMode.Auto || mode > (int)BaseboardMode.ForceOff)
+            {
+                return false;
+            }
+
+            document.rooms[SelectedRoom].baseboardMode = mode;
+            return true;
+        }
+
+        // The web can delete a room; the editor removes rooms only with their walls.
+        public bool DeleteSelectedRoom()
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            document.rooms.RemoveAt(SelectedRoom);
+            SelectedRoom = -1;
+            return true;
+        }
+
+        private void ApplyMetadata(LhWorkRoomDto room, string? name, string? typeKey, string? roomCode, string? nativeCode, string? floor, string? ceiling)
+        {
+            RoomMetadata resolved = RoomEditRules.ResolveMetadata(
+                new RoomMetadata
+                {
+                    RoomCode = room.roomCode,
+                    NativeCode = room.roomNativeCode,
+                    FloorTextureCode = room.floorTextureCode,
+                    CeilingTextureCode = room.ceilingTextureCode,
+                },
+                name,
+                typeKey,
+                roomCode,
+                nativeCode,
+                floor,
+                ceiling,
+                catalog.defaultFloorTextureCode,
+                catalog.defaultCeilingTextureCode);
+            room.name = resolved.Name;
+            room.roomTypeKey = resolved.TypeKey;
+            room.roomCode = resolved.RoomCode;
+            room.roomNativeCode = resolved.NativeCode;
+            room.floorTextureCode = resolved.FloorTextureCode;
+            room.ceilingTextureCode = resolved.CeilingTextureCode;
+        }
+
+        private bool TryGetRoomTypeCode(string? typeKey, out int code)
+        {
+            code = 0;
+            if (string.IsNullOrWhiteSpace(typeKey) || catalog.roomTypes == null)
+            {
+                return false;
+            }
+
+            foreach (LhWebRoomType type in catalog.roomTypes)
+            {
+                if (type != null && string.Equals((type.name ?? string.Empty).Trim(), typeKey.Trim(), StringComparison.Ordinal))
+                {
+                    code = type.code;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private List<IReadOnlyList<Vector3>> RoomOutlines()
+        {
+            var outlines = new List<IReadOnlyList<Vector3>>(document.rooms.Count);
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                outlines.Add(RoomOutline(i));
+            }
+
+            return outlines;
+        }
+
+        private List<Vector3> RoomOutline(int roomIndex)
+        {
+            var outline = new List<Vector3>();
+            LhWorkRoomDto? room = document.rooms[roomIndex];
+            if (room?.boundaryVertices != null)
+            {
+                foreach (LhWorkVector3Dto vertex in room.boundaryVertices)
+                {
+                    outline.Add(vertex.ToVector3());
+                }
+            }
+
+            return outline;
+        }
+
+        // A reshaped room is a hand-drawn room again (Room.SetManualBoundaryVertices).
+        private void SetRoomOutline(int roomIndex, IReadOnlyList<Vector3> outline)
+        {
+            LhWorkRoomDto room = document.rooms[roomIndex];
+            room.boundaryVertices = ToDtos(outline);
+            room.isManualRoom = true;
+        }
+
+        private static List<LhWorkVector3Dto> ToDtos(IReadOnlyList<Vector3> points)
+        {
+            var dtos = new List<LhWorkVector3Dto>(points.Count);
+            foreach (Vector3 point in points)
+            {
+                dtos.Add(LhWorkVector3Dto.FromVector3(point));
+            }
+
+            return dtos;
+        }
+
+        // Both faces of every wall line, for the Shift corner snap.
+        private List<WallSnapSegment> WallFaceSegments()
+        {
+            var segments = new List<WallSnapSegment>();
+            foreach (LhWorkWallDto wall in document.walls)
+            {
+                Vector3 start = wall.start.ToVector3();
+                Vector3 end = wall.end.ToVector3();
+                if (FlatLength(start, end) < catalog.roomDefaults.cornerMinimumEdgeLength)
+                {
+                    continue;
+                }
+
+                Vector3 right = WallSideXZ.RightNormal((end - start).normalized);
+                RoomEditRules.AddWallFaceSegments(new WallSnapSegment { start = start, end = end }, Mathf.Max(0f, wall.thickness * 0.5f), right, segments);
+            }
+
+            return segments;
+        }
+
         // The plan to draw: walls named as the save will name them, with the handles and the selection.
         public FloorPlan BuildPlan()
         {
@@ -560,6 +904,7 @@ namespace LH.Web.Plan
 
             plan.SelectedWall = SelectedWall;
             plan.SelectedOpening = SelectedOpening;
+            plan.SelectedRoom = SelectedRoom;
             return plan;
         }
 
@@ -950,6 +1295,9 @@ namespace LH.Web.Plan
         {
             SelectedWall = -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
+            roomDragBaseline = null;
+            roomDragVertex = -1;
             draggingOpening = false;
             EndDragWithoutMerge();
             nextVertexId = 1;

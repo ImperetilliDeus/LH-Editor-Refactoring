@@ -16,6 +16,8 @@ namespace LH.Web.Plan
         public List<PlanHandle> Handles { get; set; } = new List<PlanHandle>();
         public int SelectedWall { get; set; } = -1;
         public int SelectedOpening { get; set; } = -1;
+        // The selected room's index in Rooms (-1 for none).
+        public int SelectedRoom { get; set; } = -1;
     }
 
     public sealed class PlanHandle
@@ -73,9 +75,14 @@ namespace LH.Web.Plan
         public string Name { get; set; } = string.Empty;
         public string RoomTypeKey { get; set; } = string.Empty;
         public string RoomCode { get; set; } = string.Empty;
+        public string NativeCode { get; set; } = string.Empty;
         public string FloorTextureCode { get; set; } = string.Empty;
         public string CeilingTextureCode { get; set; } = string.Empty;
         public bool IsManual { get; set; }
+        // 0 Auto, 1 ForceOn, 2 ForceOff (BaseboardMode).
+        public int BaseboardMode { get; set; }
+        // Floor area in square metres, as the room panel shows it.
+        public float Area { get; set; }
         public List<PlanPoint> Outline { get; set; } = new List<PlanPoint>();
     }
 

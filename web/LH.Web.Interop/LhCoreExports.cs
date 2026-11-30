@@ -77,6 +77,50 @@ namespace LH.Web.Interop
         public static string EditSplitWall(int wallIndex, double x, double y) => EditApi.SplitWall(wallIndex, x, y);
 
         [JSExport]
+        public static string EditRoomTypes() => EditApi.RoomTypes();
+
+        [JSExport]
+        public static string EditRoomAt(double x, double y) => EditApi.RoomAt(x, y);
+
+        [JSExport]
+        public static string EditSnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers) =>
+            EditApi.SnapRoomPoint(x, y, hasAnchor, anchorX, anchorY, draftJson, modifiers);
+
+        [JSExport]
+        public static string EditAddRoom(string pointsJson) => EditApi.AddRoom(pointsJson);
+
+        [JSExport]
+        public static string EditSelectRoom(int roomIndex) => EditApi.SelectRoom(roomIndex);
+
+        [JSExport]
+        public static string EditBeginRoomDrag(int roomIndex, double x, double y, int modifiers) => EditApi.BeginRoomDrag(roomIndex, x, y, modifiers);
+
+        [JSExport]
+        public static string EditDragRoom(double x, double y, int modifiers) => EditApi.DragRoom(x, y, modifiers);
+
+        [JSExport]
+        public static string EditBeginRoomVertexDrag(int vertexIndex) => EditApi.BeginRoomVertexDrag(vertexIndex);
+
+        [JSExport]
+        public static string EditDragRoomVertex(double x, double y, int modifiers) => EditApi.DragRoomVertex(x, y, modifiers);
+
+        [JSExport]
+        public static string EditEndRoomDrag() => EditApi.EndRoomDrag();
+
+        [JSExport]
+        public static string EditSetRoomMetadata(string name, string roomCode, string nativeCode, string floorTextureCode, string ceilingTextureCode) =>
+            EditApi.SetRoomMetadata(name, roomCode, nativeCode, floorTextureCode, ceilingTextureCode);
+
+        [JSExport]
+        public static string EditSetRoomType(string typeKey) => EditApi.SetRoomType(typeKey);
+
+        [JSExport]
+        public static string EditSetRoomBaseboardMode(int mode) => EditApi.SetRoomBaseboardMode(mode);
+
+        [JSExport]
+        public static string EditDeleteSelectedRoom() => EditApi.DeleteSelectedRoom();
+
+        [JSExport]
         public static string EditOpeningTypes() => EditApi.OpeningTypes();
 
         [JSExport]

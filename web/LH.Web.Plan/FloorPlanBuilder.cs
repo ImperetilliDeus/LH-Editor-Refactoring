@@ -207,17 +207,24 @@ namespace LH.Web.Plan
                 Name = roomDto.name ?? string.Empty,
                 RoomTypeKey = roomDto.roomTypeKey ?? string.Empty,
                 RoomCode = roomDto.roomCode ?? string.Empty,
+                NativeCode = roomDto.roomNativeCode ?? string.Empty,
                 FloorTextureCode = roomDto.floorTextureCode ?? string.Empty,
                 CeilingTextureCode = roomDto.ceilingTextureCode ?? string.Empty,
                 IsManual = roomDto.isManualRoom,
+                BaseboardMode = roomDto.baseboardMode,
             };
 
             if (roomDto.boundaryVertices != null)
             {
+                var vertices = new List<Vector3>(roomDto.boundaryVertices.Count);
                 for (int i = 0; i < roomDto.boundaryVertices.Count; i++)
                 {
-                    room.Outline.Add(ToPoint(roomDto.boundaryVertices[i].ToVector3()));
+                    vertices.Add(roomDto.boundaryVertices[i].ToVector3());
+                    room.Outline.Add(ToPoint(vertices[i]));
                 }
+
+                // RoomAuthoringPanelManager shows Geometry.Area * 0.01 (units are 100 mm).
+                room.Area = vertices.Count >= 3 ? PolygonUtility.CalculateGeometry(vertices).Area * 0.01f : 0f;
             }
 
             return room;
