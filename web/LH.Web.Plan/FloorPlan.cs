@@ -11,6 +11,17 @@ namespace LH.Web.Plan
         public List<PlanFurniture> Furniture { get; set; } = new List<PlanFurniture>();
         public PlanBounds Bounds { get; set; } = new PlanBounds();
         public List<string> Warnings { get; set; } = new List<string>();
+        // Editing only: the vertex handles and the selected wall's index in Walls (-1 for none).
+        public List<PlanHandle> Handles { get; set; } = new List<PlanHandle>();
+        public int SelectedWall { get; set; } = -1;
+    }
+
+    public sealed class PlanHandle
+    {
+        public int VertexId { get; set; }
+        public PlanPoint Point { get; set; } = new PlanPoint();
+        // Split points are not draggable in the web version yet.
+        public bool IsSplitPoint { get; set; }
     }
 
     public sealed class PlanWall
@@ -19,6 +30,8 @@ namespace LH.Web.Plan
         public string Name { get; set; } = string.Empty;
         public float Thickness { get; set; }
         public float Height { get; set; }
+        // Flat length from start to end, in Unity units (mm / 100).
+        public float Length { get; set; }
         public string TextureCode { get; set; } = string.Empty;
         // The wall line split around its openings, in order from start to end.
         public List<PlanSegment> Segments { get; set; } = new List<PlanSegment>();

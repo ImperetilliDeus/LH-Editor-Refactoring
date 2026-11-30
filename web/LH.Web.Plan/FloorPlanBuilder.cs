@@ -87,6 +87,7 @@ namespace LH.Web.Plan
                 Name = wallDto.name ?? string.Empty,
                 Thickness = wallDto.thickness,
                 Height = wallDto.height,
+                Length = FlatLength(wallDto.start.ToVector3(), wallDto.end.ToVector3()),
                 TextureCode = wallDto.textureCode ?? string.Empty,
             };
 
@@ -264,7 +265,14 @@ namespace LH.Web.Plan
             bounds.MaxY = Math.Max(bounds.MaxY, point.Y);
         }
 
-        private static PlanPoint ToPoint(Vector3 world)
+        private static float FlatLength(Vector3 start, Vector3 end)
+        {
+            Vector3 delta = end - start;
+            delta.y = 0f;
+            return delta.magnitude;
+        }
+
+        public static PlanPoint ToPoint(Vector3 world)
         {
             return new PlanPoint { X = world.x, Y = world.z };
         }
