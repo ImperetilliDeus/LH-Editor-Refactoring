@@ -331,8 +331,25 @@ public class RoomManager : MonoBehaviour
 
     public Room CreateRoomFromPolygon(List<Vector3> polygonVertices, HashSet<Wall> wallSet = null)
     {
-        List<Vector3> sanitizedPolygonVertices = PolygonUtility.CreateSanitizedPolygonCopy(polygonVertices);
-        if (!RoomPolygonValidationUtility.IsValidPolygon(sanitizedPolygonVertices))
+        List<Room> outlinedRooms = new List<Room>();
+        List<IReadOnlyList<Vector3>> outlines = new List<IReadOnlyList<Vector3>>();
+        for (int i = 0; i < allRooms.Count; i++)
+        {
+            Room existingRoom = allRooms[i];
+            List<Vector3> existingVertices = new List<Vector3>();
+            if (existingRoom != null && existingRoom.TryGetOrderedVertices(existingVertices))
+            {
+                outlinedRooms.Add(existingRoom);
+                outlines.Add(existingVertices);
+            }
+        }
+
+        if (!RoomEditRules.TryPreparePolygon(
+                polygonVertices,
+                RoomPolygonValidationUtility.DefaultMinimumEdgeLength,
+                outlines,
+                out List<Vector3> sanitizedPolygonVertices,
+                out int equivalentIndex))
         {
             Debug.LogWarning("Cannot create room: polygon is invalid");
             return null;
@@ -340,24 +357,9 @@ public class RoomManager : MonoBehaviour
 
         EnsureRoomRoot();
 
-        for (int i = 0; i < allRooms.Count; i++)
+        if (equivalentIndex >= 0)
         {
-            Room existingRoom = allRooms[i];
-            if (existingRoom == null)
-            {
-                continue;
-            }
-
-            List<Vector3> existingVertices = new List<Vector3>();
-            if (!existingRoom.TryGetOrderedVertices(existingVertices))
-            {
-                continue;
-            }
-
-            if (PolygonUtility.ArePolygonsEquivalent(existingVertices, sanitizedPolygonVertices))
-            {
-                return existingRoom;
-            }
+            return outlinedRooms[equivalentIndex];
         }
 
         Room room = CreateRoomObject(wallSet ?? new HashSet<Wall>(), sanitizedPolygonVertices, true);
@@ -418,12 +420,28 @@ public class RoomManager : MonoBehaviour
         }
 
         bool changed = false;
-        string normalizedName = roomName ?? string.Empty;
-        string normalizedTypeKey = roomTypeKey ?? string.Empty;
-        string normalizedRoomCode = roomCode ?? room.RoomCode ?? string.Empty;
-        string normalizedRoomNativeCode = roomNativeCode ?? room.RoomNativeCode ?? string.Empty;
-        string normalizedFloorTextureCode = NormalizeFloorTextureCode(floorTextureCode ?? room.FloorTextureCode);
-        string normalizedCeilingTextureCode = NormalizeCeilingTextureCode(ceilingTextureCode ?? room.CeilingTextureCode);
+        RoomMetadata resolved = RoomEditRules.ResolveMetadata(
+            new RoomMetadata
+            {
+                RoomCode = room.RoomCode,
+                NativeCode = room.RoomNativeCode,
+                FloorTextureCode = room.FloorTextureCode,
+                CeilingTextureCode = room.CeilingTextureCode,
+            },
+            roomName,
+            roomTypeKey,
+            roomCode,
+            roomNativeCode,
+            floorTextureCode,
+            ceilingTextureCode,
+            defaultFloorTextureCode,
+            defaultCeilingTextureCode);
+        string normalizedName = resolved.Name;
+        string normalizedTypeKey = resolved.TypeKey;
+        string normalizedRoomCode = resolved.RoomCode;
+        string normalizedRoomNativeCode = resolved.NativeCode;
+        string normalizedFloorTextureCode = resolved.FloorTextureCode;
+        string normalizedCeilingTextureCode = resolved.CeilingTextureCode;
 
         if (!string.Equals(room.RoomName, normalizedName, System.StringComparison.Ordinal))
         {

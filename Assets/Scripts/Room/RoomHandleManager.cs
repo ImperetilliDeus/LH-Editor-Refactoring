@@ -354,13 +354,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        List<Vector3> updatedVertices = BuildDraggedPolygon(dragOriginalVertices, draggingGroup.vertexIndex, snappedPoint);
-        if (updatedVertices == null || updatedVertices.Count < 3)
-        {
-            return;
-        }
-
-        if (!RoomPolygonValidationUtility.IsValidPolygon(updatedVertices, minimumRoomEdgeLength, PolygonAreaEpsilon))
+        if (!RoomEditRules.TryMoveVertex(dragOriginalVertices, draggingGroup.vertexIndex, snappedPoint, minimumRoomEdgeLength, out List<Vector3> updatedVertices))
         {
             return;
         }
@@ -397,18 +391,6 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         dragOriginalVertices.Clear();
         handlesDirty = true;
         handlePositionsDirty = true;
-    }
-
-    private List<Vector3> BuildDraggedPolygon(List<Vector3> sourceVertices, int vertexIndex, Vector3 snappedPoint)
-    {
-        List<Vector3> vertices = new List<Vector3>(sourceVertices);
-        if (vertexIndex < 0 || vertexIndex >= vertices.Count)
-        {
-            return vertices;
-        }
-
-        vertices[vertexIndex] = snappedPoint;
-        return vertices;
     }
 
     private void RebuildHandles()
@@ -803,23 +785,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
             }
 
             float halfThickness = Mathf.Max(0f, wall.transform.localScale.x * 0.5f);
-            if (halfThickness <= 0.0001f)
-            {
-                segments.Add(centerSegment);
-                continue;
-            }
-
-            Vector3 faceOffset = wall.transform.right * halfThickness;
-            segments.Add(new WallSnapSegment
-            {
-                start = centerSegment.start + faceOffset,
-                end = centerSegment.end + faceOffset,
-            });
-            segments.Add(new WallSnapSegment
-            {
-                start = centerSegment.start - faceOffset,
-                end = centerSegment.end - faceOffset,
-            });
+            RoomEditRules.AddWallFaceSegments(centerSegment, halfThickness, wall.transform.right, segments);
         }
     }
 
@@ -828,44 +794,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
         List<WallSnapSegment> segments,
         out Vector3 snapPoint)
     {
-        snapPoint = Vector3.zero;
-        if (segments == null || segments.Count == 0)
-        {
-            return false;
-        }
-
-        float closestDistanceSqr = float.MaxValue;
-        bool found = false;
-
-        for (int i = 0; i < segments.Count; i++)
-        {
-            WallSnapSegment segment = segments[i];
-            Vector3 candidate = SegmentXZ.ClosestPoint(worldPoint, segment.start, segment.end);
-            float dx = worldPoint.x - candidate.x;
-            float dz = worldPoint.z - candidate.z;
-            float distanceSqr = dx * dx + dz * dz;
-            if (distanceSqr >= closestDistanceSqr)
-            {
-                continue;
-            }
-
-            closestDistanceSqr = distanceSqr;
-            snapPoint = candidate;
-            found = true;
-        }
-
-        if (!found)
-        {
-            return false;
-        }
-
-        if (wallSnapDistance > 0f)
-        {
-            float maxDistanceSqr = wallSnapDistance * wallSnapDistance;
-            return closestDistanceSqr <= maxDistanceSqr || segments.Count > 0;
-        }
-
-        return true;
+        return RoomEditRules.TryClosestWallFacePoint(worldPoint, segments, wallSnapDistance, out snapPoint);
     }
 
     private bool HasCameraStateChanged()

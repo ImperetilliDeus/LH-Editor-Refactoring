@@ -97,6 +97,11 @@ public static class LhWebCatalogExporter
                 nativeCode = item.nativeCode ?? string.Empty,
                 prefabName = item.prefab != null ? item.prefab.name : string.Empty,
                 boundsSize = LhWorkVector3Dto.FromVector3(item.boundsSize),
+                displayName = item.displayName ?? string.Empty,
+                placementOffset = LhWorkVector3Dto.FromVector3(item.placementOffset),
+                defaultEulerAngles = LhWorkVector3Dto.FromVector3(item.defaultEulerAngles),
+                rootScale = LhWorkVector3Dto.FromVector3(item.prefab != null ? item.prefab.transform.localScale : Vector3.one),
+                scaleMultiplier = item.ResolvedScaleMultiplier,
             };
             FurnitureDefects.CopyInto(item.defects, entry.defects);
             AddRendererBoxes(item.prefab, entry);
@@ -151,6 +156,32 @@ public static class LhWebCatalogExporter
         }
     }
 
+    private static void ReadRoomDefaults(GameObject root, LhWebRoomDefaults defaults)
+    {
+        RoomManager roomManager = root.GetComponentInChildren<RoomManager>(true);
+        if (roomManager != null)
+        {
+            defaults.placementOffset = LhWorkVector3Dto.FromVector3(new SerializedObject(roomManager).FindProperty("roomSpawnLocalOffset").vector3Value);
+        }
+
+        RoomCreateManager createManager = root.GetComponentInChildren<RoomCreateManager>(true);
+        if (createManager != null)
+        {
+            var serialized = new SerializedObject(createManager);
+            float minimumSide = Mathf.Min(serialized.FindProperty("minimumRoomWidth").floatValue, serialized.FindProperty("minimumRoomHeight").floatValue);
+            defaults.drawMinimumEdgeLength = Mathf.Max(serialized.FindProperty("minimumPolygonEdgeLength").floatValue, minimumSide);
+            defaults.closeDistance = serialized.FindProperty("polygonCloseDistance").floatValue;
+        }
+
+        RoomHandleManager handleManager = root.GetComponentInChildren<RoomHandleManager>(true);
+        if (handleManager != null)
+        {
+            var serialized = new SerializedObject(handleManager);
+            defaults.cornerMinimumEdgeLength = serialized.FindProperty("minimumRoomEdgeLength").floatValue;
+            defaults.wallFaceSnapDistance = serialized.FindProperty("wallSnapDistance").floatValue;
+        }
+    }
+
     private static void ReadOpeningDefaults(SerializedObject serialized, LhWebOpeningDefaults defaults)
     {
         defaults.doorWidthMillimeters = serialized.FindProperty("defaultDoorWidthMillimeters").floatValue;
@@ -199,6 +230,19 @@ public static class LhWebCatalogExporter
                 if (openingManager != null)
                 {
                     ReadOpeningDefaults(new SerializedObject(openingManager), data.openingDefaults);
+                }
+
+                ReadRoomDefaults(root, data.roomDefaults);
+
+                FurniturePlacementManager placementManager = root.GetComponentInChildren<FurniturePlacementManager>(true);
+                if (placementManager != null)
+                {
+                    var serialized = new SerializedObject(placementManager);
+                    data.furnitureDefaults.rotationStepDegrees = serialized.FindProperty("rotationStepDegrees").floatValue;
+                    data.furnitureDefaults.placementYOffset = serialized.FindProperty("placementYOffset").floatValue;
+                    data.furnitureDefaults.snapToGrid = serialized.FindProperty("snapToGrid").boolValue;
+                    data.furnitureDefaults.gridSize = serialized.FindProperty("gridSize").floatValue;
+                    data.furnitureDefaults.overlapPadding = serialized.FindProperty("overlapPadding").floatValue;
                 }
             }
         }

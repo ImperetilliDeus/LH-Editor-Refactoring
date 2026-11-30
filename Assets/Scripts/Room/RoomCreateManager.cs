@@ -57,7 +57,6 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
     private readonly List<WallSnapSegment> wallSegmentSnapCandidates = new List<WallSnapSegment>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
     private readonly List<Room> cachedRooms = new List<Room>();
-    private readonly List<Vector3> cachedRoomVertices = new List<Vector3>();
     private readonly List<Vector3> cachedDraggedRoomVertices = new List<Vector3>();
     private readonly List<Vector3> polygonDraftVertices = new List<Vector3>();
     private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>();
@@ -138,11 +137,12 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
             return;
         }
 
-        List<Vector3> finalizedVertices = PolygonUtility.CreateSanitizedPolygonCopy(polygonVertices);
-        if (!RoomPolygonValidationUtility.IsValidPolygon(
-                finalizedVertices,
+        if (!RoomEditRules.TryPreparePolygon(
+                polygonVertices,
                 Mathf.Max(minimumPolygonEdgeLength, Mathf.Min(minimumRoomWidth, minimumRoomHeight)),
-                0.0001f))
+                null,
+                out List<Vector3> finalizedVertices,
+                out _))
         {
             isDrawingPolygon = true;
             UpdatePreviewFromPolygonDraft();
@@ -197,10 +197,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
             return;
         }
 
-        Vector3 lastPoint = polygonDraftVertices[polygonDraftVertices.Count - 1];
-        Vector3 delta = point - lastPoint;
-        delta.y = 0f;
-        if (delta.sqrMagnitude < minimumPolygonEdgeLength * minimumPolygonEdgeLength)
+        if (!RoomEditRules.CanAppendVertex(polygonDraftVertices, point, minimumPolygonEdgeLength))
         {
             return;
         }
@@ -263,15 +260,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
             return;
         }
 
-        Vector3 delta = currentPoint - roomDragStartPoint;
-        delta.y = 0f;
-
-        List<Vector3> movedVertices = new List<Vector3>(cachedDraggedRoomVertices.Count);
-        for (int i = 0; i < cachedDraggedRoomVertices.Count; i++)
-        {
-            movedVertices.Add(cachedDraggedRoomVertices[i] + delta);
-        }
-
+        List<Vector3> movedVertices = RoomEditRules.Translate(cachedDraggedRoomVertices, roomDragStartPoint, currentPoint);
         roomManager?.UpdateRoomPolygon(selectedRoom, movedVertices);
         roomHandleManager?.MarkDirty();
     }
@@ -603,14 +592,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
 
     private bool ShouldClosePolygon(Vector3 point)
     {
-        if (polygonDraftVertices.Count < 3)
-        {
-            return false;
-        }
-
-        Vector3 delta = point - polygonDraftVertices[0];
-        delta.y = 0f;
-        return delta.sqrMagnitude <= polygonCloseDistance * polygonCloseDistance;
+        return RoomEditRules.ShouldClosePolygon(polygonDraftVertices, point, polygonCloseDistance);
     }
 
     private bool IsPointerNearPolygonStart(Vector2 pointerScreenPosition)
@@ -815,32 +797,21 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         cachedRooms.Clear();
         cachedRooms.AddRange(roomManager.GetAllRooms());
 
-        Room bestRoom = null;
-        float bestArea = float.MaxValue;
+        List<Room> outlinedRooms = new List<Room>();
+        List<IReadOnlyList<Vector3>> outlines = new List<IReadOnlyList<Vector3>>();
         for (int i = 0; i < cachedRooms.Count; i++)
         {
             Room room = cachedRooms[i];
-            if (room == null || !room.TryGetOrderedVertices(cachedRoomVertices) || cachedRoomVertices.Count < 3)
+            List<Vector3> vertices = new List<Vector3>();
+            if (room != null && room.TryGetOrderedVertices(vertices) && vertices.Count >= 3)
             {
-                continue;
+                outlinedRooms.Add(room);
+                outlines.Add(vertices);
             }
-
-            if (!RoomCreateGeometryService.IsPointInsidePolygonXZ(worldPoint, cachedRoomVertices))
-            {
-                continue;
-            }
-
-            float area = Mathf.Abs(PolygonXZ.SignedArea(cachedRoomVertices));
-            if (area >= bestArea)
-            {
-                continue;
-            }
-
-            bestArea = area;
-            bestRoom = room;
         }
 
-        return bestRoom;
+        int picked = RoomEditRules.PickRoom(worldPoint, outlines);
+        return picked >= 0 ? outlinedRooms[picked] : null;
     }
 
     private bool TryGetPointerScreenPosition(out Vector2 pointerScreenPosition)

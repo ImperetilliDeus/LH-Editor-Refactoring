@@ -23,6 +23,29 @@ public class LhWebCatalogData
     public bool allowAutomaticRoomGeneration;
     // WallOpeningPlacementManager defaults in SampleScene, for doors and windows added in the web version.
     public LhWebOpeningDefaults openingDefaults = new LhWebOpeningDefaults();
+    // RoomManager, RoomCreateManager and RoomHandleManager values in SampleScene, for rooms drawn in the web version.
+    public LhWebRoomDefaults roomDefaults = new LhWebRoomDefaults();
+    // FurniturePlacementManager values in SampleScene, for furniture placed in the web version.
+    public LhWebFurnitureDefaults furnitureDefaults = new LhWebFurnitureDefaults();
+
+    // The catalog piece a saved or placed piece names, matched as the editor matches catalog codes.
+    public LhWebFurnitureItem FindFurniture(string code)
+    {
+        if (furniture == null || string.IsNullOrWhiteSpace(code))
+        {
+            return null;
+        }
+
+        for (int i = 0; i < furniture.Count; i++)
+        {
+            if (furniture[i] != null && FurnitureCatalogRules.MatchesCode(furniture[i].code, code))
+            {
+                return furniture[i];
+            }
+        }
+
+        return null;
+    }
 
     // The catalog entry an opening's model key names, matched as the editor matches it.
     public bool TryFindOpeningType(OpeningPlacementType type, string typeKey, out LhWebOpeningType entry)
@@ -46,6 +69,33 @@ public class LhWebCatalogData
 
         return false;
     }
+}
+
+// The editor's furniture placement settings.
+[Serializable]
+public class LhWebFurnitureDefaults
+{
+    public float rotationStepDegrees = 15f;
+    public float placementYOffset;
+    public bool snapToGrid;
+    public float gridSize = 10f;
+    public float overlapPadding = 0.05f;
+}
+
+// The editor's room drawing and corner editing settings, in world units.
+[Serializable]
+public class LhWebRoomDefaults
+{
+    // Where a new room's floor sits relative to the drawing plane (RoomManager.roomSpawnLocalOffset).
+    public LhWorkVector3Dto placementOffset = new LhWorkVector3Dto { x = 0f, y = 0.01f, z = 0f };
+    // Shortest edge of a drawn outline: max(minimumPolygonEdgeLength, min(minimumRoomWidth, minimumRoomHeight)).
+    public float drawMinimumEdgeLength = 0.1f;
+    // A click this close to the first point of a draft closes it.
+    public float closeDistance = 0.2f;
+    // Shortest edge while dragging a room corner (RoomHandleManager.minimumRoomEdgeLength).
+    public float cornerMinimumEdgeLength = 0.1f;
+    // RoomHandleManager.wallSnapDistance for the Shift wall-face snap.
+    public float wallFaceSnapDistance = 10f;
 }
 
 // New-opening sizes and the side wall the editor's opening tool uses, in millimetres as the scene stores them.
@@ -131,6 +181,13 @@ public class LhWebFurnitureItem
     public string prefabName = string.Empty;
     public LhWorkVector3Dto boundsSize;
     public List<FurnitureDefectCatalogEntry> defects = new List<FurnitureDefectCatalogEntry>();
+    // Placement: the menu name (blank: the prefab name), the offset from the pointer, the starting rotation, the
+    // prefab root's own scale and the catalog multiplier as resolved (a new piece's scale is their product).
+    public string displayName = string.Empty;
+    public LhWorkVector3Dto placementOffset;
+    public LhWorkVector3Dto defaultEulerAngles;
+    public LhWorkVector3Dto rootScale = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
+    public float scaleMultiplier = FurnitureCatalogRules.DefaultScaleMultiplier;
     // Each renderer's local bounds as eight corners in the prefab root's space; an instance's world bounds are the
     // box around these corners moved by the instance transform, as Renderer.bounds is.
     public List<LhWebRendererBox> rendererBoxes = new List<LhWebRendererBox>();

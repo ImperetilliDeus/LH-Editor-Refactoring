@@ -1,0 +1,7246 @@
+{
+  "source": "https://lhbaro.lh.or.kr/api/selectMblMntnFlwCsList.do",
+  "fetchedAt": "2026-11-30",
+  "mtrlList": [
+    {
+      "mblSpceCd": "049",
+      "mblSpceCdNm": "공용현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "937",
+      "mblMtrlCdNm": "현관키(카드형)"
+    },
+    {
+      "mblSpceCd": "049",
+      "mblSpceCdNm": "공용현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "938",
+      "mblMtrlCdNm": "현관키(고리형)"
+    },
+    {
+      "mblSpceCd": "049",
+      "mblSpceCdNm": "공용현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "095",
+      "mblMtrlCdNm": "스피커"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "932",
+      "mblMtrlCdNm": "[옵션]우물천정 간접조명"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "934",
+      "mblMtrlCdNm": "[옵션]시스템에어컨"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "019",
+      "mblMtrlCdNm": "난간"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "068",
+      "mblMtrlCdNm": "분전반"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "116",
+      "mblMtrlCdNm": "월패드"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "120",
+      "mblMtrlCdNm": "인터폰"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "902",
+      "mblMtrlCdNm": "아트월(타일형)"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "904",
+      "mblMtrlCdNm": "미서기문"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "931",
+      "mblMtrlCdNm": "[옵션]아트월"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "900",
+      "mblSpceCdNm": "거실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "128",
+      "mblMtrlCdNm": "점검구"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "905",
+      "mblMtrlCdNm": "리빙우드"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "907",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "935",
+      "mblMtrlCdNm": "[옵션]욕실다기능팬"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "940",
+      "mblMtrlCdNm": "욕실천정재"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "941",
+      "mblMtrlCdNm": "단열사춤(폼)"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "014",
+      "mblMtrlCdNm": "거울"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "072",
+      "mblMtrlCdNm": "비상콜"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "076",
+      "mblMtrlCdNm": "샤워부스"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "080",
+      "mblMtrlCdNm": "세면대"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "104",
+      "mblMtrlCdNm": "액세서리"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "105",
+      "mblMtrlCdNm": "양변기"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "111",
+      "mblMtrlCdNm": "욕실장"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "112",
+      "mblMtrlCdNm": "욕조"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "418",
+      "mblMtrlCdNm": "비데"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "908",
+      "mblMtrlCdNm": "잡철"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "970",
+      "mblMtrlCdNm": "안전손잡이"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "972",
+      "mblMtrlCdNm": "샤워좌식의자"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "020",
+      "mblMtrlCdNm": "난방배관"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "037",
+      "mblMtrlCdNm": "마블씰"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "901",
+      "mblSpceCdNm": "욕실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "007",
+      "mblMtrlCdNm": "가스경보기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "010",
+      "mblMtrlCdNm": "쿡탑"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "034",
+      "mblMtrlCdNm": "렌지후드"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "100",
+      "mblMtrlCdNm": "싱크대"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "119",
+      "mblMtrlCdNm": "음식물탈수기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "127",
+      "mblMtrlCdNm": "절수형페달"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "133",
+      "mblMtrlCdNm": "주방TV"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "134",
+      "mblMtrlCdNm": "주방가구"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "139",
+      "mblMtrlCdNm": "차단기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "245",
+      "mblMtrlCdNm": "자동식소화기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "280",
+      "mblMtrlCdNm": "상판"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "924",
+      "mblMtrlCdNm": "[옵션]주방벽"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "925",
+      "mblMtrlCdNm": "씽크볼"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "926",
+      "mblMtrlCdNm": "[옵션]주방 장식장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "927",
+      "mblMtrlCdNm": "[옵션]아일랜드장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "929",
+      "mblMtrlCdNm": "[옵션]냉장고장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "930",
+      "mblMtrlCdNm": "[옵션]키큰수납장"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "933",
+      "mblMtrlCdNm": "[옵션]하이브리드쿡탑"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "127",
+      "mblMtrlCdNm": "절수형페달"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "275",
+      "mblMtrlCdNm": "온수분배기"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "902",
+      "mblSpceCdNm": "주방",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "934",
+      "mblMtrlCdNm": "[옵션]시스템에어컨"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "910",
+      "mblMtrlCdNm": "시스템가구"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "911",
+      "mblMtrlCdNm": "중문"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "915",
+      "mblMtrlCdNm": "[옵션]붙박이장(슬라이딩)"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "916",
+      "mblMtrlCdNm": "[옵션]화장대"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "903",
+      "mblSpceCdNm": "침실1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "035",
+      "mblMtrlCdNm": "마감재"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "194",
+      "mblMtrlCdNm": "빨래건조대"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "276",
+      "mblMtrlCdNm": "우수배관"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "019",
+      "mblMtrlCdNm": "난간"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "027",
+      "mblMtrlCdNm": "도시가스배관"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "065",
+      "mblMtrlCdNm": "보일러"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "081",
+      "mblMtrlCdNm": "세탁기"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "233",
+      "mblMtrlCdNm": "가스검침"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "316",
+      "mblMtrlCdNm": "완강기"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "026",
+      "mblMtrlCdNm": "인조대리석"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "904",
+      "mblSpceCdNm": "발코니1",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "081",
+      "mblMtrlCdNm": "세탁기"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "912",
+      "mblMtrlCdNm": "터닝도어"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "905",
+      "mblSpceCdNm": "세탁실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "007",
+      "mblMtrlCdNm": "가스경보기"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "050",
+      "mblMtrlCdNm": "발열선"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "065",
+      "mblMtrlCdNm": "보일러"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "906",
+      "mblSpceCdNm": "보일러실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "914",
+      "mblMtrlCdNm": "PVC천장재"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "913",
+      "mblMtrlCdNm": "발코니환기캡"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "907",
+      "mblSpceCdNm": "다용도실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "315",
+      "mblMtrlCdNm": "화장대"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "910",
+      "mblMtrlCdNm": "시스템가구"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "917",
+      "mblMtrlCdNm": "[옵션]슬라이딩도어"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "918",
+      "mblMtrlCdNm": "[옵션]시스템선반"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "908",
+      "mblSpceCdNm": "드레스룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "014",
+      "mblMtrlCdNm": "거울"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "016",
+      "mblMtrlCdNm": "계량기"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "028",
+      "mblMtrlCdNm": "도어록"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "031",
+      "mblMtrlCdNm": "도어클로저"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "068",
+      "mblMtrlCdNm": "분전반"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "098",
+      "mblMtrlCdNm": "신발장"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "142",
+      "mblMtrlCdNm": "도어폰"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "159",
+      "mblMtrlCdNm": "현관문"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "340",
+      "mblMtrlCdNm": "자석감지기"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "901",
+      "mblMtrlCdNm": "생활정보기"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "908",
+      "mblMtrlCdNm": "잡철"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "911",
+      "mblMtrlCdNm": "중문"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "919",
+      "mblMtrlCdNm": "[옵션]팬트리"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "921",
+      "mblMtrlCdNm": "[옵션]대형팬트리"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "922",
+      "mblMtrlCdNm": "[옵션]팬트리(시스템선반)"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "939",
+      "mblMtrlCdNm": "키박스"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "026",
+      "mblMtrlCdNm": "인조대리석"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "909",
+      "mblSpceCdNm": "현관",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "934",
+      "mblMtrlCdNm": "[옵션]시스템에어컨"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "915",
+      "mblMtrlCdNm": "[옵션]붙박이장(슬라이딩)"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "919",
+      "mblMtrlCdNm": "[옵션]팬트리"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "920",
+      "mblMtrlCdNm": "[옵션]침실연결 슬라이딩도어"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "910",
+      "mblSpceCdNm": "침실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "911",
+      "mblSpceCdNm": "침실3",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "912",
+      "mblSpceCdNm": "침실4",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "128",
+      "mblMtrlCdNm": "점검구"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "905",
+      "mblMtrlCdNm": "리빙우드"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "907",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "014",
+      "mblMtrlCdNm": "거울"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "072",
+      "mblMtrlCdNm": "비상콜"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "076",
+      "mblMtrlCdNm": "샤워부스"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "080",
+      "mblMtrlCdNm": "세면대"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "104",
+      "mblMtrlCdNm": "액세서리"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "105",
+      "mblMtrlCdNm": "양변기"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "111",
+      "mblMtrlCdNm": "욕실장"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "112",
+      "mblMtrlCdNm": "욕조"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "418",
+      "mblMtrlCdNm": "비데"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "970",
+      "mblMtrlCdNm": "안전손잡이"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "020",
+      "mblMtrlCdNm": "난방배관"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "037",
+      "mblMtrlCdNm": "마블씰"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "913",
+      "mblSpceCdNm": "부부욕실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "315",
+      "mblMtrlCdNm": "화장대"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "910",
+      "mblMtrlCdNm": "시스템가구"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "914",
+      "mblSpceCdNm": "팬트리",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "934",
+      "mblMtrlCdNm": "[옵션]시스템에어컨"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "915",
+      "mblMtrlCdNm": "[옵션]붙박이장(슬라이딩)"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "919",
+      "mblMtrlCdNm": "[옵션]팬트리"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "920",
+      "mblMtrlCdNm": "[옵션]침실연결 슬라이딩도어"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "915",
+      "mblSpceCdNm": "알파룸",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "194",
+      "mblMtrlCdNm": "빨래건조대"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "276",
+      "mblMtrlCdNm": "우수배관"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "019",
+      "mblMtrlCdNm": "난간"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "027",
+      "mblMtrlCdNm": "도시가스배관"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "081",
+      "mblMtrlCdNm": "세탁기"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "233",
+      "mblMtrlCdNm": "가스검침"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "316",
+      "mblMtrlCdNm": "완강기"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "909",
+      "mblMtrlCdNm": "피난사다리"
+    },
+    {
+      "mblSpceCd": "916",
+      "mblSpceCdNm": "대피소",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "194",
+      "mblMtrlCdNm": "빨래건조대"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "276",
+      "mblMtrlCdNm": "우수배관"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "013",
+      "mblMtrlCdNm": "강제창호"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "019",
+      "mblMtrlCdNm": "난간"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "027",
+      "mblMtrlCdNm": "도시가스배관"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "081",
+      "mblMtrlCdNm": "세탁기"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "233",
+      "mblMtrlCdNm": "가스검침"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "316",
+      "mblMtrlCdNm": "완강기"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "917",
+      "mblSpceCdNm": "실외기실",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "975",
+      "mblMtrlCdNm": "실외기"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "185",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "315",
+      "mblMtrlCdNm": "화장대"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "910",
+      "mblMtrlCdNm": "시스템가구"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "918",
+      "mblSpceCdNm": "현관창고",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "128",
+      "mblMtrlCdNm": "점검구"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "905",
+      "mblMtrlCdNm": "리빙우드"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "907",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "014",
+      "mblMtrlCdNm": "거울"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "072",
+      "mblMtrlCdNm": "비상콜"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "076",
+      "mblMtrlCdNm": "샤워부스"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "080",
+      "mblMtrlCdNm": "세면대"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "104",
+      "mblMtrlCdNm": "액세서리"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "105",
+      "mblMtrlCdNm": "양변기"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "111",
+      "mblMtrlCdNm": "욕실장"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "112",
+      "mblMtrlCdNm": "욕조"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "418",
+      "mblMtrlCdNm": "비데"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "908",
+      "mblMtrlCdNm": "잡철"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "970",
+      "mblMtrlCdNm": "안전손잡이"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "020",
+      "mblMtrlCdNm": "난방배관"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "037",
+      "mblMtrlCdNm": "마블씰"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "919",
+      "mblSpceCdNm": "욕실(UBR)",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "128",
+      "mblMtrlCdNm": "점검구"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "905",
+      "mblMtrlCdNm": "리빙우드"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "907",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "935",
+      "mblMtrlCdNm": "[옵션]욕실다기능팬"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "940",
+      "mblMtrlCdNm": "욕실천정재"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "941",
+      "mblMtrlCdNm": "단열사춤(폼)"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "014",
+      "mblMtrlCdNm": "거울"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "072",
+      "mblMtrlCdNm": "비상콜"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "076",
+      "mblMtrlCdNm": "샤워부스"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "080",
+      "mblMtrlCdNm": "세면대"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "104",
+      "mblMtrlCdNm": "액세서리"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "105",
+      "mblMtrlCdNm": "양변기"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "111",
+      "mblMtrlCdNm": "욕실장"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "112",
+      "mblMtrlCdNm": "욕조"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "418",
+      "mblMtrlCdNm": "비데"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "908",
+      "mblMtrlCdNm": "잡철"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "970",
+      "mblMtrlCdNm": "안전손잡이"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "020",
+      "mblMtrlCdNm": "난방배관"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "037",
+      "mblMtrlCdNm": "마블씰"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "920",
+      "mblSpceCdNm": "욕실2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "018",
+      "mblMtrlCdNm": "급수/급탕배관"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "109",
+      "mblMtrlCdNm": "오/배수배관"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "194",
+      "mblMtrlCdNm": "빨래건조대"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "264",
+      "mblMtrlCdNm": "배관/배선"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "276",
+      "mblMtrlCdNm": "우수배관"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "001",
+      "mblMtrlCdNm": "AL창호"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "019",
+      "mblMtrlCdNm": "난간"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "027",
+      "mblMtrlCdNm": "도시가스배관"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "079",
+      "mblMtrlCdNm": "선반"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "081",
+      "mblMtrlCdNm": "세탁기"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "087",
+      "mblMtrlCdNm": "수납장"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "092",
+      "mblMtrlCdNm": "수전"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "233",
+      "mblMtrlCdNm": "가스검침"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "316",
+      "mblMtrlCdNm": "완강기"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "026",
+      "mblMtrlCdNm": "인조대리석"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "058",
+      "mblMtrlCdNm": "배수트랩"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "147",
+      "mblMtrlCdNm": "타일"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "921",
+      "mblSpceCdNm": "발코니2",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "032",
+      "mblMtrlCdNm": "동체감지기"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "044",
+      "mblMtrlCdNm": "몰딩"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "094",
+      "mblMtrlCdNm": "스프링클러"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "107",
+      "mblMtrlCdNm": "에어컨"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "132",
+      "mblMtrlCdNm": "조명기구"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "163",
+      "mblMtrlCdNm": "화재감지기"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "166",
+      "mblMtrlCdNm": "환기설비"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "934",
+      "mblMtrlCdNm": "[옵션]시스템에어컨"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "1",
+      "mblLocCdNm": "천장",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "004",
+      "mblMtrlCdNm": "PL창호"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "043",
+      "mblMtrlCdNm": "목제창호"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "070",
+      "mblMtrlCdNm": "붙박이장"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "077",
+      "mblMtrlCdNm": "석고보드"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "093",
+      "mblMtrlCdNm": "스위치"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "096",
+      "mblMtrlCdNm": "시멘트"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "117",
+      "mblMtrlCdNm": "유리"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "146",
+      "mblMtrlCdNm": "콘센트"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "150",
+      "mblMtrlCdNm": "통신단자함"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "155",
+      "mblMtrlCdNm": "페인트"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "261",
+      "mblMtrlCdNm": "도배"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "274",
+      "mblMtrlCdNm": "온도조절기"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "906",
+      "mblMtrlCdNm": "문"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "915",
+      "mblMtrlCdNm": "[옵션]붙박이장(슬라이딩)"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "919",
+      "mblMtrlCdNm": "[옵션]팬트리"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "920",
+      "mblMtrlCdNm": "[옵션]침실연결 슬라이딩도어"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "2",
+      "mblLocCdNm": "벽",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "015",
+      "mblMtrlCdNm": "걸레받이"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "036",
+      "mblMtrlCdNm": "마루"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "099",
+      "mblMtrlCdNm": "실리콘"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "125",
+      "mblMtrlCdNm": "장판"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "900",
+      "mblMtrlCdNm": "누수"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "936",
+      "mblMtrlCdNm": "[옵션]기능성륨카펫"
+    },
+    {
+      "mblSpceCd": "922",
+      "mblSpceCdNm": "침실2+알파룸통합",
+      "mblLocCd": "3",
+      "mblLocCdNm": "바닥",
+      "mblMtrlCd": "974",
+      "mblMtrlCdNm": "기타"
+    }
+  ]
+}

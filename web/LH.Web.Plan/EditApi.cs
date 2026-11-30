@@ -13,6 +13,21 @@ namespace LH.Web.Plan
         public PlanPoint? Point { get; set; }
         public string Text { get; set; } = string.Empty;
         public List<PlanOpeningType>? OpeningTypes { get; set; }
+        public List<string>? RoomTypes { get; set; }
+        public List<PlanFurnitureItem>? FurnitureItems { get; set; }
+        public List<PlanDefectOption>? DefectOptions { get; set; }
+        public bool Valid { get; set; }
+        public int Index { get; set; } = -1;
+    }
+
+    // A catalog piece the furniture menu offers.
+    public sealed class PlanFurnitureItem
+    {
+        public string Code { get; set; } = string.Empty;
+        // The menu label: the display name, else the prefab name.
+        public string DisplayName { get; set; } = string.Empty;
+        // The location the menu starts at for it.
+        public string Location { get; set; } = string.Empty;
     }
 
     // A door or window model the page offers, from the catalog.
@@ -35,7 +50,7 @@ namespace LH.Web.Plan
 
         private static EditSession? session;
 
-        public static EditSession Session => session ??= new EditSession(SceneExporter.Catalog);
+        public static EditSession Session => session ??= new EditSession(SceneExporter.Catalog, SceneExporter.DefectCodes);
 
         public static string New()
         {
@@ -156,6 +171,280 @@ namespace LH.Web.Plan
 
                 return new EditResult { Ok = true, OpeningTypes = types };
             });
+        }
+
+        public static string FurnitureItems()
+        {
+            return Run(() =>
+            {
+                var items = new List<PlanFurnitureItem>();
+                foreach (LhWebFurnitureItem item in Session.FurnitureItems)
+                {
+                    if (item != null && !string.IsNullOrWhiteSpace(item.code))
+                    {
+                        items.Add(new PlanFurnitureItem
+                        {
+                            Code = item.code,
+                            DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName,
+                            Location = Session.PendingLocation(item.code),
+                        });
+                    }
+                }
+
+                return new EditResult { Ok = true, FurnitureItems = items };
+            });
+        }
+
+        // The defect entries for a catalog piece before placing (itemCode) or the selected piece (empty itemCode).
+        public static string FurnitureDefects(string itemCode)
+        {
+            return Run(() => new EditResult { Ok = true, DefectOptions = Session.FurnitureDefectOptions(itemCode) });
+        }
+
+        public static string SetFurnitureDefect(string itemCode, string materialCode, bool selected)
+        {
+            return Run(() =>
+            {
+                if (!Session.SetFurnitureDefect(itemCode, materialCode, selected))
+                {
+                    return Fail("하자를 바꿀 수 없습니다.");
+                }
+
+                EditResult result = WithPlan();
+                result.DefectOptions = Session.FurnitureDefectOptions(itemCode);
+                return result;
+            });
+        }
+
+        public static string SetPendingFurnitureLocation(string itemCode, string location)
+        {
+            return Run(() =>
+            {
+                if (!Session.SetPendingFurnitureLocation(itemCode, location))
+                {
+                    return Fail("카탈로그에 없는 가구입니다.");
+                }
+
+                return new EditResult { Ok = true, DefectOptions = Session.FurnitureDefectOptions(itemCode) };
+            });
+        }
+
+        public static string BeginFurniturePlacement(string itemCode, string location)
+        {
+            return Run(() => Session.BeginFurniturePlacement(itemCode, location) ? WithPlan() : Fail("카탈로그에 없는 가구입니다."));
+        }
+
+        public static string PreviewFurniture(double x, double y)
+        {
+            return Run(() =>
+            {
+                bool valid = Session.PreviewFurniture(ToWorld(x, y));
+                EditResult result = WithPlan();
+                result.Valid = valid;
+                return result;
+            });
+        }
+
+        public static string CommitFurniture()
+        {
+            return Run(() => Session.CommitFurniture() ? WithPlan() : Fail("여기에는 놓을 수 없습니다. 방 안의 빈 곳에 놓으세요."));
+        }
+
+        public static string CancelFurniturePlacement()
+        {
+            return Run(() =>
+            {
+                Session.CancelFurniturePlacement();
+                return WithPlan();
+            });
+        }
+
+        public static string FurnitureAt(double x, double y)
+        {
+            return Run(() => new EditResult { Ok = true, Index = Session.FurnitureAt(ToWorld(x, y)) });
+        }
+
+        public static string SelectFurniture(int index)
+        {
+            return Run(() =>
+            {
+                Session.SelectFurniture(index);
+                return WithPlan();
+            });
+        }
+
+        public static string BeginFurnitureMove(int index, double x, double y)
+        {
+            return Run(() => Session.BeginFurnitureMove(index, ToWorld(x, y)) ? WithPlan() : Fail("이 가구는 옮길 수 없습니다."));
+        }
+
+        public static string MoveFurniture(double x, double y)
+        {
+            return Run(() =>
+            {
+                bool valid = Session.MoveFurniture(ToWorld(x, y));
+                EditResult result = WithPlan();
+                result.Valid = valid;
+                return result;
+            });
+        }
+
+        public static string EndFurnitureMove()
+        {
+            return Run(() =>
+            {
+                Session.EndFurnitureMove();
+                return WithPlan();
+            });
+        }
+
+        public static string RotateFurniture(int direction)
+        {
+            return Run(() => Session.RotateFurniture(direction) ? WithPlan() : Fail("돌릴 가구가 없습니다."));
+        }
+
+        public static string SetFurnitureLocation(string location)
+        {
+            return Run(() => Session.SetFurnitureLocation(location) ? WithPlan() : Fail("선택한 가구가 없습니다."));
+        }
+
+        public static string DeleteSelectedFurniture()
+        {
+            return Run(() => Session.DeleteSelectedFurniture() ? WithPlan() : Fail("선택한 가구가 없습니다."));
+        }
+
+        // Room type names in catalog order, as the room panel's dropdown lists them.
+        public static string RoomTypes()
+        {
+            return Run(() =>
+            {
+                var names = new List<string>();
+                foreach (LhWebRoomType type in SceneExporter.Catalog.roomTypes)
+                {
+                    string name = (type?.name ?? string.Empty).Trim();
+                    if (name.Length > 0 && !names.Contains(name))
+                    {
+                        names.Add(name);
+                    }
+                }
+
+                return new EditResult { Ok = true, RoomTypes = names };
+            });
+        }
+
+        // The room under the point in Index (-1 for none); nothing changes.
+        public static string RoomAt(double x, double y)
+        {
+            return Run(() => new EditResult { Ok = true, Index = Session.RoomAt(ToWorld(x, y)) });
+        }
+
+        public static string SnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers)
+        {
+            return Run(() =>
+            {
+                Vector3? anchor = hasAnchor ? ToWorld(anchorX, anchorY) : (Vector3?)null;
+                Vector3 point = Session.SnapRoomPoint(ToWorld(x, y), anchor, ParsePoints(draftJson), ToModifiers(modifiers));
+                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(point) };
+            });
+        }
+
+        // pointsJson is [x0, y0, x1, y1, ...] in plan coordinates.
+        public static string AddRoom(string pointsJson)
+        {
+            return Run(() =>
+            {
+                string error = Session.AddRoom(ParsePoints(pointsJson));
+                return error.Length > 0 ? Fail(error) : WithPlan();
+            });
+        }
+
+        public static string SelectRoom(int roomIndex)
+        {
+            return Run(() =>
+            {
+                Session.SelectRoom(roomIndex);
+                return WithPlan();
+            });
+        }
+
+        public static string BeginRoomDrag(int roomIndex, double x, double y, int modifiers)
+        {
+            return Run(() => Session.BeginRoomDrag(roomIndex, ToWorld(x, y), ToModifiers(modifiers)) ? WithPlan() : Fail("이 방은 옮길 수 없습니다."));
+        }
+
+        public static string DragRoom(double x, double y, int modifiers)
+        {
+            return Run(() =>
+            {
+                Session.DragRoom(ToWorld(x, y), ToModifiers(modifiers));
+                return WithPlan();
+            });
+        }
+
+        public static string BeginRoomVertexDrag(int vertexIndex)
+        {
+            return Run(() => Session.BeginRoomVertexDrag(vertexIndex) ? WithPlan() : Fail("이 꼭짓점은 옮길 수 없습니다."));
+        }
+
+        public static string DragRoomVertex(double x, double y, int modifiers)
+        {
+            return Run(() =>
+            {
+                Vector3 point = Session.DragRoomVertex(ToWorld(x, y), ToModifiers(modifiers));
+                EditResult result = WithPlan();
+                result.Point = FloorPlanBuilder.ToPoint(point);
+                return result;
+            });
+        }
+
+        public static string EndRoomDrag()
+        {
+            return Run(() =>
+            {
+                Session.EndRoomDrag();
+                return WithPlan();
+            });
+        }
+
+        // A null-like empty argument keeps that value: pass the current value to keep it. Texture codes left blank
+        // fall back to the defaults.
+        public static string SetRoomMetadata(string name, string roomCode, string nativeCode, string floorTextureCode, string ceilingTextureCode)
+        {
+            return Run(() => Session.SetRoomMetadata(name, roomCode, nativeCode, floorTextureCode, ceilingTextureCode) ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        public static string SetRoomType(string typeKey)
+        {
+            return Run(() => Session.SetRoomType(typeKey) ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        public static string SetRoomBaseboardMode(int mode)
+        {
+            return Run(() => Session.SetRoomBaseboardMode(mode) ? WithPlan() : Fail("걸레받이 설정을 바꿀 수 없습니다."));
+        }
+
+        public static string DeleteSelectedRoom()
+        {
+            return Run(() => Session.DeleteSelectedRoom() ? WithPlan() : Fail("선택한 방이 없습니다."));
+        }
+
+        private static List<Vector3> ParsePoints(string pointsJson)
+        {
+            var points = new List<Vector3>();
+            if (string.IsNullOrWhiteSpace(pointsJson))
+            {
+                return points;
+            }
+
+            string[] parts = pointsJson.Trim().TrimStart('[').TrimEnd(']').Split(',', StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i + 1 < parts.Length; i += 2)
+            {
+                points.Add(ToWorld(
+                    double.Parse(parts[i], System.Globalization.CultureInfo.InvariantCulture),
+                    double.Parse(parts[i + 1], System.Globalization.CultureInfo.InvariantCulture)));
+            }
+
+            return points;
         }
 
         public static string SelectOpening(int wallIndex, int openingIndex)

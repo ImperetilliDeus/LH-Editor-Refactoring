@@ -38,6 +38,12 @@ namespace LH.Web.Plan
         };
 
         private readonly LhWebCatalogData catalog;
+        private readonly LhDefectMaterialCodeList defectCodes;
+
+        // What the furniture menu remembers per catalog piece before it is placed: its defects and install location
+        // (FurnitureDefectPanelController.selectedDefectsByItemKey / selectedLocationByItemKey).
+        private readonly Dictionary<string, List<FurnitureDefectCatalogEntry>> pendingDefects = new Dictionary<string, List<FurnitureDefectCatalogEntry>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> pendingLocations = new Dictionary<string, string>(StringComparer.Ordinal);
         private LhWorkStateDto document = LhWorkStateDto.CreateEmpty();
         private int nextVertexId = 1;
 
@@ -47,9 +53,10 @@ namespace LH.Web.Plan
         private Vector3 dragAnchor;
         private List<LhWorkWallDto>? dragBaseline;
 
-        public EditSession(LhWebCatalogData catalog)
+        public EditSession(LhWebCatalogData catalog, LhDefectMaterialCodeList? defectCodes = null)
         {
             this.catalog = catalog ?? new LhWebCatalogData();
+            this.defectCodes = defectCodes ?? new LhDefectMaterialCodeList();
         }
 
         public LhWorkStateDto Document => document;
@@ -59,6 +66,27 @@ namespace LH.Web.Plan
 
         // Index into the selected wall's openings, or -1 when the wall itself is selected.
         public int SelectedOpening { get; private set; } = -1;
+
+        // Index into the document's rooms, or -1. A room and a wall are never selected together.
+        public int SelectedRoom { get; private set; } = -1;
+
+        // Index into the document's furniture, or -1; never together with a wall or a room.
+        public int SelectedFurniture { get; private set; } = -1;
+
+        // The piece being placed and where its preview stands, or null.
+        private LhWebFurnitureItem? placingItem;
+        private string placingLocation = string.Empty;
+        private float placingYaw;
+        private Vector3 placingPointer;
+        private FurniturePlacement? placement;
+
+        // The selected piece being dragged: its state before the drag and the pointer-to-pivot offset.
+        private LhWorkFurnitureDto? furnitureMoveBaseline;
+        private Vector3 furnitureMoveGrip;
+
+        private List<Vector3>? roomDragBaseline;
+        private Vector3 roomDragStart;
+        private int roomDragVertex = -1;
 
         public bool IsDragging => draggingVertexId > 0;
 
@@ -161,6 +189,8 @@ namespace LH.Web.Plan
         {
             SelectedWall = wallIndex >= 0 && wallIndex < document.walls.Count ? wallIndex : -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
+            SelectedFurniture = -1;
         }
 
         // The selected wall goes, with its openings, and so does every room built from it.
@@ -175,6 +205,7 @@ namespace LH.Web.Plan
             document.walls.RemoveAt(SelectedWall);
             SelectedWall = -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
             if (!string.IsNullOrWhiteSpace(wall.id))
             {
                 document.rooms.RemoveAll(room => room?.wallIds != null && room.wallIds.Contains(wall.id));
@@ -495,6 +526,831 @@ namespace LH.Web.Plan
             return definition.HasValue ? definition.Value.sizeLimits : (OpeningSizeLimits?)null;
         }
 
+        // Where a click while drawing a room lands: the wall drawing snap, with the room corners and the outline drawn
+        // so far as extra vertices (RoomCreateManager). Without an anchor the point is its own anchor.
+        public Vector3 SnapRoomPoint(Vector3 raw, Vector3? anchor, IReadOnlyList<Vector3>? draft, EditModifiers modifiers, int ignoredRoom = -1)
+        {
+            raw.y = PlaneY;
+            List<Vector3> vertices = CollectVertexPoints(0);
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                if (i != ignoredRoom && document.rooms[i]?.boundaryVertices != null)
+                {
+                    foreach (LhWorkVector3Dto vertex in document.rooms[i].boundaryVertices)
+                    {
+                        vertices.Add(vertex.ToVector3());
+                    }
+                }
+            }
+
+            if (draft != null)
+            {
+                vertices.AddRange(draft);
+            }
+
+            return WallSnapRules.SnapWallDrawPoint(
+                raw,
+                anchor ?? raw,
+                ToSnapModifiers(modifiers),
+                SnapSettings,
+                vertices,
+                CollectSnapSegments(-1)).Point;
+        }
+
+        // A hand-drawn room from the clicked outline (RoomManager.CreateRoomFromPolygon): cleaned up, checked, and
+        // added with the editor's defaults, or the existing room with the same outline. The room is selected. An
+        // empty string, or why there is no room.
+        public string AddRoom(IReadOnlyList<Vector3> outline)
+        {
+            if (!RoomEditRules.TryPreparePolygon(outline, catalog.roomDefaults.drawMinimumEdgeLength, RoomOutlines(), out List<Vector3> sanitized, out int equivalent))
+            {
+                return "방 모양이 올바르지 않습니다. 변이 너무 짧거나 서로 교차합니다.";
+            }
+
+            if (equivalent >= 0)
+            {
+                SelectRoom(equivalent);
+                return string.Empty;
+            }
+
+            var room = new LhWorkRoomDto
+            {
+                name = WallNames.RoomObjectName(document.rooms.Count),
+                floorTextureCode = RoomTextureCodes.Effective(null, catalog.defaultFloorTextureCode),
+                ceilingTextureCode = RoomTextureCodes.Effective(null, catalog.defaultCeilingTextureCode),
+                isManualRoom = true,
+                placementOffset = catalog.roomDefaults.placementOffset,
+                boundaryVertices = ToDtos(sanitized),
+            };
+            document.rooms.Add(room);
+            SelectRoom(document.rooms.Count - 1);
+            return string.Empty;
+        }
+
+        public void SelectRoom(int roomIndex)
+        {
+            SelectedWall = -1;
+            SelectedOpening = -1;
+            SelectedFurniture = -1;
+            SelectedRoom = roomIndex >= 0 && roomIndex < document.rooms.Count ? roomIndex : -1;
+        }
+
+        // Every catalog piece, as the furniture menu lists it.
+        public IReadOnlyList<LhWebFurnitureItem> FurnitureItems => catalog.furniture ?? new List<LhWebFurnitureItem>();
+
+        // Starts placing a catalog piece at the given install location (FurniturePlacementManager.BeginPlacement);
+        // nothing is selected meanwhile. False for an unknown code.
+        public bool BeginFurniturePlacement(string itemCode, string location)
+        {
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                return false;
+            }
+
+            Select(-1);
+            placingItem = item;
+            if (!string.IsNullOrWhiteSpace(location))
+            {
+                SetPendingFurnitureLocation(item.code, location);
+            }
+
+            placingLocation = PendingLocation(item.code);
+            placingYaw = 0f;
+            placement = null;
+            return true;
+        }
+
+        // Moves the preview to the pointer; true when it may be placed there.
+        public bool PreviewFurniture(Vector3 pointer)
+        {
+            if (placingItem == null)
+            {
+                return false;
+            }
+
+            placingPointer = pointer;
+            Vector3 scale = FurniturePlacementRules.ScaleForNewPiece(placingItem.rootScale.ToVector3(), placingItem.scaleMultiplier);
+            placement = Place(placingItem, pointer, placingYaw, scale, null, -1);
+            return placement.Valid;
+        }
+
+        // Places the piece where the preview is (FurniturePlacementManager.TryCommitPlacement) and selects it. False
+        // when the preview is not on a free spot in a room.
+        public bool CommitFurniture()
+        {
+            if (placingItem == null || placement == null || !placement.Valid)
+            {
+                return false;
+            }
+
+            LhWorkRoomDto? room = FurniturePlacementRules.CommitRoom(MembershipRoom(null, placement.Bounds, placement.Position), placement.Room);
+            List<FurnitureDefectCatalogEntry> defects = FurnitureDefects.Clone(PendingDefects(placingItem));
+            var piece = new LhWorkFurnitureDto
+            {
+                catalogCode = placingItem.code ?? string.Empty,
+                exportCode = FurnitureCatalogRules.ResolveExportCode(placingItem.exportCode, placingItem.code),
+                nativeCode = placingItem.nativeCode ?? string.Empty,
+                name = placingItem.prefabName ?? string.Empty,
+                furnishLocationCode = placingLocation,
+                position = LhWorkVector3Dto.FromVector3(placement.Position),
+                eulerAngles = LhWorkVector3Dto.FromVector3(placement.EulerAngles),
+                localScale = LhWorkVector3Dto.FromVector3(placement.Scale),
+                isPlaced = true,
+            };
+            SetFurnitureRoom(piece, room, defects);
+            document.furniture.Add(piece);
+            CancelFurniturePlacement();
+            SelectFurniture(document.furniture.Count - 1);
+            return true;
+        }
+
+        // The install location a catalog piece is placed at: what the menu last chose for it, else its first default
+        // defect's location, else the wall.
+        public string PendingLocation(string itemCode)
+        {
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                return FurniturePlacementRules.InitialLocation(string.Empty);
+            }
+
+            return pendingLocations.TryGetValue(item.code, out string? location) ? location : FurnitureDefectRules.PendingLocation(item.defects);
+        }
+
+        public bool SetPendingFurnitureLocation(string itemCode, string location)
+        {
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                return false;
+            }
+
+            pendingLocations[item.code] = FurniturePlacementRules.InitialLocation(location);
+            if (placingItem == item)
+            {
+                placingLocation = pendingLocations[item.code];
+            }
+
+            return true;
+        }
+
+        // The defect entries offered for the install location of a catalog piece before placing (itemCode), or of the
+        // selected piece (empty itemCode), each with whether it is ticked.
+        public List<PlanDefectOption> FurnitureDefectOptions(string itemCode)
+        {
+            var options = new List<PlanDefectOption>();
+            if (!TryGetDefectTarget(itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out _))
+            {
+                return options;
+            }
+
+            foreach (LhDefectMaterialCode option in FurnitureDefectRules.Options(defectCodes, location))
+            {
+                options.Add(new PlanDefectOption
+                {
+                    MaterialCode = option.mblMtrlCd,
+                    Name = FurnitureDefectRules.Label(option),
+                    Selected = FurnitureDefectRules.IsSelected(defects, option),
+                });
+            }
+
+            return options;
+        }
+
+        // Ticks or unticks an entry (FurnitureDefectPanelController.HandleDefectToggleChanged). A placed piece takes
+        // its room's code as the maintenance code and the install location the list was shown for.
+        public bool SetFurnitureDefect(string itemCode, string materialCode, bool selected)
+        {
+            if (!TryGetDefectTarget(itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out LhWorkFurnitureDto? piece))
+            {
+                return false;
+            }
+
+            LhDefectMaterialCode? option = FurnitureDefectRules.Options(defectCodes, location).Find(candidate => string.Equals(candidate.mblMtrlCd, materialCode, StringComparison.Ordinal));
+            if (option == null)
+            {
+                return false;
+            }
+
+            if (piece == null)
+            {
+                FurnitureDefects.Toggle(defects, FurnitureDefectRules.EntryFor(option, location, null), selected);
+                LhWebFurnitureItem item = catalog.FindFurniture(itemCode)!;
+                pendingLocations[item.code] = location;
+                return true;
+            }
+
+            LhWorkRoomDto? room = RoomNamed(piece.roomName);
+            string roomCode = room != null ? LhWorkStateLoadReplay.ResolveRoomCode(room.roomCode, room.roomTypeKey, catalog) : string.Empty;
+            FurnitureDefects.Toggle(defects, FurnitureDefectRules.EntryFor(option, location, roomCode), selected);
+            piece.furnishLocationCode = location;
+            piece.defects = ToDefectDtos(defects);
+            return true;
+        }
+
+        private bool TryGetDefectTarget(string itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out LhWorkFurnitureDto? piece)
+        {
+            piece = null;
+            if (string.IsNullOrEmpty(itemCode))
+            {
+                if (SelectedFurniture < 0)
+                {
+                    defects = new List<FurnitureDefectCatalogEntry>();
+                    location = string.Empty;
+                    return false;
+                }
+
+                piece = document.furniture[SelectedFurniture];
+                defects = ToEntries(piece.defects);
+                location = piece.furnishLocationCode ?? string.Empty;
+                return true;
+            }
+
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                defects = new List<FurnitureDefectCatalogEntry>();
+                location = string.Empty;
+                return false;
+            }
+
+            defects = PendingDefects(item);
+            location = PendingLocation(item.code);
+            return true;
+        }
+
+        private List<FurnitureDefectCatalogEntry> PendingDefects(LhWebFurnitureItem item)
+        {
+            if (!pendingDefects.TryGetValue(item.code, out List<FurnitureDefectCatalogEntry>? defects))
+            {
+                defects = FurnitureDefects.Clone(item.defects);
+                pendingDefects[item.code] = defects;
+            }
+
+            return defects;
+        }
+
+        private static List<LhWorkFurnitureDefectDto> ToDefectDtos(IEnumerable<FurnitureDefectCatalogEntry> defects)
+        {
+            var dtos = new List<LhWorkFurnitureDefectDto>();
+            foreach (FurnitureDefectCatalogEntry defect in defects)
+            {
+                if (defect != null)
+                {
+                    dtos.Add(new LhWorkFurnitureDefectDto { mntnCd = defect.mntnCd ?? string.Empty, locCd = defect.locCd ?? string.Empty, mtrlCd = defect.mtrlCd ?? string.Empty });
+                }
+            }
+
+            return dtos;
+        }
+
+        public void CancelFurniturePlacement()
+        {
+            placingItem = null;
+            placement = null;
+        }
+
+        public void SelectFurniture(int index)
+        {
+            Select(-1);
+            SelectedFurniture = index >= 0 && index < document.furniture.Count ? index : -1;
+        }
+
+        // The last placed piece whose floor outline holds the point, or -1.
+        public int FurnitureAt(Vector3 point)
+        {
+            for (int i = document.furniture.Count - 1; i >= 0; i--)
+            {
+                LhWorkFurnitureDto? piece = document.furniture[i];
+                LhWebFurnitureItem? item = piece != null ? LhWorkStateLoadReplay.FindFurniture(catalog, piece) : null;
+                if (piece != null && piece.isPlaced && item != null &&
+                    PolygonXZ.ContainsPoint(point, LhWebFurnitureGeometry.Footprint(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3())))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        // Dragging the selected piece keeps the spot it was gripped at under the pointer.
+        public bool BeginFurnitureMove(int index, Vector3 pointer)
+        {
+            SelectFurniture(index);
+            LhWorkFurnitureDto? piece = SelectedFurniture >= 0 ? document.furniture[SelectedFurniture] : null;
+            LhWebFurnitureItem? item = piece != null ? LhWorkStateLoadReplay.FindFurniture(catalog, piece) : null;
+            if (piece == null || item == null)
+            {
+                return false;
+            }
+
+            furnitureMoveBaseline = CopyFurniture(piece);
+            Vector3 pivotPointer = piece.position.ToVector3() - item.placementOffset.ToVector3();
+            furnitureMoveGrip = pivotPointer - pointer;
+            furnitureMoveGrip.y = 0f;
+            return true;
+        }
+
+        // Moves the dragged piece; true when it may stay there.
+        public bool MoveFurniture(Vector3 pointer)
+        {
+            if (furnitureMoveBaseline == null || SelectedFurniture < 0)
+            {
+                return false;
+            }
+
+            LhWorkFurnitureDto piece = document.furniture[SelectedFurniture];
+            LhWebFurnitureItem item = LhWorkStateLoadReplay.FindFurniture(catalog, piece)!;
+            placement = Place(item, pointer + furnitureMoveGrip, piece.eulerAngles.y, piece.localScale.ToVector3(), RoomNamed(furnitureMoveBaseline.roomName), SelectedFurniture);
+            piece.position = LhWorkVector3Dto.FromVector3(placement.Position);
+            piece.eulerAngles = LhWorkVector3Dto.FromVector3(placement.EulerAngles);
+            return placement.Valid;
+        }
+
+        // Released on a free spot in a room the piece stays and takes that room; anywhere else it goes back.
+        public void EndFurnitureMove()
+        {
+            if (furnitureMoveBaseline != null && SelectedFurniture >= 0)
+            {
+                LhWorkFurnitureDto piece = document.furniture[SelectedFurniture];
+                if (placement != null && placement.Valid)
+                {
+                    LhWorkRoomDto? room = FurniturePlacementRules.CommitRoom(MembershipRoom(RoomNamed(furnitureMoveBaseline.roomName), placement.Bounds, placement.Position), placement.Room);
+                    SetFurnitureRoom(piece, room, ToEntries(piece.defects));
+                }
+                else
+                {
+                    document.furniture[SelectedFurniture] = furnitureMoveBaseline;
+                }
+            }
+
+            furnitureMoveBaseline = null;
+            placement = null;
+        }
+
+        // Q (-1) and E (+1) turn the piece being placed, or the selected piece, by the tool's step. A placed piece
+        // turns where it stands, with no new check and no new room, as the editor turns it.
+        public bool RotateFurniture(int direction)
+        {
+            float step = catalog.furnitureDefaults.rotationStepDegrees * Math.Sign(direction);
+            if (placingItem != null)
+            {
+                placingYaw += step;
+                PreviewFurniture(placingPointer);
+                return true;
+            }
+
+            if (SelectedFurniture < 0)
+            {
+                return false;
+            }
+
+            LhWorkFurnitureDto piece = document.furniture[SelectedFurniture];
+            LhWebFurnitureItem? item = LhWorkStateLoadReplay.FindFurniture(catalog, piece);
+            Vector3 defaultEuler = item != null ? item.defaultEulerAngles.ToVector3() : piece.eulerAngles.ToVector3();
+            piece.eulerAngles = LhWorkVector3Dto.FromVector3(FurniturePlacementMath.PlacementEuler(defaultEuler, piece.eulerAngles.y + step));
+            return true;
+        }
+
+        public bool SetFurnitureLocation(string location)
+        {
+            if (SelectedFurniture < 0)
+            {
+                return false;
+            }
+
+            document.furniture[SelectedFurniture].furnishLocationCode = FurniturePlacementRules.InitialLocation(location);
+            return true;
+        }
+
+        public bool DeleteSelectedFurniture()
+        {
+            if (SelectedFurniture < 0)
+            {
+                return false;
+            }
+
+            document.furniture.RemoveAt(SelectedFurniture);
+            SelectedFurniture = -1;
+            return true;
+        }
+
+        // FurniturePlacementManager.ApplyPreviewTransform and UpdatePlacementValidity for a pointer on the plan.
+        private FurniturePlacement Place(LhWebFurnitureItem item, Vector3 pointer, float yaw, Vector3 scale, LhWorkRoomDto? currentRoom, int ignoredPiece)
+        {
+            LhWorkRoomDto? pointerRoom = RoomContaining(pointer);
+            float floorY = PlaneY + (pointerRoom != null ? pointerRoom.placementOffset.y : 0f);
+            Vector3 offset = item.placementOffset.ToVector3();
+            FurnitureDefaultsOf(out float yOffset, out bool snap, out float gridSize, out float padding);
+            Vector3 position = FurniturePlacementRules.PlacementPosition(new Vector3(pointer.x, floorY, pointer.z), offset, snap, gridSize);
+            Vector3 euler = FurniturePlacementMath.PlacementEuler(item.defaultEulerAngles.ToVector3(), yaw);
+            Bounds bounds = LhWebFurnitureGeometry.WorldBounds(item, position, euler, scale);
+            position.y = FurniturePlacementMath.RestOnSurfaceY(position.y, bounds.min.y, FurniturePlacementRules.SurfaceY(floorY, yOffset, offset));
+            bounds = LhWebFurnitureGeometry.WorldBounds(item, position, euler, scale);
+
+            LhWorkRoomDto? room = FurniturePlacementRules.PlacementRoom(pointerRoom, MembershipRoom(currentRoom, bounds, position));
+            bool overlaps = LhWebFurnitureGeometry.Overlaps(bounds, OtherFurnitureBounds(ignoredPiece), padding);
+            return new FurniturePlacement
+            {
+                Item = item,
+                Position = position,
+                EulerAngles = euler,
+                Scale = scale,
+                Bounds = bounds,
+                Room = room,
+                Valid = FurniturePlacementRules.IsValidPlacement(true, room != null, overlaps),
+            };
+        }
+
+        private void FurnitureDefaultsOf(out float yOffset, out bool snap, out float gridSize, out float padding)
+        {
+            LhWebFurnitureDefaults defaults = catalog.furnitureDefaults ?? new LhWebFurnitureDefaults();
+            yOffset = defaults.placementYOffset;
+            snap = defaults.snapToGrid;
+            gridSize = defaults.gridSize;
+            padding = defaults.overlapPadding;
+        }
+
+        // FurnitureRoomResolver: the current room while the piece is still inside it, else the first room holding it.
+        private LhWorkRoomDto? MembershipRoom(LhWorkRoomDto? current, Bounds bounds, Vector3 position)
+        {
+            if (current != null && FurnitureRoomMembership.ContainsFurniture(RoomOutline(document.rooms.IndexOf(current)), bounds, position))
+            {
+                return current;
+            }
+
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                if (document.rooms[i] != null && FurnitureRoomMembership.ContainsFurniture(RoomOutline(i), bounds, position))
+                {
+                    return document.rooms[i];
+                }
+            }
+
+            return null;
+        }
+
+        // The room whose floor is under the pointer: the first outline holding the point.
+        private LhWorkRoomDto? RoomContaining(Vector3 point)
+        {
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                List<Vector3> outline = RoomOutline(i);
+                if (outline.Count >= 3 && PolygonXZ.ContainsPoint(point, outline))
+                {
+                    return document.rooms[i];
+                }
+            }
+
+            return null;
+        }
+
+        private LhWorkRoomDto? RoomNamed(string? name)
+        {
+            return string.IsNullOrWhiteSpace(name) ? null : document.rooms.Find(room => room != null && string.Equals(room.name, name, StringComparison.Ordinal));
+        }
+
+        private List<Bounds> OtherFurnitureBounds(int ignoredPiece)
+        {
+            var bounds = new List<Bounds>();
+            for (int i = 0; i < document.furniture.Count; i++)
+            {
+                LhWorkFurnitureDto? piece = document.furniture[i];
+                LhWebFurnitureItem? item = piece != null ? LhWorkStateLoadReplay.FindFurniture(catalog, piece) : null;
+                if (i != ignoredPiece && piece != null && piece.isPlaced && item != null)
+                {
+                    bounds.Add(LhWebFurnitureGeometry.WorldBounds(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3()));
+                }
+            }
+
+            return bounds;
+        }
+
+        // The piece's room and the room code on its defects (FurniturePlacementManager.ApplyRoomCodeToDefects).
+        private void SetFurnitureRoom(LhWorkFurnitureDto piece, LhWorkRoomDto? room, List<FurnitureDefectCatalogEntry> defects)
+        {
+            piece.roomName = room?.name ?? string.Empty;
+            string roomCode = room != null ? LhWorkStateLoadReplay.ResolveRoomCode(room.roomCode, room.roomTypeKey, catalog) : string.Empty;
+            List<FurnitureDefectCatalogEntry> coded = FurniturePlacementRules.DefectsForRoom(defects, roomCode) ?? defects;
+            piece.defects = ToDefectDtos(coded);
+        }
+
+        private static List<FurnitureDefectCatalogEntry> ToEntries(List<LhWorkFurnitureDefectDto>? defects)
+        {
+            var entries = new List<FurnitureDefectCatalogEntry>();
+            if (defects != null)
+            {
+                foreach (LhWorkFurnitureDefectDto defect in defects)
+                {
+                    if (defect != null)
+                    {
+                        entries.Add(FurnitureDefects.Create(defect.mntnCd, defect.locCd, defect.mtrlCd));
+                    }
+                }
+            }
+
+            return entries;
+        }
+
+        private static LhWorkFurnitureDto CopyFurniture(LhWorkFurnitureDto source)
+        {
+            return new LhWorkFurnitureDto
+            {
+                catalogCode = source.catalogCode,
+                exportCode = source.exportCode,
+                nativeCode = source.nativeCode,
+                name = source.name,
+                furnishLocationCode = source.furnishLocationCode,
+                position = source.position,
+                eulerAngles = source.eulerAngles,
+                localScale = source.localScale,
+                isPlaced = source.isPlaced,
+                roomName = source.roomName,
+                defects = source.defects != null
+                    ? source.defects.ConvertAll(defect => defect == null ? null! : new LhWorkFurnitureDefectDto { mntnCd = defect.mntnCd, locCd = defect.locCd, mtrlCd = defect.mtrlCd })
+                    : new List<LhWorkFurnitureDefectDto>(),
+            };
+        }
+
+        // The smallest room holding the point, or -1.
+        public int RoomAt(Vector3 point)
+        {
+            return RoomEditRules.PickRoom(point, RoomOutlines());
+        }
+
+        // Moving a whole room: every corner follows the snapped pointer from where the drag started.
+        public bool BeginRoomDrag(int roomIndex, Vector3 start, EditModifiers modifiers)
+        {
+            SelectRoom(roomIndex);
+            if (SelectedRoom < 0 || RoomOutline(SelectedRoom).Count < 3)
+            {
+                return false;
+            }
+
+            roomDragBaseline = RoomOutline(SelectedRoom);
+            roomDragStart = SnapRoomPoint(start, null, null, modifiers, SelectedRoom);
+            roomDragVertex = -1;
+            return true;
+        }
+
+        public bool DragRoom(Vector3 point, EditModifiers modifiers)
+        {
+            if (roomDragBaseline == null || roomDragVertex >= 0 || SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            Vector3 snapped = SnapRoomPoint(point, roomDragStart, null, modifiers, SelectedRoom);
+            List<Vector3> moved = RoomEditRules.Translate(roomDragBaseline, roomDragStart, snapped);
+            if (!RoomPolygonValidationUtility.IsValidPolygon(moved))
+            {
+                return false;
+            }
+
+            SetRoomOutline(SelectedRoom, moved);
+            return true;
+        }
+
+        // Moving one corner of the selected room (RoomHandleManager): Alt snaps to the grid (Shift also locks the
+        // axis), Shift alone to the closest wall face. A frame that would spoil the outline is skipped.
+        public bool BeginRoomVertexDrag(int vertexIndex)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            List<Vector3> outline = RoomOutline(SelectedRoom);
+            if (outline.Count < 3 || vertexIndex < 0 || vertexIndex >= outline.Count)
+            {
+                return false;
+            }
+
+            roomDragBaseline = outline;
+            roomDragVertex = vertexIndex;
+            return true;
+        }
+
+        public Vector3 DragRoomVertex(Vector3 raw, EditModifiers modifiers)
+        {
+            raw.y = PlaneY;
+            if (roomDragBaseline == null || roomDragVertex < 0 || SelectedRoom < 0)
+            {
+                return raw;
+            }
+
+            Vector3 point = raw;
+            List<Vector3> current = RoomOutline(SelectedRoom);
+            Vector3 anchor = current[roomDragVertex];
+            if (modifiers.Grid)
+            {
+                point = WallSnapRules.BasePoint(raw, anchor, modifiers.Axis, true, SnapSettings.GridSize);
+            }
+            else if (modifiers.Axis && RoomEditRules.TryClosestWallFacePoint(raw, WallFaceSegments(), catalog.roomDefaults.wallFaceSnapDistance, out Vector3 face))
+            {
+                point.x = face.x;
+                point.z = face.z;
+            }
+
+            if (RoomEditRules.TryMoveVertex(roomDragBaseline, roomDragVertex, point, catalog.roomDefaults.cornerMinimumEdgeLength, out List<Vector3> moved))
+            {
+                SetRoomOutline(SelectedRoom, moved);
+            }
+
+            return point;
+        }
+
+        // Ends either room drag; an outline left invalid goes back to how the drag found it.
+        public void EndRoomDrag()
+        {
+            if (roomDragBaseline != null && SelectedRoom >= 0)
+            {
+                List<Vector3> final = PolygonUtility.CreateSanitizedPolygonCopy(RoomOutline(SelectedRoom));
+                float minimumEdge = roomDragVertex >= 0 ? catalog.roomDefaults.cornerMinimumEdgeLength : RoomPolygonValidationUtility.DefaultMinimumEdgeLength;
+                if (!RoomPolygonValidationUtility.IsValidPolygon(final, minimumEdge, RoomEditRules.MinimumArea))
+                {
+                    SetRoomOutline(SelectedRoom, roomDragBaseline);
+                }
+            }
+
+            roomDragBaseline = null;
+            roomDragVertex = -1;
+        }
+
+        // RoomManager.UpdateRoomMetadata for the selected room; a null value keeps the current one.
+        public bool SetRoomMetadata(string? name, string? roomCode, string? nativeCode, string? floorTextureCode, string? ceilingTextureCode)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            LhWorkRoomDto room = document.rooms[SelectedRoom];
+            ApplyMetadata(room, name ?? room.name, room.roomTypeKey, roomCode, nativeCode, floorTextureCode, ceilingTextureCode);
+            return true;
+        }
+
+        // Choosing a type writes that type's code over the room code (RoomAuthoringPanelManager.ApplySelectedRoomType).
+        public bool SetRoomType(string typeKey)
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            LhWorkRoomDto room = document.rooms[SelectedRoom];
+            bool found = TryGetRoomTypeCode(typeKey, out int code);
+            ApplyMetadata(room, room.name, typeKey ?? string.Empty, RoomEditRules.CodeAfterTypeChange(room.roomCode, found, code), null, null, null);
+            return true;
+        }
+
+        public bool SetRoomBaseboardMode(int mode)
+        {
+            if (SelectedRoom < 0 || mode < (int)BaseboardMode.Auto || mode > (int)BaseboardMode.ForceOff)
+            {
+                return false;
+            }
+
+            document.rooms[SelectedRoom].baseboardMode = mode;
+            return true;
+        }
+
+        // The web can delete a room; the editor removes rooms only with their walls.
+        public bool DeleteSelectedRoom()
+        {
+            if (SelectedRoom < 0)
+            {
+                return false;
+            }
+
+            document.rooms.RemoveAt(SelectedRoom);
+            SelectedRoom = -1;
+            return true;
+        }
+
+        private void ApplyMetadata(LhWorkRoomDto room, string? name, string? typeKey, string? roomCode, string? nativeCode, string? floor, string? ceiling)
+        {
+            RoomMetadata resolved = RoomEditRules.ResolveMetadata(
+                new RoomMetadata
+                {
+                    RoomCode = room.roomCode,
+                    NativeCode = room.roomNativeCode,
+                    FloorTextureCode = room.floorTextureCode,
+                    CeilingTextureCode = room.ceilingTextureCode,
+                },
+                name,
+                typeKey,
+                roomCode,
+                nativeCode,
+                floor,
+                ceiling,
+                catalog.defaultFloorTextureCode,
+                catalog.defaultCeilingTextureCode);
+            room.name = resolved.Name;
+            room.roomTypeKey = resolved.TypeKey;
+            room.roomCode = resolved.RoomCode;
+            room.roomNativeCode = resolved.NativeCode;
+            room.floorTextureCode = resolved.FloorTextureCode;
+            room.ceilingTextureCode = resolved.CeilingTextureCode;
+        }
+
+        private bool TryGetRoomTypeCode(string? typeKey, out int code)
+        {
+            code = 0;
+            if (string.IsNullOrWhiteSpace(typeKey) || catalog.roomTypes == null)
+            {
+                return false;
+            }
+
+            foreach (LhWebRoomType type in catalog.roomTypes)
+            {
+                if (type != null && string.Equals((type.name ?? string.Empty).Trim(), typeKey.Trim(), StringComparison.Ordinal))
+                {
+                    code = type.code;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private List<IReadOnlyList<Vector3>> RoomOutlines()
+        {
+            var outlines = new List<IReadOnlyList<Vector3>>(document.rooms.Count);
+            for (int i = 0; i < document.rooms.Count; i++)
+            {
+                outlines.Add(RoomOutline(i));
+            }
+
+            return outlines;
+        }
+
+        private List<Vector3> RoomOutline(int roomIndex)
+        {
+            var outline = new List<Vector3>();
+            LhWorkRoomDto? room = document.rooms[roomIndex];
+            if (room?.boundaryVertices != null)
+            {
+                foreach (LhWorkVector3Dto vertex in room.boundaryVertices)
+                {
+                    outline.Add(vertex.ToVector3());
+                }
+            }
+
+            return outline;
+        }
+
+        // A reshaped room is a hand-drawn room again (Room.SetManualBoundaryVertices).
+        private void SetRoomOutline(int roomIndex, IReadOnlyList<Vector3> outline)
+        {
+            LhWorkRoomDto room = document.rooms[roomIndex];
+            room.boundaryVertices = ToDtos(outline);
+            room.isManualRoom = true;
+        }
+
+        private static List<PlanPoint> ToPlanPoints(IReadOnlyList<Vector3> points)
+        {
+            var planPoints = new List<PlanPoint>(points.Count);
+            foreach (Vector3 point in points)
+            {
+                planPoints.Add(FloorPlanBuilder.ToPoint(point));
+            }
+
+            return planPoints;
+        }
+
+        private static List<LhWorkVector3Dto> ToDtos(IReadOnlyList<Vector3> points)
+        {
+            var dtos = new List<LhWorkVector3Dto>(points.Count);
+            foreach (Vector3 point in points)
+            {
+                dtos.Add(LhWorkVector3Dto.FromVector3(point));
+            }
+
+            return dtos;
+        }
+
+        // Both faces of every wall line, for the Shift corner snap.
+        private List<WallSnapSegment> WallFaceSegments()
+        {
+            var segments = new List<WallSnapSegment>();
+            foreach (LhWorkWallDto wall in document.walls)
+            {
+                Vector3 start = wall.start.ToVector3();
+                Vector3 end = wall.end.ToVector3();
+                if (FlatLength(start, end) < catalog.roomDefaults.cornerMinimumEdgeLength)
+                {
+                    continue;
+                }
+
+                Vector3 right = WallSideXZ.RightNormal((end - start).normalized);
+                RoomEditRules.AddWallFaceSegments(new WallSnapSegment { start = start, end = end }, Mathf.Max(0f, wall.thickness * 0.5f), right, segments);
+            }
+
+            return segments;
+        }
+
         // The plan to draw: walls named as the save will name them, with the handles and the selection.
         public FloorPlan BuildPlan()
         {
@@ -560,6 +1416,33 @@ namespace LH.Web.Plan
 
             plan.SelectedWall = SelectedWall;
             plan.SelectedOpening = SelectedOpening;
+            plan.SelectedRoom = SelectedRoom;
+            plan.SelectedFurniture = SelectedFurniture;
+            foreach (PlanFurniture planPiece in plan.Furniture)
+            {
+                LhWorkFurnitureDto? piece = planPiece.Index >= 0 && planPiece.Index < document.furniture.Count ? document.furniture[planPiece.Index] : null;
+                LhWebFurnitureItem? item = piece != null ? LhWorkStateLoadReplay.FindFurniture(catalog, piece) : null;
+                if (piece != null)
+                {
+                    planPiece.DefectCount = piece.defects?.Count ?? 0;
+                }
+
+                if (piece != null && item != null)
+                {
+                    planPiece.DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName;
+                    planPiece.Footprint = ToPlanPoints(LhWebFurnitureGeometry.Footprint(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3()));
+                }
+            }
+
+            if (placingItem != null && placement != null)
+            {
+                plan.FurniturePreview = new PlanFurniturePreview
+                {
+                    Footprint = ToPlanPoints(LhWebFurnitureGeometry.Footprint(placement.Item, placement.Position, placement.EulerAngles, placement.Scale)),
+                    Valid = placement.Valid,
+                };
+            }
+
             return plan;
         }
 
@@ -950,6 +1833,13 @@ namespace LH.Web.Plan
         {
             SelectedWall = -1;
             SelectedOpening = -1;
+            SelectedRoom = -1;
+            SelectedFurniture = -1;
+            placingItem = null;
+            placement = null;
+            furnitureMoveBaseline = null;
+            roomDragBaseline = null;
+            roomDragVertex = -1;
             draggingOpening = false;
             EndDragWithoutMerge();
             nextVertexId = 1;
@@ -1518,6 +2408,26 @@ namespace LH.Web.Plan
                 });
             }
         }
+    }
+
+    // A defect entry offered for an install location, and whether the piece has it.
+    public sealed class PlanDefectOption
+    {
+        public string MaterialCode { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public bool Selected { get; set; }
+    }
+
+    // A piece standing where a pointer put it, and whether it may stay there.
+    internal sealed class FurniturePlacement
+    {
+        public LhWebFurnitureItem Item { get; set; } = null!;
+        public Vector3 Position { get; set; }
+        public Vector3 EulerAngles { get; set; }
+        public Vector3 Scale { get; set; }
+        public Bounds Bounds { get; set; }
+        public LhWorkRoomDto? Room { get; set; }
+        public bool Valid { get; set; }
     }
 
     // TryBuildChain keys elements by reference; a wall is known by its index in the document.

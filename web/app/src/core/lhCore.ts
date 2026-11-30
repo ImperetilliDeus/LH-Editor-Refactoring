@@ -1,4 +1,4 @@
-import type { EditResult, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
+import type { EditResult, PlanDefectOption, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -31,6 +31,36 @@ interface LhCoreExports {
   EditSetThickness(thickness: number): string;
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
+  EditFurnitureItems(): string;
+  EditFurnitureDefects(itemCode: string): string;
+  EditSetFurnitureDefect(itemCode: string, materialCode: string, selected: boolean): string;
+  EditSetPendingFurnitureLocation(itemCode: string, location: string): string;
+  EditBeginFurniturePlacement(itemCode: string, location: string): string;
+  EditPreviewFurniture(x: number, y: number): string;
+  EditCommitFurniture(): string;
+  EditCancelFurniturePlacement(): string;
+  EditFurnitureAt(x: number, y: number): string;
+  EditSelectFurniture(index: number): string;
+  EditBeginFurnitureMove(index: number, x: number, y: number): string;
+  EditMoveFurniture(x: number, y: number): string;
+  EditEndFurnitureMove(): string;
+  EditRotateFurniture(direction: number): string;
+  EditSetFurnitureLocation(location: string): string;
+  EditDeleteSelectedFurniture(): string;
+  EditRoomTypes(): string;
+  EditRoomAt(x: number, y: number): string;
+  EditSnapRoomPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, draftJson: string, modifiers: number): string;
+  EditAddRoom(pointsJson: string): string;
+  EditSelectRoom(roomIndex: number): string;
+  EditBeginRoomDrag(roomIndex: number, x: number, y: number, modifiers: number): string;
+  EditDragRoom(x: number, y: number, modifiers: number): string;
+  EditBeginRoomVertexDrag(vertexIndex: number): string;
+  EditDragRoomVertex(x: number, y: number, modifiers: number): string;
+  EditEndRoomDrag(): string;
+  EditSetRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): string;
+  EditSetRoomType(typeKey: string): string;
+  EditSetRoomBaseboardMode(mode: number): string;
+  EditDeleteSelectedRoom(): string;
   EditOpeningTypes(): string;
   EditSelectOpening(wallIndex: number, openingIndex: number): string;
   EditAddOpening(type: string, typeKey: string): string;
@@ -68,6 +98,37 @@ export interface LhEditor {
   setThickness(thickness: number): EditResult;
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
+  furnitureItems(): PlanFurnitureItem[];
+  // itemCode '' means the selected piece.
+  furnitureDefects(itemCode: string): PlanDefectOption[];
+  setFurnitureDefect(itemCode: string, materialCode: string, selected: boolean): EditResult;
+  setPendingFurnitureLocation(itemCode: string, location: string): EditResult;
+  beginFurniturePlacement(itemCode: string, location: string): EditResult;
+  previewFurniture(point: PlanPoint): EditResult;
+  commitFurniture(): EditResult;
+  cancelFurniturePlacement(): EditResult;
+  furnitureAt(point: PlanPoint): number;
+  selectFurniture(index: number): EditResult;
+  beginFurnitureMove(index: number, point: PlanPoint): EditResult;
+  moveFurniture(point: PlanPoint): EditResult;
+  endFurnitureMove(): EditResult;
+  rotateFurniture(direction: number): EditResult;
+  setFurnitureLocation(location: string): EditResult;
+  deleteSelectedFurniture(): EditResult;
+  roomTypes(): string[];
+  roomAt(point: PlanPoint): number;
+  snapRoomPoint(point: PlanPoint, anchor: PlanPoint | null, draft: PlanPoint[], modifiers: number): PlanPoint;
+  addRoom(points: PlanPoint[]): EditResult;
+  selectRoom(roomIndex: number): EditResult;
+  beginRoomDrag(roomIndex: number, start: PlanPoint, modifiers: number): EditResult;
+  dragRoom(point: PlanPoint, modifiers: number): EditResult;
+  beginRoomVertexDrag(vertexIndex: number): EditResult;
+  dragRoomVertex(point: PlanPoint, modifiers: number): EditResult;
+  endRoomDrag(): EditResult;
+  setRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): EditResult;
+  setRoomType(typeKey: string): EditResult;
+  setRoomBaseboardMode(mode: number): EditResult;
+  deleteSelectedRoom(): EditResult;
   openingTypes(): PlanOpeningType[];
   selectOpening(wallIndex: number, openingIndex: number): EditResult;
   addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
@@ -138,6 +199,39 @@ function createEditor(core: LhCoreExports): LhEditor {
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
+    furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],
+    furnitureDefects: (itemCode) => parse(core.EditFurnitureDefects(itemCode)).defectOptions ?? [],
+    setFurnitureDefect: (itemCode, materialCode, selected) => parse(core.EditSetFurnitureDefect(itemCode, materialCode, selected)),
+    setPendingFurnitureLocation: (itemCode, location) => parse(core.EditSetPendingFurnitureLocation(itemCode, location)),
+    beginFurniturePlacement: (itemCode, location) => parse(core.EditBeginFurniturePlacement(itemCode, location)),
+    previewFurniture: (point) => parse(core.EditPreviewFurniture(point.x, point.y)),
+    commitFurniture: () => parse(core.EditCommitFurniture()),
+    cancelFurniturePlacement: () => parse(core.EditCancelFurniturePlacement()),
+    furnitureAt: (point) => parse(core.EditFurnitureAt(point.x, point.y)).index,
+    selectFurniture: (index) => parse(core.EditSelectFurniture(index)),
+    beginFurnitureMove: (index, point) => parse(core.EditBeginFurnitureMove(index, point.x, point.y)),
+    moveFurniture: (point) => parse(core.EditMoveFurniture(point.x, point.y)),
+    endFurnitureMove: () => parse(core.EditEndFurnitureMove()),
+    rotateFurniture: (direction) => parse(core.EditRotateFurniture(direction)),
+    setFurnitureLocation: (location) => parse(core.EditSetFurnitureLocation(location)),
+    deleteSelectedFurniture: () => parse(core.EditDeleteSelectedFurniture()),
+    roomTypes: () => parse(core.EditRoomTypes()).roomTypes ?? [],
+    roomAt: (point) => parse(core.EditRoomAt(point.x, point.y)).index,
+    snapRoomPoint: (point, anchor, draft, modifiers) => {
+      const result = parse(core.EditSnapRoomPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, flatPoints(draft), modifiers));
+      return result.point ?? point;
+    },
+    addRoom: (points) => parse(core.EditAddRoom(flatPoints(points))),
+    selectRoom: (roomIndex) => parse(core.EditSelectRoom(roomIndex)),
+    beginRoomDrag: (roomIndex, start, modifiers) => parse(core.EditBeginRoomDrag(roomIndex, start.x, start.y, modifiers)),
+    dragRoom: (point, modifiers) => parse(core.EditDragRoom(point.x, point.y, modifiers)),
+    beginRoomVertexDrag: (vertexIndex) => parse(core.EditBeginRoomVertexDrag(vertexIndex)),
+    dragRoomVertex: (point, modifiers) => parse(core.EditDragRoomVertex(point.x, point.y, modifiers)),
+    endRoomDrag: () => parse(core.EditEndRoomDrag()),
+    setRoomMetadata: (name, roomCode, nativeCode, floor, ceiling) => parse(core.EditSetRoomMetadata(name, roomCode, nativeCode, floor, ceiling)),
+    setRoomType: (typeKey) => parse(core.EditSetRoomType(typeKey)),
+    setRoomBaseboardMode: (mode) => parse(core.EditSetRoomBaseboardMode(mode)),
+    deleteSelectedRoom: () => parse(core.EditDeleteSelectedRoom()),
     openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
     selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
     addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),
@@ -152,4 +246,9 @@ function createEditor(core: LhCoreExports): LhEditor {
     dragOpening: (point) => parse(core.EditDragOpening(point.x, point.y)),
     endOpeningDrag: () => parse(core.EditEndOpeningDrag()),
   };
+}
+
+// Points as the core reads them: [x0, y0, x1, y1, ...].
+function flatPoints(points: PlanPoint[]): string {
+  return JSON.stringify(points.flatMap((point) => [point.x, point.y]));
 }

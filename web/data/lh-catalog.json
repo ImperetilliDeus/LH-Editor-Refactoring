@@ -462,6 +462,23 @@
                 "z": 2.3239998817443849
             },
             "defects": [],
+            "displayName": "BO001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 0.8999999761581421,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -1180,6 +1197,23 @@
                 "z": 23.576993942260743
             },
             "defects": [],
+            "displayName": "BT001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 7.0,
+                "y": 7.0,
+                "z": 7.0
+            },
+            "scaleMultiplier": 0.6000000238418579,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -1282,6 +1316,23 @@
                 "z": 22.0
             },
             "defects": [],
+            "displayName": "CT001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 22.0,
+                "z": 22.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -2572,6 +2623,23 @@
                 "z": 35.15312957763672
             },
             "defects": [],
+            "displayName": "CT002",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 22.0,
+                "z": 35.0
+            },
+            "scaleMultiplier": 0.8999999761581421,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -4478,6 +4546,23 @@
                 "z": 21.0
             },
             "defects": [],
+            "displayName": "CT003",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -8100,6 +8185,23 @@
                 "z": 19.5
             },
             "defects": [],
+            "displayName": "CT004",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -11502,6 +11604,23 @@
                 "z": 21.0
             },
             "defects": [],
+            "displayName": "CT005",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -14992,6 +15111,23 @@
                 "z": 6.5
             },
             "defects": [],
+            "displayName": "CT006",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -17734,6 +17870,23 @@
                 "z": 24.0
             },
             "defects": [],
+            "displayName": "CT007",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -21268,6 +21421,23 @@
                 "z": 21.10000228881836
             },
             "defects": [],
+            "displayName": "CT008",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -25198,6 +25368,23 @@
                 "z": 27.60000228881836
             },
             "defects": [],
+            "displayName": "CT009",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -28996,6 +29183,23 @@
                 "z": 3.5000016689300539
             },
             "defects": [],
+            "displayName": "P001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 10.0,
+                "z": 10.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -29802,6 +30006,23 @@
                 "z": 3.5000014305114748
             },
             "defects": [],
+            "displayName": "P002",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 10.0,
+                "z": 10.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -30212,6 +30433,23 @@
                 "z": 9.8966646194458
             },
             "defects": [],
+            "displayName": "S001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 10.0,
+                "z": 10.0
+            },
+            "scaleMultiplier": 0.699999988079071,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -30402,6 +30640,23 @@
                 "z": 10.0
             },
             "defects": [],
+            "displayName": "SB001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 0.800000011920929,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -30592,6 +30847,23 @@
                 "z": 5.170000076293945
             },
             "defects": [],
+            "displayName": "SC001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -31046,6 +31318,23 @@
                 "z": 3.119999885559082
             },
             "defects": [],
+            "displayName": "SH001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 10.800000190734864,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -31676,6 +31965,23 @@
                 "z": 9.5
             },
             "defects": [],
+            "displayName": "SH002",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 1.0,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "scaleMultiplier": 1.0,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34253,6 +34559,23 @@
                     "mtrlCd": "418"
                 }
             ],
+            "displayName": "T001",
+            "placementOffset": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "defaultEulerAngles": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "rootScale": {
+                "x": 10.0,
+                "y": 10.0,
+                "z": 10.0
+            },
+            "scaleMultiplier": 0.699999988079071,
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34502,5 +34825,23 @@
         "windowDepthMillimeters": 50.0,
         "windowBottomOffsetMillimeters": 800.0,
         "minimumSideWallMillimeters": 0.0
+    },
+    "roomDefaults": {
+        "placementOffset": {
+            "x": 0.0,
+            "y": 0.009999999776482582,
+            "z": 0.0
+        },
+        "drawMinimumEdgeLength": 0.10000000149011612,
+        "closeDistance": 0.20000000298023225,
+        "cornerMinimumEdgeLength": 0.10000000149011612,
+        "wallFaceSnapDistance": 10.0
+    },
+    "furnitureDefaults": {
+        "rotationStepDegrees": 15.0,
+        "placementYOffset": 0.0,
+        "snapToGrid": false,
+        "gridSize": 10.0,
+        "overlapPadding": 0.05000000074505806
     }
 }

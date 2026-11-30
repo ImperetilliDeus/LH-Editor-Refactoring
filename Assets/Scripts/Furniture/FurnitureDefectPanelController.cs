@@ -16,12 +16,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
     private const string FurnitureActionButtonsPrefabPath = "Assets/Prefabs/UIPrefab/FurnitureActionButtons.prefab";
     private const string LayerScrollViewPrefabPath = "Assets/Prefabs/UIPrefab/LayerScrollView.prefab";
 
-    private static readonly LhDefectLocationCodeOption[] FixedLocationOptions =
-    {
-        new LhDefectLocationCodeOption { code = "2", displayName = "벽" },
-        new LhDefectLocationCodeOption { code = "1", displayName = "천장" },
-        new LhDefectLocationCodeOption { code = "3", displayName = "바닥" },
-    };
+    private static readonly LhDefectLocationCodeOption[] FixedLocationOptions = FurniturePlacementRules.LocationOptions();
 
     [Header("References")]
     [SerializeField] private FurnitureMenuController furnitureMenuController;
@@ -417,29 +412,18 @@ public class FurnitureDefectPanelController : MonoBehaviour
             return;
         }
 
-        int candidateCount = 0;
-        for (int i = 0; i < codes.mtrlList.Count; i++)
+        List<LhDefectMaterialCode> options = FurnitureDefectRules.Options(codes, locationCode);
+        int candidateCount = options.Count;
+        for (int i = 0; i < options.Count; i++)
         {
-            LhDefectMaterialCode item = codes.mtrlList[i];
-            if (item == null ||
-                !string.Equals(item.mblLocCd, locationCode, StringComparison.Ordinal) ||
-                string.IsNullOrWhiteSpace(item.mblMtrlCd))
-            {
-                continue;
-            }
-
-            candidateCount++;
-            string defectKey = BuildDefectKey(item.mblMtrlCd);
-            if (!visibleDefectKeys.Add(defectKey))
-            {
-                continue;
-            }
+            LhDefectMaterialCode item = options[i];
+            visibleDefectKeys.Add(BuildDefectKey(item.mblMtrlCd));
 
             Toggle toggle = Instantiate(defectToggleTemplate, defectToggleContainer);
             toggle.gameObject.SetActive(true);
             toggle.name = $"DefectToggle_{item.mblMtrlCd}";
             NormalizeDefectToggleLayout(toggle);
-            SetToggleText(toggle, !string.IsNullOrWhiteSpace(item.mblMtrlCdNm) ? item.mblMtrlCdNm : item.mblMtrlCd);
+            SetToggleText(toggle, FurnitureDefectRules.Label(item));
 
             bool isSelected = HasSelectedDefect(item);
             toggle.SetIsOnWithoutNotify(isSelected);
@@ -464,8 +448,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
         }
 
         string locationCode = GetSelectedLocationCode();
-        FurnitureDefectCatalogEntry entry = defect.ToFurnitureDefectEntry();
-        entry.locCd = string.IsNullOrWhiteSpace(entry.locCd) ? locationCode : entry.locCd;
+        FurnitureDefectCatalogEntry entry = FurnitureDefectRules.EntryFor(defect, locationCode, null);
 
         if (selectedItem != null)
         {
@@ -479,12 +462,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
 
         if (selectedFurniture != null)
         {
-            string roomCode = RoomCodeResolver.Resolve(selectedFurniture.CurrentRoom);
-            if (!string.IsNullOrWhiteSpace(roomCode))
-            {
-                entry.mntnCd = roomCode;
-            }
-
+            entry = FurnitureDefectRules.EntryFor(defect, locationCode, RoomCodeResolver.Resolve(selectedFurniture.CurrentRoom));
             List<FurnitureDefectCatalogEntry> defects = CloneDefects(selectedFurniture.ExportDefects);
             SetDefect(defects, entry, value);
             selectedFurniture.SetFurnishLocationCode(locationCode);
@@ -502,20 +480,7 @@ public class FurnitureDefectPanelController : MonoBehaviour
         IReadOnlyList<FurnitureDefectCatalogEntry> defects = selectedItem != null
             ? GetCachedDefects(GetItemKey(selectedItem))
             : selectedFurniture != null ? selectedFurniture.ExportDefects : null;
-        if (defects == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < defects.Count; i++)
-        {
-            if (MatchesDefect(defects[i], defect))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return FurnitureDefectRules.IsSelected(defects, defect);
     }
 
     private void EnsureItemDefaults(FurnitureCatalogItem item)

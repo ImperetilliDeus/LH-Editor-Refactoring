@@ -465,7 +465,7 @@ public static class LhWorkStateLoadReplay
                 EulerAngles = furnitureDto.eulerAngles.ToVector3(),
                 LocalScale = furnitureDto.localScale.ToVector3(),
             };
-            piece.WorldBounds = FurnitureWorldBounds(item, piece.Position, piece.EulerAngles, piece.LocalScale);
+            piece.WorldBounds = LhWebFurnitureGeometry.WorldBounds(item, piece.Position, piece.EulerAngles, piece.LocalScale);
 
             // FurnitureInstance.Initialize copies the catalog defects; saved defects replace them.
             if (furnitureDto.defects != null)
@@ -516,54 +516,6 @@ public static class LhWorkStateLoadReplay
 
     // FurnitureInstance.CalculateWorldBounds: the box around every renderer's bounds moved by the instance
     // transform, or the catalog size when the prefab has no renderer.
-    private static Bounds FurnitureWorldBounds(LhWebFurnitureItem item, Vector3 position, Vector3 eulerAngles, Vector3 scale)
-    {
-        LhExportRotation rotation = LhExportRotationMath.Euler(eulerAngles);
-        bool any = false;
-        Vector3 min = Vector3.zero;
-        Vector3 max = Vector3.zero;
-        if (item.rendererBoxes != null)
-        {
-            for (int i = 0; i < item.rendererBoxes.Count; i++)
-            {
-                LhWebRendererBox box = item.rendererBoxes[i];
-                if (box?.corners == null)
-                {
-                    continue;
-                }
-
-                for (int j = 0; j < box.corners.Count; j++)
-                {
-                    Vector3 local = Vector3.Scale(box.corners[j].ToVector3(), scale);
-                    Vector3 world = position + LhExportRotationMath.RotatePoint(rotation, local);
-                    if (!any)
-                    {
-                        min = max = world;
-                        any = true;
-                    }
-                    else
-                    {
-                        min = Vector3.Min(min, world);
-                        max = Vector3.Max(max, world);
-                    }
-                }
-            }
-        }
-
-        if (any)
-        {
-            return new Bounds((min + max) * 0.5f, max - min);
-        }
-
-        Vector3 size = Vector3.Scale(item.boundsSize.ToVector3(), scale);
-        if (size.sqrMagnitude <= 0.000001f)
-        {
-            size = Vector3.one;
-        }
-
-        return new Bounds(position, size);
-    }
-
     public static string NewWallId()
     {
         return Guid.NewGuid().ToString("N");

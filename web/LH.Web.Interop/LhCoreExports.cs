@@ -77,6 +77,98 @@ namespace LH.Web.Interop
         public static string EditSplitWall(int wallIndex, double x, double y) => EditApi.SplitWall(wallIndex, x, y);
 
         [JSExport]
+        public static string EditFurnitureItems() => EditApi.FurnitureItems();
+
+        [JSExport]
+        public static string EditFurnitureDefects(string itemCode) => EditApi.FurnitureDefects(itemCode);
+
+        [JSExport]
+        public static string EditSetFurnitureDefect(string itemCode, string materialCode, bool selected) => EditApi.SetFurnitureDefect(itemCode, materialCode, selected);
+
+        [JSExport]
+        public static string EditSetPendingFurnitureLocation(string itemCode, string location) => EditApi.SetPendingFurnitureLocation(itemCode, location);
+
+        [JSExport]
+        public static string EditBeginFurniturePlacement(string itemCode, string location) => EditApi.BeginFurniturePlacement(itemCode, location);
+
+        [JSExport]
+        public static string EditPreviewFurniture(double x, double y) => EditApi.PreviewFurniture(x, y);
+
+        [JSExport]
+        public static string EditCommitFurniture() => EditApi.CommitFurniture();
+
+        [JSExport]
+        public static string EditCancelFurniturePlacement() => EditApi.CancelFurniturePlacement();
+
+        [JSExport]
+        public static string EditFurnitureAt(double x, double y) => EditApi.FurnitureAt(x, y);
+
+        [JSExport]
+        public static string EditSelectFurniture(int index) => EditApi.SelectFurniture(index);
+
+        [JSExport]
+        public static string EditBeginFurnitureMove(int index, double x, double y) => EditApi.BeginFurnitureMove(index, x, y);
+
+        [JSExport]
+        public static string EditMoveFurniture(double x, double y) => EditApi.MoveFurniture(x, y);
+
+        [JSExport]
+        public static string EditEndFurnitureMove() => EditApi.EndFurnitureMove();
+
+        [JSExport]
+        public static string EditRotateFurniture(int direction) => EditApi.RotateFurniture(direction);
+
+        [JSExport]
+        public static string EditSetFurnitureLocation(string location) => EditApi.SetFurnitureLocation(location);
+
+        [JSExport]
+        public static string EditDeleteSelectedFurniture() => EditApi.DeleteSelectedFurniture();
+
+        [JSExport]
+        public static string EditRoomTypes() => EditApi.RoomTypes();
+
+        [JSExport]
+        public static string EditRoomAt(double x, double y) => EditApi.RoomAt(x, y);
+
+        [JSExport]
+        public static string EditSnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers) =>
+            EditApi.SnapRoomPoint(x, y, hasAnchor, anchorX, anchorY, draftJson, modifiers);
+
+        [JSExport]
+        public static string EditAddRoom(string pointsJson) => EditApi.AddRoom(pointsJson);
+
+        [JSExport]
+        public static string EditSelectRoom(int roomIndex) => EditApi.SelectRoom(roomIndex);
+
+        [JSExport]
+        public static string EditBeginRoomDrag(int roomIndex, double x, double y, int modifiers) => EditApi.BeginRoomDrag(roomIndex, x, y, modifiers);
+
+        [JSExport]
+        public static string EditDragRoom(double x, double y, int modifiers) => EditApi.DragRoom(x, y, modifiers);
+
+        [JSExport]
+        public static string EditBeginRoomVertexDrag(int vertexIndex) => EditApi.BeginRoomVertexDrag(vertexIndex);
+
+        [JSExport]
+        public static string EditDragRoomVertex(double x, double y, int modifiers) => EditApi.DragRoomVertex(x, y, modifiers);
+
+        [JSExport]
+        public static string EditEndRoomDrag() => EditApi.EndRoomDrag();
+
+        [JSExport]
+        public static string EditSetRoomMetadata(string name, string roomCode, string nativeCode, string floorTextureCode, string ceilingTextureCode) =>
+            EditApi.SetRoomMetadata(name, roomCode, nativeCode, floorTextureCode, ceilingTextureCode);
+
+        [JSExport]
+        public static string EditSetRoomType(string typeKey) => EditApi.SetRoomType(typeKey);
+
+        [JSExport]
+        public static string EditSetRoomBaseboardMode(int mode) => EditApi.SetRoomBaseboardMode(mode);
+
+        [JSExport]
+        public static string EditDeleteSelectedRoom() => EditApi.DeleteSelectedRoom();
+
+        [JSExport]
         public static string EditOpeningTypes() => EditApi.OpeningTypes();
 
         [JSExport]
