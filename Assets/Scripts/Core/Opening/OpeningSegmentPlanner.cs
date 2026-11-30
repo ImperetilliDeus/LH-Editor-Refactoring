@@ -102,14 +102,6 @@ public static class OpeningSegmentPlanner
         return TryAdd(output, BuildPieceAfter(container, startPoint, direction, currentDistance), minimumSegmentLength);
     }
 
-    // An opening a split point drag has carried past the wall end lies wholly outside the wall; it keeps its place
-    // until the drag ends and is left out of the segments.
-    public static bool LiesOutsideWall(OpeningData opening, float wallLength)
-    {
-        float halfWidth = opening.width * 0.5f;
-        return opening.centerDistance + halfWidth <= 0f || opening.centerDistance - halfWidth >= wallLength;
-    }
-
     private static void ResolveOpeningSpan(OpeningData opening, out float startDistance, out float endDistance)
     {
         float halfWidth = opening.width * 0.5f;

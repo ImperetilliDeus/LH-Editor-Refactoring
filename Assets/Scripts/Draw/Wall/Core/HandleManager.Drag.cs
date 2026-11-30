@@ -221,7 +221,6 @@ public partial class HandleManager
                 continue;
             }
 
-            wallOpeningPlacementManager.ReturnOpeningsOutsideWall(container);
             wallOpeningPlacementManager.RebuildOpeningContainer(container);
             wallOpeningPlacementManager.SelectPreferredWallForContainer(container, preferredDistance);
         }
@@ -312,7 +311,6 @@ public partial class HandleManager
             if (TryApplyLogicalSplitPointDrag(group, newPoint))
             {
                 RefreshAllGroupWorldPoints();
-                EditorVisualEvents.RequestTopViewRefresh();
                 MarkHandlePositionsDirty();
             }
 
@@ -605,7 +603,6 @@ public partial class HandleManager
             return false;
         }
 
-        bool openingsMoveAcross = HasPlainWall(connectedChainElements);
         List<int> deferredContainerIndices = new List<int>();
         bool applied = false;
         for (int i = 0; i < connectedChainElements.Count; i++)
@@ -636,25 +633,10 @@ public partial class HandleManager
             }
 
             LinearSplitChainPlanner.MoveVertex(element.Data, group.vertexId, constrainedPoint, out Vector3 startPoint, out Vector3 endPoint);
-            applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint, openingsMoveAcross);
+            applied |= TryApplyLinearChainElementSpan(element, startPoint, endPoint);
         }
 
         return applied;
-    }
-
-    // A plain wall on the other side of the split point takes over the openings the point passes when the drag ends
-    // (see TryRepartitionDraggedOpeningContainer).
-    private static bool HasPlainWall(List<LinearChainElement> connectedElements)
-    {
-        for (int i = 0; i < connectedElements.Count; i++)
-        {
-            if (connectedElements[i] != null && !connectedElements[i].IsContainer)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private bool CanApplySplitPointDrag(
@@ -724,9 +706,7 @@ public partial class HandleManager
                     draggedVertexId,
                     isDraggingStart,
                     oldStart,
-                    oldEnd,
-                    desiredPoint,
-                    HasPlainWall(connectedElements));
+                    oldEnd);
                 // The constraint pushes the point onto the limit; float error there must not reject it.
                 if (newLength < minimumContainerLength - SplitPointLengthTolerance)
                 {
@@ -799,42 +779,26 @@ public partial class HandleManager
                 continue;
             }
 
-            // Pulling the point back can bring a passed opening back into the container, which then needs more room,
-            // so the limit is settled again until it holds; each pass can only add openings.
-            bool openingsMoveAcross = HasPlainWall(connectedElements);
-            int openingCount = baseline.openings != null ? baseline.openings.Length : 0;
-            for (int pass = 0; pass <= openingCount; pass++)
-            {
-                float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
-                    element.container,
-                    baseline,
-                    draggedVertexId,
-                    isDraggingStart,
+            float minimumContainerLength = ResolveMinimumContainerLengthForSplitPointDrag(
+                element.container,
+                baseline,
+                draggedVertexId,
+                isDraggingStart,
+                oldStart,
+                oldEnd);
+            if (OpeningContainerEndpointDrag.TryResolveDraggedSpan(
                     oldStart,
                     oldEnd,
+                    isDraggingStart,
                     constrainedPoint,
-                    openingsMoveAcross);
-                if (!OpeningContainerEndpointDrag.TryResolveDraggedSpan(
-                        oldStart,
-                        oldEnd,
-                        isDraggingStart,
-                        constrainedPoint,
-                        minimumWallLength,
-                        minimumContainerLength,
-                        out Vector3 newStart,
-                        out Vector3 newEnd))
-                {
-                    break;
-                }
-
+                    minimumWallLength,
+                    minimumContainerLength,
+                    out Vector3 newStart,
+                    out Vector3 newEnd))
+            {
                 Vector3 movedPoint = isDraggingStart ? newStart : newEnd;
                 movedPoint.y = constrainedPoint.y;
-                bool settled = (movedPoint - constrainedPoint).sqrMagnitude <= 0.00000001f;
                 constrainedPoint = movedPoint;
-                if (settled)
-                {
-                    break;
-                }
             }
         }
 
@@ -847,29 +811,13 @@ public partial class HandleManager
         int draggedVertexId,
         bool isDraggingStart,
         Vector3 oldStart,
-        Vector3 oldEnd,
-        Vector3 draggedPoint,
-        bool openingsMoveAcross)
+        Vector3 oldEnd)
     {
-        if (!OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId))
-        {
-            return GetMinimumContainerLengthForEndpointDrag(baseline, isDraggingStart, oldStart, oldEnd);
-        }
-
-        float wallPiece = minimumWallLength + GeometryTolerance.WallPieceLayoutMargin;
-        if (!openingsMoveAcross)
-        {
-            return OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(baseline.openings, wallPiece);
-        }
-
-        Vector3 direction = oldEnd - oldStart;
-        direction.y = 0f;
-        float splitDistance = Vector3.Dot(draggedPoint - oldStart, direction.normalized);
-        return OpeningContainerEndpointDrag.MinimumLengthToHoldOpeningsPast(
-            baseline.openings,
-            splitDistance,
-            isDraggingStart,
-            wallPiece);
+        return OpeningContainerEndpointDrag.IsDraggingOuterSplitPoint(container.Data, draggedVertexId)
+            ? OpeningContainerEndpointDrag.MinimumLengthToHoldOpenings(
+                baseline.openings,
+                minimumWallLength + GeometryTolerance.WallPieceLayoutMargin)
+            : GetMinimumContainerLengthForEndpointDrag(baseline, isDraggingStart, oldStart, oldEnd);
     }
 
     private bool TryCreateLinearChainElement(Wall sourceWall, int vertexId, out LinearChainElement element)
@@ -1118,11 +1066,7 @@ public partial class HandleManager
         return LinearSplitChainPlanner.TryResolveSpan(element.Data, firstVertexId, secondVertexId, firstPoint, secondPoint, out startPoint, out endPoint);
     }
 
-    private bool TryApplyLinearChainElementSpan(
-        LinearChainElement element,
-        Vector3 startPoint,
-        Vector3 endPoint,
-        bool keepPassedOpeningsInPlace = false)
+    private bool TryApplyLinearChainElementSpan(LinearChainElement element, Vector3 startPoint, Vector3 endPoint)
     {
         if (element == null)
         {
@@ -1150,8 +1094,7 @@ public partial class HandleManager
                 startPoint,
                 endPoint,
                 snapshot,
-                rebuildDuringDrag: false,
-                keepPassedOpeningsInPlace: keepPassedOpeningsInPlace);
+                rebuildDuringDrag: false);
             return true;
         }
 

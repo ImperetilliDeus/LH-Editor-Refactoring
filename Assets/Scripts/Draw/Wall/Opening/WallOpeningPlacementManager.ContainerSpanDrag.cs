@@ -8,8 +8,7 @@ public partial class WallOpeningPlacementManager
         Vector3 newStart,
         Vector3 newEnd,
         OpeningLayoutSnapshot baselineSnapshot,
-        bool rebuildDuringDrag = true,
-        bool keepPassedOpeningsInPlace = false)
+        bool rebuildDuringDrag = true)
     {
         if (container == null || !baselineSnapshot.hasContainer)
         {
@@ -45,8 +44,7 @@ public partial class WallOpeningPlacementManager
             newLength,
             movedStart,
             movedEnd,
-            translated,
-            keepPassedOpeningsInPlace);
+            translated);
 
         if (rebuildDuringDrag || !TryUpdateContainerSpanDragPreview(container))
         {
@@ -69,15 +67,6 @@ public partial class WallOpeningPlacementManager
 
         CollectOpenings(container, cachedOpenings);
         cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-        float wallLength = container.Data.WallLength;
-        for (int i = cachedOpenings.Count - 1; i >= 0; i--)
-        {
-            if (OpeningSegmentPlanner.LiesOutsideWall(cachedOpenings[i].Data, wallLength))
-            {
-                PlaceOpeningOutsideWall(container, cachedOpenings[i]);
-                cachedOpenings.RemoveAt(i);
-            }
-        }
 
         WallHierarchyUtility.CollectWalls(container.transform, cachedWalls, true);
         int expectedSegmentCount = cachedOpenings.Count * 2 + 1;
@@ -168,10 +157,8 @@ public partial class WallOpeningPlacementManager
         float newLength,
         bool movedStart,
         bool movedEnd,
-        bool translated,
-        bool keepPassedOpeningsInPlace)
+        bool translated)
     {
-        bool oneEndMoved = movedStart != movedEnd;
         // A list of its own: ClampOpeningCenterAfterSpanChange refills cachedOpenings in hierarchy order on every call.
         CollectOpenings(container, spanChangeOpenings);
         spanChangeOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
@@ -191,38 +178,7 @@ public partial class WallOpeningPlacementManager
                 movedEnd,
                 translated);
 
-            // With one end moved, the unclamped center is the opening's drag-start place on the wall line. One the
-            // dragged end has gone past moves to the plain wall beyond it on release, so it stays there meanwhile.
-            if (keepPassedOpeningsInPlace &&
-                oneEndMoved &&
-                OpeningContainerEndpointDrag.IsPassedBySplitPoint(nextCenterDistance, movedStart ? 0f : newLength, movedStart))
-            {
-                opening.SetCenterDistance(nextCenterDistance);
-                continue;
-            }
-
             opening.SetCenterDistance(ClampOpeningCenterAfterSpanChange(container, opening, nextCenterDistance));
-        }
-    }
-
-    // Puts openings a split point drag left outside the wall back inside it, for when they cannot move over to the
-    // neighbouring wall after all.
-    public void ReturnOpeningsOutsideWall(WallOpeningContainer container)
-    {
-        if (container == null)
-        {
-            return;
-        }
-
-        CollectOpenings(container, spanChangeOpenings);
-        float wallLength = container.Data.WallLength;
-        for (int i = 0; i < spanChangeOpenings.Count; i++)
-        {
-            WallOpening opening = spanChangeOpenings[i];
-            if (OpeningSegmentPlanner.LiesOutsideWall(opening.Data, wallLength))
-            {
-                opening.SetCenterDistance(ClampOpeningCenterAfterSpanChange(container, opening, opening.CenterDistance));
-            }
         }
     }
 

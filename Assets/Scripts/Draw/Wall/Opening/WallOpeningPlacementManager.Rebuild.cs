@@ -39,7 +39,6 @@ public partial class WallOpeningPlacementManager
             getSegmentsRoot: GetOrCreateSegmentsRoot,
             createWallSegment: CreateWallSegment,
             updateOpeningVisual: UpdateOpeningVisual,
-            placeOpeningOutsideWall: PlaceOpeningOutsideWall,
             collectWalls: (targetTransform, result, includeInactive) => WallHierarchyUtility.CollectWalls(targetTransform, result, includeInactive),
             requestRefreshForWallReplacement: RoomTopologyEvents.RequestRefreshForWallReplacement,
             markMarkerVisualsDirty: MarkMarkerVisualsDirty,

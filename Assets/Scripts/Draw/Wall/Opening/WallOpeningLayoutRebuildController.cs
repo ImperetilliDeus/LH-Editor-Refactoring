@@ -18,7 +18,6 @@ internal sealed class WallOpeningLayoutRebuildController
         System.Func<WallOpeningContainer, Transform> getSegmentsRoot,
         System.Func<Transform, string, Vector3, Vector3, float, float, float, int, int, bool, bool, WallVisualState, bool, bool, bool, Transform> createWallSegment,
         System.Action<WallOpeningContainer, WallOpening, int, Transform> updateOpeningVisual,
-        System.Action<WallOpeningContainer, WallOpening> placeOpeningOutsideWall,
         System.Action<Transform, List<Wall>, bool> collectWalls,
         System.Action<List<Wall>, List<Wall>> requestRefreshForWallReplacement,
         System.Action markMarkerVisualsDirty,
@@ -65,16 +64,6 @@ internal sealed class WallOpeningLayoutRebuildController
         string textureCode = ResolveTextureCode(container, removedWalls);
         clearGeneratedContainerVisuals?.Invoke(container, cachedWalls, isDragging);
         Transform segmentsRoot = getSegmentsRoot != null ? getSegmentsRoot(container) : container.transform;
-
-        float wallLength = container.Data.WallLength;
-        for (int i = cachedOpenings.Count - 1; i >= 0; i--)
-        {
-            if (cachedOpenings[i] != null && OpeningSegmentPlanner.LiesOutsideWall(cachedOpenings[i].Data, wallLength))
-            {
-                placeOpeningOutsideWall?.Invoke(container, cachedOpenings[i]);
-                cachedOpenings.RemoveAt(i);
-            }
-        }
 
         openingData.Clear();
         for (int i = 0; i < cachedOpenings.Count; i++)
