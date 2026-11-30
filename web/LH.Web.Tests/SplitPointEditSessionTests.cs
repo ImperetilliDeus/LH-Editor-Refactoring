@@ -180,6 +180,85 @@ public class SplitPointEditSessionTests
         Assert.That(missing.RootElement.GetProperty("ok").GetBoolean(), Is.False);
     }
 
+    [Test]
+    public void SplitPointDraggedPastTheOpening_ThePlanShowsTheReleaseResultWhileDragging()
+    {
+        EditSession session = OpenSplitNextToContainer();
+
+        session.BeginDrag(11);
+        session.Drag(new Vector3(6.5f, 0f, 0f), default);
+        FloorPlan preview = session.BuildPlan();
+
+        Assert.That(session.Document.walls[1].openings, Has.Count.EqualTo(1), "the document changes only on release");
+        Assert.That(session.Document.walls[0].id, Is.EqualTo("plain"));
+        Assert.That(preview.Walls, Has.Count.EqualTo(2));
+        PlanWall withDoor = preview.Walls.Find(wall => wall.Openings.Count == 1)!;
+        Assert.That(withDoor.Openings[0].Center.X, Is.EqualTo(5f).Within(Tolerance), "the door stays where it was");
+        Assert.That(withDoor.Length, Is.EqualTo(10.5f).Within(Tolerance));
+
+        session.EndDrag();
+        PlanWall released = session.BuildPlan().Walls.Find(wall => wall.Openings.Count == 1)!;
+        Assert.That(released.Openings[0].Center.X, Is.EqualTo(5f).Within(Tolerance));
+    }
+
+    [Test]
+    public void OuterEndOfAWallWithOpeningsBeforeASplitPoint_TakesTheCornerWallAlong()
+    {
+        LhWorkWallDto doors = Wall("doors", 0f, 10f, 1, 2, endSplit: true);
+        doors.openings.Add(Door(5f, 2f));
+        LhWorkWallDto plain = Wall("plain", 10f, 14f, 2, 3, startSplit: true);
+        LhWorkWallDto corner = new LhWorkWallDto
+        {
+            id = "corner",
+            start = LhWorkVector3Dto.FromVector3(new Vector3(0f, 0f, -10f)),
+            end = LhWorkVector3Dto.FromVector3(Vector3.zero),
+            thickness = 1.5f,
+            height = 22f,
+            centerY = 11.01f,
+            startVertexId = 4,
+            endVertexId = 1,
+            openings = new List<LhWorkOpeningDto>(),
+        };
+        EditSession session = OpenWalls(doors, plain, corner);
+
+        session.BeginDrag(1);
+        session.Drag(new Vector3(-7f, 0f, 0f), default);
+        session.EndDrag();
+
+        AssertX(session.Document.walls[0].start, -7f);
+        AssertX(session.Document.walls[1].end, 14f);
+        Assert.That(session.Document.walls[2].end.x, Is.EqualTo(-7f).Within(Tolerance), "the corner wall stays joined");
+        Assert.That(session.Document.walls[2].end.z, Is.EqualTo(0f).Within(Tolerance));
+        Assert.That(session.Document.walls[2].start.z, Is.EqualTo(-10f).Within(Tolerance));
+    }
+
+    [TestCase(-10f, 8f)]
+    [TestCase(-2f, 0f)]
+    [TestCase(-14f, -6f)]
+    public void OuterEndOfAPlainWallBeforeASplitPoint_KeepsTheChainJoinedAtTheSplit(float x, float z)
+    {
+        LhWorkWallDto plain = Wall("plain", -10f, 0f, 21, 11, endSplit: true);
+        LhWorkWallDto doors = Wall("doors", 0f, 10f, 11, 12, startSplit: true);
+        doors.openings.Add(Door(5f, 2f));
+        EditSession session = OpenWalls(plain, doors);
+
+        session.BeginDrag(21);
+        session.Drag(new Vector3(x, 0f, z), default);
+        session.EndDrag();
+
+        LhWorkWallDto first = session.Document.walls[0];
+        LhWorkWallDto second = session.Document.walls[1];
+        Assert.That(first.start.x, Is.EqualTo(x).Within(Tolerance));
+        Assert.That(first.start.z, Is.EqualTo(z).Within(Tolerance));
+        Assert.That(first.end.x, Is.EqualTo(second.start.x).Within(Tolerance), "joined at the split point");
+        Assert.That(first.end.z, Is.EqualTo(second.start.z).Within(Tolerance), "joined at the split point");
+        AssertX(second.end, 10f);
+        LhWorkOpeningDto door = second.openings[0];
+        float length = Vector3.Distance(second.start.ToVector3(), second.end.ToVector3());
+        Assert.That(door.centerDistance - door.width * 0.5f, Is.GreaterThanOrEqualTo(-Tolerance));
+        Assert.That(door.centerDistance + door.width * 0.5f, Is.LessThanOrEqualTo(length + Tolerance));
+    }
+
     // A plain wall -4..0 whose end 11 is a split point shared with a 0..10 wall holding a 2 wide door at 5.
     private static EditSession OpenSplitNextToContainer()
     {

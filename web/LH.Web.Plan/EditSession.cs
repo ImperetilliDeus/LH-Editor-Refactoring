@@ -498,6 +498,55 @@ namespace LH.Web.Plan
         // The plan to draw: walls named as the save will name them, with the handles and the selection.
         public FloorPlan BuildPlan()
         {
+            return draggingSplitPoint ? BuildPlanAsReleased() : BuildCurrentPlan();
+        }
+
+        // While a split point is dragged, the plan shows what releasing it now gives: openings the point passed stay
+        // where they are, on the neighbour's side, instead of being squeezed into the shrinking wall (the editor
+        // shows them squeezed until release). The document itself only changes on release.
+        private FloorPlan BuildPlanAsReleased()
+        {
+            List<LhWorkWallDto> walls = CloneWalls(document.walls);
+            var roomIds = new List<(List<string> WallIds, List<string> ManualIds, List<string> ExcludedIds)>();
+            foreach (LhWorkRoomDto room in document.rooms)
+            {
+                roomIds.Add((CopyIds(room?.wallIds), CopyIds(room?.manualWallIds), CopyIds(room?.baseboardExcludedWallIds)));
+            }
+
+            int selectedWall = SelectedWall;
+            int selectedOpening = SelectedOpening;
+            int vertexIdCounter = nextVertexId;
+            try
+            {
+                RepartitionAt(draggingVertexId);
+                return BuildCurrentPlan();
+            }
+            finally
+            {
+                document.walls = walls;
+                for (int i = 0; i < document.rooms.Count; i++)
+                {
+                    if (document.rooms[i] != null)
+                    {
+                        document.rooms[i].wallIds = roomIds[i].WallIds;
+                        document.rooms[i].manualWallIds = roomIds[i].ManualIds;
+                        document.rooms[i].baseboardExcludedWallIds = roomIds[i].ExcludedIds;
+                    }
+                }
+
+                SelectedWall = selectedWall;
+                SelectedOpening = selectedOpening;
+                nextVertexId = vertexIdCounter;
+            }
+        }
+
+        private static List<string> CopyIds(List<string>? ids)
+        {
+            return ids != null ? new List<string>(ids) : new List<string>();
+        }
+
+        private FloorPlan BuildCurrentPlan()
+        {
             FloorPlan plan = FloorPlanBuilder.Build(document);
             for (int i = 0; i < plan.Walls.Count && i < document.walls.Count; i++)
             {
@@ -951,8 +1000,14 @@ namespace LH.Web.Plan
             int containerIndex = connected[found];
             LhWorkWallDto baseline = dragBaseline![containerIndex];
             bool isDraggingStart = vertexId == baseline.startVertexId;
-            if (TryApplyChainFrom(containerIndex, vertexId, point, out _, requireOppositeSplit: true))
+            if (TryApplyChainFrom(containerIndex, vertexId, point, out List<int> chain, requireOppositeSplit: true))
             {
+                // The editor stops here and leaves the other walls at the group behind; they follow the chain's
+                // new end instead, so the corner stays joined.
+                LhWorkWallDto moved = document.walls[containerIndex];
+                Vector3 chainEnd = isDraggingStart ? moved.start.ToVector3() : moved.end.ToVector3();
+                var followers = connected.FindAll(index => !chain.Contains(index));
+                MoveWallsAtVertex(followers, vertexId, chainEnd);
                 return true;
             }
 
@@ -973,17 +1028,19 @@ namespace LH.Web.Plan
 
             ApplyContainerSpan(containerIndex, newStart, newEnd);
             Vector3 appliedPoint = isDraggingStart ? newStart : newEnd;
+            MoveWallsAtVertex(connected.FindAll(index => index != containerIndex), vertexId, appliedPoint);
+            return true;
+        }
 
+        // The other walls at a group whose wall with openings moved its end to appliedPoint: walls with openings
+        // take the point from their drag-start span, plain walls follow (rescaling a split chain they lead into).
+        private void MoveWallsAtVertex(List<int> walls, int vertexId, Vector3 appliedPoint)
+        {
             var plainWalls = new List<int>();
-            for (int i = 0; i < connected.Count; i++)
+            for (int i = 0; i < walls.Count; i++)
             {
-                int index = connected[i];
-                if (index == containerIndex)
-                {
-                    continue;
-                }
-
-                LhWorkWallDto other = dragBaseline[index];
+                int index = walls[i];
+                LhWorkWallDto other = dragBaseline![index];
                 if (HasOpenings(other))
                 {
                     Vector3 nextStart = other.startVertexId == vertexId ? appliedPoint : other.start.ToVector3();
@@ -1005,8 +1062,6 @@ namespace LH.Web.Plan
                     MoveVertex(document.walls[plainWalls[i]], vertexId, appliedPoint);
                 }
             }
-
-            return true;
         }
 
         // HandleManager.TryApplySplitPointChainEndpointDrag: walls whose far end is a split point rescale their whole
@@ -1107,7 +1162,7 @@ namespace LH.Web.Plan
                     spanEnd.y = PlaneY;
                     if (isContainer)
                     {
-                        ApplyContainerSpan(index, spanStart, spanEnd);
+                        ApplyContainerSpan(index, spanStart, spanEnd, keepsSpan: true);
                     }
                     else
                     {
@@ -1133,8 +1188,10 @@ namespace LH.Web.Plan
             return results;
         }
 
-        // WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag against the drag-start wall.
-        private void ApplyContainerSpan(int wallIndex, Vector3 newStart, Vector3 newEnd)
+        // WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag against the drag-start wall. keepsSpan takes
+        // the span as given: a rescaled split chain places every wall itself, and TryPlanSpan would pull a moved split
+        // end back onto the drag-start line (the editor does, which tears the chain apart at the split point).
+        private void ApplyContainerSpan(int wallIndex, Vector3 newStart, Vector3 newEnd, bool keepsSpan = false)
         {
             LhWorkWallDto baseline = dragBaseline != null ? dragBaseline[wallIndex] : document.walls[wallIndex];
             LhWorkWallDto wall = document.walls[wallIndex];
@@ -1142,6 +1199,13 @@ namespace LH.Web.Plan
             if (!OpeningSpanChange.TryPlanSpan(ToContainer(baseline), baselineSorted, newStart, newEnd, MinimumWallLength, out OpeningSpanPlan plan))
             {
                 return;
+            }
+
+            if (keepsSpan)
+            {
+                plan.Start = newStart;
+                plan.End = newEnd;
+                plan.NewLength = Vector3.Distance(newStart, newEnd);
             }
 
             SetEnds(wall, plan.Start, plan.End);
