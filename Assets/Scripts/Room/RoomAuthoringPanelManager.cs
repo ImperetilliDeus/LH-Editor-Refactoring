@@ -545,11 +545,8 @@ public class RoomAuthoringPanelManager : MonoBehaviour
 
         TMP_Dropdown.OptionData option = roomTypeDropdown.options[optionIndex];
         string typeKey = option != null ? option.text ?? string.Empty : string.Empty;
-        string roomCode = selectedRoom.RoomCode;
-        if (RoomTypeCatalog.TryGetCode(typeKey, out int resolvedCode, roomTypePreset, roomTypeJsonFileName))
-        {
-            roomCode = resolvedCode.ToString();
-        }
+        bool typeFound = RoomTypeCatalog.TryGetCode(typeKey, out int resolvedCode, roomTypePreset, roomTypeJsonFileName);
+        string roomCode = RoomEditRules.CodeAfterTypeChange(selectedRoom.RoomCode, typeFound, resolvedCode);
 
         if (roomManager != null)
         {

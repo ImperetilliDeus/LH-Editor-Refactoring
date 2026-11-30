@@ -3,7 +3,9 @@ using UnityEngine;
 
 public static class RoomPolygonValidationUtility
 {
-    public static bool IsValidPolygon(IReadOnlyList<Vector3> vertices, float minimumEdgeLength = 0.1f, float minimumArea = 0.0001f)
+    public const float DefaultMinimumEdgeLength = 0.1f;
+
+    public static bool IsValidPolygon(IReadOnlyList<Vector3> vertices, float minimumEdgeLength = DefaultMinimumEdgeLength, float minimumArea = 0.0001f)
     {
         return vertices != null &&
                vertices.Count >= 3 &&
