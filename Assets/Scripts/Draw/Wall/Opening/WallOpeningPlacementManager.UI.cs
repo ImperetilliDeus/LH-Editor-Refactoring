@@ -76,8 +76,7 @@ public partial class WallOpeningPlacementManager
             updateDefaultValue,
             (opening, container, valueInUnits) =>
             {
-                float clampedWidth = ClampOpeningWidth(container, opening, valueInUnits);
-                if (clampedWidth <= MinimumWallSegmentLength)
+                if (!TryResolveOpeningWidth(container, opening, valueInUnits, out float clampedWidth))
                 {
                     return false;
                 }
@@ -98,8 +97,7 @@ public partial class WallOpeningPlacementManager
             updateDefaultValue,
             (opening, container, valueInUnits) =>
             {
-                float clampedHeight = ClampOpeningHeight(container, opening, valueInUnits, opening.BottomY);
-                if (clampedHeight <= MinimumWallSegmentLength)
+                if (!TryResolveOpeningHeight(container, opening, valueInUnits, out float clampedHeight))
                 {
                     return false;
                 }
@@ -145,15 +143,11 @@ public partial class WallOpeningPlacementManager
 
     private float ResolveSelectedOpeningDepthFromInputMillimeters(WallOpening opening, float millimeters)
     {
-        float depth = MillimetersToUnits(millimeters);
-        depth = Mathf.Min(depth, opening.Container.WallThickness);
-        if (TryGetOpeningTypeDefinition(opening, out OpeningTypeCatalogItem definition))
-        {
-            depth = definition.ClampDepth(depth);
-            depth = Mathf.Min(depth, opening.Container.WallThickness);
-        }
-
-        return depth;
+        TryGetOpeningTypeDefinition(opening, out OpeningTypeCatalogItem definition);
+        return OpeningEditRules.ResolveDepth(
+            opening.Container.WallThickness,
+            MillimetersToUnits(millimeters),
+            ResolveSizeLimits(definition));
     }
 
     public void ApplySelectedDoorBottomOffsetFromInput(string inputText)
@@ -250,68 +244,19 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        if (TryApplySelectedOpeningReferenceSizeForCurrentType())
-        {
-            return;
-        }
-
-        ApplySelectedOpeningWidthConstraint();
-
-        ApplySelectedOpeningHeightConstraint();
-
-        ApplySelectedOpeningDepthConstraint();
-    }
-
-    private bool TryApplySelectedOpeningReferenceSizeForCurrentType()
-    {
-        if (SelectedOpening == null ||
-            SelectedOpening.Container == null ||
-            !TryGetOpeningTypeDefinition(SelectedOpening, out OpeningTypeCatalogItem definition) ||
-            !ShouldUseReferenceSizeForNewOpening(definition))
-        {
-            return false;
-        }
-
-        SelectedOpening.SetWidth(definition.ReferenceSize.x);
-        SelectedOpening.SetHeight(definition.ReferenceSize.y);
-        SelectedOpening.SetDepth(Mathf.Min(definition.ReferenceSize.z, SelectedOpening.Container.WallThickness));
-        if (definition.UseDefaultBottomOffset)
-        {
-            ApplySelectedOpeningBottomOffset(SelectedOpening.Container, UnitsToMillimeters(definition.ResolveBottomOffset(0f)));
-        }
-
-        return true;
-    }
-
-    private void ApplySelectedOpeningWidthConstraint()
-    {
-        float width = ClampOpeningWidth(SelectedOpening.Container, SelectedOpening, SelectedOpening.Width);
-        if (width > MinimumWallSegmentLength)
-        {
-            SelectedOpening.SetWidth(width);
-        }
-    }
-
-    private void ApplySelectedOpeningHeightConstraint()
-    {
-        float height = ClampOpeningHeight(SelectedOpening.Container, SelectedOpening, SelectedOpening.Height, SelectedOpening.BottomY);
-        if (height > MinimumWallSegmentLength)
-        {
-            SelectedOpening.SetHeight(height);
-        }
-    }
-
-    private void ApplySelectedOpeningDepthConstraint()
-    {
-        if (TryGetOpeningTypeDefinition(SelectedOpening, out OpeningTypeCatalogItem definition))
-        {
-            float depth = definition.ClampDepth(SelectedOpening.Depth);
-            depth = Mathf.Min(depth, SelectedOpening.Container.WallThickness);
-            if (depth > MinimumWallSegmentLength)
-            {
-                SelectedOpening.SetDepth(depth);
-            }
-        }
+        WallOpening opening = SelectedOpening;
+        string typeKey = OpeningTypeResolver.ResolveTypeKey(opening);
+        CollectOpenings(opening.Container, cachedOpenings);
+        int targetIndex = CollectOpeningData(cachedOpenings, opening, cachedOpeningData);
+        opening.SetData(OpeningEditRules.ChangeModel(
+            opening.Container.Data,
+            cachedOpeningData,
+            targetIndex,
+            opening.Data,
+            typeKey,
+            ResolveSizeDefinition(opening.Type, typeKey),
+            MillimetersToUnits(minimumSideWallMillimeters),
+            MinimumWallSegmentLength));
     }
 
     private void ApplySelectedOpeningBottomOffsetFromInput(string inputText, OpeningPlacementType requiredType)
@@ -342,12 +287,17 @@ public partial class WallOpeningPlacementManager
 
     private void ApplySelectedOpeningBottomOffset(WallOpeningContainer container, float millimeters)
     {
-        float bottomY = container.WallBottomY + MillimetersToUnits(millimeters);
-        bottomY = ClampOpeningBottomY(container, SelectedOpening, bottomY);
+        TryGetOpeningTypeDefinition(SelectedOpening, out OpeningTypeCatalogItem definition);
+        OpeningEditRules.ResolveBottomOffset(
+            container.Data,
+            SelectedOpening.Height,
+            MillimetersToUnits(millimeters),
+            MinimumWallSegmentLength,
+            ResolveSizeLimits(definition),
+            out float bottomY,
+            out float height);
         SelectedOpening.SetBottomY(bottomY);
-
-        float clampedHeight = ClampOpeningHeight(container, SelectedOpening, SelectedOpening.Height, bottomY);
-        SelectedOpening.SetHeight(clampedHeight);
+        SelectedOpening.SetHeight(height);
     }
 
     private void UpdateDefaultBottomOffsetMillimeters(OpeningPlacementType requiredType, float millimeters)

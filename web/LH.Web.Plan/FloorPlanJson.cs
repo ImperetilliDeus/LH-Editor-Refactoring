@@ -7,6 +7,7 @@ namespace LH.Web.Plan
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
     [JsonSerializable(typeof(PlanLoadResult))]
     [JsonSerializable(typeof(SceneExportResult))]
+    [JsonSerializable(typeof(EditResult))]
     internal sealed partial class FloorPlanJsonContext : JsonSerializerContext
     {
     }
@@ -16,6 +17,11 @@ namespace LH.Web.Plan
         public static string Serialize(PlanLoadResult result)
         {
             return JsonSerializer.Serialize(result, FloorPlanJsonContext.Default.PlanLoadResult);
+        }
+
+        public static string Serialize(EditResult result)
+        {
+            return JsonSerializer.Serialize(result, FloorPlanJsonContext.Default.EditResult);
         }
 
         public static string Serialize(SceneExportResult result)

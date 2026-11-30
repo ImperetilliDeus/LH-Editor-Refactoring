@@ -81,7 +81,6 @@ body,
 .plan-canvas canvas {
   display: block;
   touch-action: none;
-  cursor: grab;
 }
 
 .plan-empty {
@@ -105,7 +104,24 @@ body,
   cursor: pointer;
 }
 
+.panel-resizer {
+  flex: 0 0 6px;
+  margin-right: -3px;
+  margin-left: -3px;
+  position: relative;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resizer:hover,
+.panel-resizer:active {
+  background: rgba(74, 111, 216, 0.35);
+}
+
 .side-panel {
+  flex-shrink: 0;
+  box-sizing: border-box;
   width: 240px;
   padding: 12px 16px;
   overflow-y: auto;
@@ -211,4 +227,114 @@ body,
   padding-left: 18px;
   color: #3d5a80;
   word-break: break-word;
+}
+
+.hint {
+  padding-left: 18px;
+}
+
+.toolbar-separator {
+  width: 1px;
+  height: 20px;
+  background: #6c7480;
+}
+
+.tool-group {
+  display: flex;
+  gap: 4px;
+}
+
+.tool-button {
+  padding: 6px 10px;
+  border: 1px solid #6c7480;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tool-button.active {
+  background: #e67e22;
+  border-color: #e67e22;
+}
+
+.tool-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.wall-panel {
+  margin: 0 0 16px;
+  padding: 10px;
+  border: 1px solid #e6c9a8;
+  border-radius: 4px;
+  background: #fff8f0;
+}
+
+.wall-panel h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.field span {
+  color: #666;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.add-opening {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.add-opening select {
+  min-width: 0;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.add-button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #4a6fd8;
+  color: #fff;
+  cursor: pointer;
+}
+
+.add-button:disabled {
+  background: #aab;
+  cursor: default;
+}
+
+.wall-panel .export-button {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.danger-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #b3261e;
+  color: #fff;
+  cursor: pointer;
 }

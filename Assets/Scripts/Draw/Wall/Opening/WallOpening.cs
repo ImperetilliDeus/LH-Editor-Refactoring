@@ -65,6 +65,11 @@ public class WallOpening : MonoBehaviour
             openingBottomY);
     }
 
+    public void SetData(OpeningData value)
+    {
+        data = value;
+    }
+
     public void SetCenterDistance(float value)
     {
         data.centerDistance = value;

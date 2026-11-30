@@ -24,7 +24,7 @@ internal sealed class WallToolRuntime : IWallToolContext
     private readonly List<RaycastResult> uiRaycastResults;
 
     private readonly List<Vector3> handleSnapCandidates = new List<Vector3>();
-    private readonly List<SnapManager.WallSnapSegment> wallSegmentSnapCandidates = new List<SnapManager.WallSnapSegment>();
+    private readonly List<WallSnapSegment> wallSegmentSnapCandidates = new List<WallSnapSegment>();
 
     private Plane drawingPlane;
     private Bounds gridBounds;
@@ -329,7 +329,7 @@ internal sealed class WallToolRuntime : IWallToolContext
         drawingPlane = new Plane(Vector3.up, new Vector3(0f, planeY, 0f));
     }
 
-    private void CollectWallSegmentSnapCandidates(Vector3 aroundPoint, List<SnapManager.WallSnapSegment> segments)
+    private void CollectWallSegmentSnapCandidates(Vector3 aroundPoint, List<WallSnapSegment> segments)
     {
         if (segments == null)
         {

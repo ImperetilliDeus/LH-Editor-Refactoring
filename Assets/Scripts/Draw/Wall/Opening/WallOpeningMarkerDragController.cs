@@ -43,9 +43,7 @@ internal sealed class WallOpeningMarkerDragController
             return;
         }
 
-        Vector3 point = ray.GetPoint(enter);
-        Vector3 direction = container.WallDirection;
-        float projectedDistance = Vector3.Dot(point - container.WallStart, direction);
+        float projectedDistance = OpeningEditRules.ProjectCenterDistance(container.Data, ray.GetPoint(enter));
         float clampedDistance = clampOpeningCenterDistance(container, opening, projectedDistance);
         if (Mathf.Abs(clampedDistance - opening.CenterDistance) <= 0.0001f)
         {

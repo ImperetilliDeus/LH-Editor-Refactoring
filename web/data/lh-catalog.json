@@ -13,7 +13,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "현관문",
+            "referenceSize": {
+                "x": 9.5,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 9.0,
+                "y": 20.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 11.0,
+                "y": 22.0,
+                "z": 1.5
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Door",
@@ -27,7 +45,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "여닫이문",
+            "referenceSize": {
+                "x": 9.0,
+                "y": 22.0,
+                "z": 0.21125029027462007
+            },
+            "minSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "maxSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -41,7 +77,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "창문",
+            "referenceSize": {
+                "x": 1.0000001192092896,
+                "y": 1.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "maxSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Door",
@@ -55,7 +109,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "미닫이문",
+            "referenceSize": {
+                "x": 1.0,
+                "y": 1.000999927520752,
+                "z": 1.0019999742507935
+            },
+            "minSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "maxSize": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -69,7 +141,25 @@
             },
             "modelLayoutKind": "BalconyLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "베란다(난간형)",
+            "referenceSize": {
+                "x": 18.0,
+                "y": 21.0,
+                "z": 1.399999976158142
+            },
+            "minSize": {
+                "x": 12.0,
+                "y": 18.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 24.0,
+                "y": 24.0,
+                "z": 2.0
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Door",
@@ -83,7 +173,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "원 슬라이딩 도어",
+            "referenceSize": {
+                "x": 9.0,
+                "y": 21.0,
+                "z": 0.800000011920929
+            },
+            "minSize": {
+                "x": 7.0,
+                "y": 20.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 12.0,
+                "y": 24.0,
+                "z": 1.2000000476837159
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Door",
@@ -97,7 +205,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "화이트 폴딩 도어",
+            "referenceSize": {
+                "x": 9.0,
+                "y": 21.0,
+                "z": 0.800000011920929
+            },
+            "minSize": {
+                "x": 7.0,
+                "y": 20.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 11.0,
+                "y": 23.0,
+                "z": 1.2000000476837159
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -111,7 +237,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "창호",
+            "referenceSize": {
+                "x": 18.0,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 12.0,
+                "y": 18.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 24.0,
+                "y": 24.0,
+                "z": 1.5
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -125,7 +269,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "아파트 환기창",
+            "referenceSize": {
+                "x": 3.0,
+                "y": 3.0,
+                "z": 0.3499999940395355
+            },
+            "minSize": {
+                "x": 2.5,
+                "y": 2.5,
+                "z": 0.25
+            },
+            "maxSize": {
+                "x": 12.0,
+                "y": 12.0,
+                "z": 0.6000000238418579
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -139,7 +301,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "아파트 환기창 타입2",
+            "referenceSize": {
+                "x": 8.0,
+                "y": 8.0,
+                "z": 0.6000000238418579
+            },
+            "minSize": {
+                "x": 4.0,
+                "y": 4.0,
+                "z": 0.25
+            },
+            "maxSize": {
+                "x": 12.0,
+                "y": 12.0,
+                "z": 0.800000011920929
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -153,7 +333,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "아파트 환기창(상하 분할형)",
+            "referenceSize": {
+                "x": 9.0,
+                "y": 16.0,
+                "z": 0.3499999940395355
+            },
+            "minSize": {
+                "x": 8.0,
+                "y": 12.0,
+                "z": 0.25
+            },
+            "maxSize": {
+                "x": 14.0,
+                "y": 24.0,
+                "z": 0.6000000238418579
+            },
+            "useDefaultBottomOffset": false,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Window",
@@ -167,7 +365,25 @@
             },
             "modelLayoutKind": "WindowLike",
             "collisionPolicy": "BlockCharacter",
-            "selectable": true
+            "selectable": true,
+            "displayName": "입면분할창",
+            "referenceSize": {
+                "x": 12.0,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 12.0,
+                "y": 18.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 40.0,
+                "y": 24.0,
+                "z": 1.5
+            },
+            "useDefaultBottomOffset": true,
+            "defaultBottomOffset": 0.5
         },
         {
             "openingType": "Door",
@@ -181,7 +397,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "팬트리 양개문",
+            "referenceSize": {
+                "x": 12.0,
+                "y": 23.0,
+                "z": 0.800000011920929
+            },
+            "minSize": {
+                "x": 8.0,
+                "y": 20.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 18.0,
+                "y": 24.0,
+                "z": 1.2000000476837159
+            },
+            "useDefaultBottomOffset": true,
+            "defaultBottomOffset": 0.0
         },
         {
             "openingType": "Door",
@@ -195,7 +429,25 @@
             },
             "modelLayoutKind": "DoorLike",
             "collisionPolicy": "PassThrough",
-            "selectable": true
+            "selectable": true,
+            "displayName": "3연동 슬라이딩 중문",
+            "referenceSize": {
+                "x": 18.0,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 12.0,
+                "y": 18.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 24.0,
+                "y": 24.0,
+                "z": 1.5
+            },
+            "useDefaultBottomOffset": true,
+            "defaultBottomOffset": 0.0
         }
     ],
     "furniture": [
@@ -34239,5 +34491,16 @@
     "defaultFloorTextureCode": "F001",
     "defaultCeilingTextureCode": "C001",
     "defaultWallTopY": 22.010000228881837,
-    "allowAutomaticRoomGeneration": false
+    "allowAutomaticRoomGeneration": false,
+    "openingDefaults": {
+        "doorWidthMillimeters": 900.0,
+        "doorHeightMillimeters": 2100.0,
+        "doorDepthMillimeters": 50.0,
+        "doorBottomOffsetMillimeters": 50.0,
+        "windowWidthMillimeters": 900.0,
+        "windowHeightMillimeters": 800.0,
+        "windowDepthMillimeters": 50.0,
+        "windowBottomOffsetMillimeters": 800.0,
+        "minimumSideWallMillimeters": 0.0
+    }
 }

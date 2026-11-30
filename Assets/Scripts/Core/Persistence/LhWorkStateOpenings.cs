@@ -37,4 +37,44 @@ public static class LhWorkStateOpenings
 
         return string.Empty;
     }
+
+    // A saved opening as the editor loads it.
+    public static OpeningData ToOpeningData(LhWorkOpeningDto openingDto)
+    {
+        OpeningPlacementType type = ResolveType(openingDto.type);
+        OpeningData opening = default;
+        opening.Initialize(
+            type,
+            ResolveTypeKey(type, openingDto, true),
+            ResolveTypeKey(type, openingDto, false),
+            openingDto.doorOpensRight,
+            openingDto.doorVerticalFlip,
+            openingDto.centerDistance,
+            openingDto.width,
+            openingDto.height,
+            openingDto.depth,
+            openingDto.bottomY);
+        opening.facingMode = OpeningFacing.FromStoredValue(openingDto.facingMode);
+        return opening;
+    }
+
+    // An opening as the editor saves it.
+    public static LhWorkOpeningDto ToDto(OpeningData opening)
+    {
+        return new LhWorkOpeningDto
+        {
+            type = opening.type.ToString(),
+            doorTypeKey = opening.doorTypeKey ?? string.Empty,
+            windowTypeKey = opening.windowTypeKey ?? string.Empty,
+            prefabKey = LhWorkStateAssembler.OpeningPrefabKey(opening),
+            doorOpensRight = opening.doorOpensRight,
+            doorVerticalFlip = opening.doorVerticalFlip,
+            facingMode = (int)opening.facingMode,
+            centerDistance = opening.centerDistance,
+            width = opening.width,
+            height = opening.height,
+            depth = opening.depth,
+            bottomY = opening.bottomY,
+        };
+    }
 }

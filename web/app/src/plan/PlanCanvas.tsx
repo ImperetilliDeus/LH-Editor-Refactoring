@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FloorPlan, PlanPoint } from './types';
+import { modifierBits, type LhEditor } from '../core/lhCore';
+import type { EditResult, FloorPlan, PlanPoint } from './types';
 
 // Screen position = (x * scale + offsetX, -y * scale + offsetY): world +Z points up the screen, as in the editor's
 // top view.
@@ -9,30 +10,66 @@ interface View {
   offsetY: number;
 }
 
+export type EditTool = 'select' | 'draw';
+
 const FitPadding = 40;
 const MinWallPixels = 2;
+const HandlePixels = 6;
+const HandleHitPixels = 8;
+const WallHitPixels = 5;
+const DragThresholdPixels = 3;
+// Length of the tick that shows which way an opening's front faces, past the wall face.
+const FrontTickPixels = 8;
+// The Alt grid snap step (EditSession's GridSize), drawn from the world origin like the snap rounds.
+const GridStep = 10;
+const GridMajorEvery = 10;
+const MinGridPixels = 8;
 const Colors = {
   background: '#f4f4f2',
+  gridMinor: 'rgba(0, 0, 0, 0.07)',
+  gridMajor: 'rgba(0, 0, 0, 0.16)',
+  gridAxis: 'rgba(0, 0, 0, 0.3)',
   roomFill: 'rgba(120, 160, 210, 0.16)',
   roomStroke: 'rgba(80, 120, 170, 0.6)',
   roomLabel: '#3d5a80',
   wall: '#2b2b2b',
+  selectedWall: '#e67e22',
+  selectedOpening: '#e67e22',
+  front: 'rgba(43, 43, 43, 0.55)',
   door: '#8a5a2b',
   window: '#3a8fd6',
   furniture: '#c0392b',
   furnitureLabel: '#5a2a24',
+  handle: '#ffffff',
+  handleStroke: '#2b2b2b',
+  splitHandle: '#d64541',
+  preview: '#2f80ed',
 };
 
 interface PlanCanvasProps {
   plan: FloorPlan | null;
+  editor: LhEditor | null;
+  tool: EditTool;
+  // Changes when a document is opened or created; the view then fits the plan.
+  fitKey: number;
+  onResult(result: EditResult): void;
 }
 
-export function PlanCanvas({ plan }: PlanCanvasProps) {
+// What the left button is doing in the select tool.
+type Gesture =
+  | { kind: 'pan'; x: number; y: number; startX: number; startY: number; moved: boolean }
+  | { kind: 'handle'; vertexId: number; startX: number; startY: number; dragging: boolean }
+  | { kind: 'opening'; wallIndex: number; openingIndex: number; startX: number; startY: number; dragging: boolean };
+
+export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const gestureRef = useRef<Gesture | null>(null);
+  const panRef = useRef<{ x: number; y: number } | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [view, setView] = useState<View>({ scale: 1, offsetX: 0, offsetY: 0 });
+  const [anchor, setAnchor] = useState<PlanPoint | null>(null);
+  const [cursor, setCursor] = useState<PlanPoint | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -63,7 +100,33 @@ export function PlanCanvas({ plan }: PlanCanvasProps) {
     });
   }, [plan, size]);
 
-  useEffect(fitToPlan, [plan, size.width > 0 && size.height > 0]);
+  // An empty document gets a view of about 200 units around the origin, so drawing can start right away.
+  useEffect(() => {
+    if (plan && !plan.bounds.isEmpty) {
+      fitToPlan();
+    } else if (size.width > 0 && size.height > 0) {
+      const scale = Math.min(size.width, size.height) / 200;
+      setView({ scale, offsetX: size.width / 2, offsetY: size.height / 2 });
+    }
+    // Only a new document refits; edits keep the view where it is.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey, size.width > 0 && size.height > 0]);
+
+  // Leaving the draw tool, or a new document, ends the line being drawn.
+  useEffect(() => {
+    setAnchor(null);
+    setCursor(null);
+  }, [tool, fitKey]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAnchor(null);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -81,7 +144,23 @@ export function PlanCanvas({ plan }: PlanCanvasProps) {
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawPlan(context, size.width, size.height, plan, view);
-  }, [plan, size, view]);
+    if (tool === 'draw' && cursor) {
+      drawPreview(context, view, anchor, cursor);
+    }
+  }, [plan, size, view, tool, anchor, cursor]);
+
+  const toPlan = (event: React.PointerEvent<HTMLCanvasElement>): PlanPoint => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return {
+      x: (event.clientX - rect.left - view.offsetX) / view.scale,
+      y: -(event.clientY - rect.top - view.offsetY) / view.scale,
+    };
+  };
+
+  const apply = (result: EditResult) => {
+    onResult(result);
+    return result;
+  };
 
   const handleWheel = (event: React.WheelEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -95,48 +174,293 @@ export function PlanCanvas({ plan }: PlanCanvasProps) {
     }));
   };
 
-  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { x: event.clientX, y: event.clientY };
+  const panBy = (dx: number, dy: number) => {
+    setView((current) => ({ ...current, offsetX: current.offsetX + dx, offsetY: current.offsetY + dy }));
   };
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const last = dragRef.current;
-    if (!last) {
+  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.button === 1) {
+      panRef.current = { x: event.clientX, y: event.clientY };
       return;
     }
 
-    dragRef.current = { x: event.clientX, y: event.clientY };
-    setView((current) => ({
-      ...current,
-      offsetX: current.offsetX + event.clientX - last.x,
-      offsetY: current.offsetY + event.clientY - last.y,
-    }));
+    if (!editor) {
+      if (event.button === 0) {
+        gestureRef.current = { kind: 'pan', x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+      }
+
+      return;
+    }
+
+    const point = toPlan(event);
+    if (tool === 'draw') {
+      if (event.button === 2) {
+        setAnchor(null);
+        return;
+      }
+
+      if (event.button !== 0) {
+        return;
+      }
+
+      const snapped = editor.snapDrawPoint(point, anchor, modifierBits(event));
+      if (!anchor) {
+        setAnchor(snapped);
+        return;
+      }
+
+      const result = apply(editor.addWall(anchor, snapped));
+      if (result.ok) {
+        setAnchor(snapped);
+      }
+
+      return;
+    }
+
+    if (event.button !== 0) {
+      return;
+    }
+
+    // A handle wins over an opening, and an opening over its wall.
+    const handle = plan ? findHandle(plan, point, view.scale) : null;
+    const opening = plan && !handle ? findOpening(plan, point, view.scale) : null;
+    if (handle) {
+      gestureRef.current = { kind: 'handle', vertexId: handle.vertexId, startX: event.clientX, startY: event.clientY, dragging: false };
+    } else if (opening) {
+      gestureRef.current = { kind: 'opening', ...opening, startX: event.clientX, startY: event.clientY, dragging: false };
+    } else {
+      gestureRef.current = { kind: 'pan', x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+    }
   };
 
-  const handlePointerUp = () => {
-    dragRef.current = null;
+  const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const pan = panRef.current;
+    if (pan) {
+      panRef.current = { x: event.clientX, y: event.clientY };
+      panBy(event.clientX - pan.x, event.clientY - pan.y);
+      return;
+    }
+
+    if (tool === 'draw' && editor) {
+      setCursor(editor.snapDrawPoint(toPlan(event), anchor, modifierBits(event)));
+    }
+
+    const gesture = gestureRef.current;
+    if (!gesture) {
+      return;
+    }
+
+    const movedFar = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > DragThresholdPixels;
+    if (gesture.kind === 'pan') {
+      panBy(event.clientX - gesture.x, event.clientY - gesture.y);
+      gestureRef.current = { ...gesture, x: event.clientX, y: event.clientY, moved: gesture.moved || movedFar };
+      return;
+    }
+
+    if (!editor) {
+      return;
+    }
+
+    if (!gesture.dragging) {
+      if (!movedFar) {
+        return;
+      }
+
+      const began = gesture.kind === 'handle' ? editor.beginDrag(gesture.vertexId) : editor.beginOpeningDrag(gesture.wallIndex, gesture.openingIndex);
+      if (!apply(began).ok) {
+        gestureRef.current = null;
+        return;
+      }
+
+      gestureRef.current = { ...gesture, dragging: true };
+    }
+
+    if (gesture.kind === 'handle') {
+      apply(editor.drag(toPlan(event), modifierBits(event)));
+    } else {
+      apply(editor.dragOpening(toPlan(event)));
+    }
+  };
+
+  const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    panRef.current = null;
+    const gesture = gestureRef.current;
+    gestureRef.current = null;
+    if (!gesture || !editor) {
+      return;
+    }
+
+    if (gesture.kind === 'handle' && gesture.dragging) {
+      apply(editor.endDrag());
+      return;
+    }
+
+    if (gesture.kind === 'opening') {
+      apply(gesture.dragging ? editor.endOpeningDrag() : editor.selectOpening(gesture.wallIndex, gesture.openingIndex));
+      return;
+    }
+
+    // A click without movement selects the wall under the pointer, or clears the selection.
+    if (gesture.kind === 'pan' && !gesture.moved && plan) {
+      apply(editor.select(findWall(plan, toPlan(event), view.scale)));
+    }
+  };
+
+  const handlePointerLeave = () => {
+    setCursor(null);
   };
 
   return (
     <div className="plan-canvas" ref={containerRef}>
       <canvas
         ref={canvasRef}
-        style={{ width: size.width, height: size.height }}
+        style={{ width: size.width, height: size.height, cursor: tool === 'draw' ? 'crosshair' : 'default' }}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerLeave}
+        onContextMenu={(event) => event.preventDefault()}
       />
-      {plan && (
+      {plan && !plan.bounds.isEmpty && (
         <button type="button" className="fit-button" onClick={fitToPlan}>
           화면 맞춤
         </button>
       )}
-      {!plan && <div className="plan-empty">.lhscene 파일을 열면 평면도가 표시됩니다.</div>}
+      {!plan && <div className="plan-empty">.lhscene 파일을 열거나 새 문서를 만드세요.</div>}
     </div>
   );
+}
+
+function findHandle(plan: FloorPlan, point: PlanPoint, scale: number) {
+  const limit = HandleHitPixels / scale;
+  let best: FloorPlan['handles'][number] | null = null;
+  let bestDistance = limit;
+  for (const handle of plan.handles) {
+    const distance = Math.hypot(handle.point.x - point.x, handle.point.y - point.y);
+    if (distance <= bestDistance) {
+      best = handle;
+      bestDistance = distance;
+    }
+  }
+
+  return best;
+}
+
+// The wall whose drawn line is under the point: within half its thickness, and never less than a few pixels.
+function findWall(plan: FloorPlan, point: PlanPoint, scale: number): number {
+  let best = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  plan.walls.forEach((wall, index) => {
+    const limit = Math.max(wall.thickness / 2, WallHitPixels / scale);
+    for (const segment of wall.segments) {
+      const distance = distanceToSegment(point, segment.start, segment.end);
+      if (distance <= limit && distance < bestDistance) {
+        best = index;
+        bestDistance = distance;
+      }
+    }
+  });
+
+  return best;
+}
+
+// The opening whose drawn span is under the point, with the same reach as a wall.
+function findOpening(plan: FloorPlan, point: PlanPoint, scale: number): { wallIndex: number; openingIndex: number } | null {
+  let best: { wallIndex: number; openingIndex: number } | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  plan.walls.forEach((wall, wallIndex) => {
+    const limit = Math.max(wall.thickness / 2, WallHitPixels / scale);
+    for (const segment of wall.segments) {
+      if (!segment.isOpeningSpan || segment.openingIndex < 0) {
+        continue;
+      }
+
+      const distance = distanceToSegment(point, segment.start, segment.end);
+      if (distance <= limit && distance < bestDistance) {
+        best = { wallIndex, openingIndex: segment.openingIndex };
+        bestDistance = distance;
+      }
+    }
+  });
+
+  return best;
+}
+
+function distanceToSegment(point: PlanPoint, start: PlanPoint, end: PlanPoint): number {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const lengthSquared = dx * dx + dy * dy;
+  const t = lengthSquared > 0 ? Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared)) : 0;
+  return Math.hypot(point.x - (start.x + dx * t), point.y - (start.y + dy * t));
+}
+
+function screenOf(view: View, point: PlanPoint) {
+  return { x: point.x * view.scale + view.offsetX, y: -point.y * view.scale + view.offsetY };
+}
+
+function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: PlanPoint | null, cursor: PlanPoint) {
+  const end = screenOf(view, cursor);
+  if (anchor) {
+    const start = screenOf(view, anchor);
+    context.setLineDash([6, 4]);
+    strokeLine(context, start, end, Colors.preview, 2);
+    context.setLineDash([]);
+    const length = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y) * 100;
+    context.font = '12px sans-serif';
+    context.textAlign = 'left';
+    context.textBaseline = 'bottom';
+    context.fillStyle = Colors.preview;
+    context.fillText(`${Math.round(length)} mm`, end.x + 8, end.y - 6);
+  }
+
+  context.beginPath();
+  context.arc(end.x, end.y, 4, 0, Math.PI * 2);
+  context.fillStyle = Colors.preview;
+  context.fill();
+}
+
+// Lines every grid step; zoomed out until they crowd, every tenth one instead. Every tenth drawn line is darker and
+// the world axes darkest.
+function drawGrid(context: CanvasRenderingContext2D, width: number, height: number, view: View) {
+  let step = GridStep;
+  while (step * view.scale < MinGridPixels) {
+    step *= GridMajorEvery;
+  }
+
+  const left = -view.offsetX / view.scale;
+  const right = (width - view.offsetX) / view.scale;
+  const top = view.offsetY / view.scale;
+  const bottom = (view.offsetY - height) / view.scale;
+  const colorOf = (value: number) => {
+    const index = Math.round(value / step);
+    if (index === 0) {
+      return Colors.gridAxis;
+    }
+
+    return index % GridMajorEvery === 0 ? Colors.gridMajor : Colors.gridMinor;
+  };
+
+  context.lineWidth = 1;
+  for (let x = Math.ceil(left / step) * step; x <= right; x += step) {
+    const screenX = Math.round(x * view.scale + view.offsetX) + 0.5;
+    context.strokeStyle = colorOf(x);
+    context.beginPath();
+    context.moveTo(screenX, 0);
+    context.lineTo(screenX, height);
+    context.stroke();
+  }
+
+  for (let y = Math.ceil(bottom / step) * step; y <= top; y += step) {
+    const screenY = Math.round(-y * view.scale + view.offsetY) + 0.5;
+    context.strokeStyle = colorOf(y);
+    context.beginPath();
+    context.moveTo(0, screenY);
+    context.lineTo(width, screenY);
+    context.stroke();
+  }
 }
 
 function drawPlan(context: CanvasRenderingContext2D, width: number, height: number, plan: FloorPlan | null, view: View) {
@@ -146,7 +470,8 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     return;
   }
 
-  const toScreen = (point: PlanPoint) => ({ x: point.x * view.scale + view.offsetX, y: -point.y * view.scale + view.offsetY });
+  drawGrid(context, width, height, view);
+  const toScreen = (point: PlanPoint) => screenOf(view, point);
   context.lineCap = 'butt';
   context.lineJoin = 'miter';
 
@@ -172,24 +497,37 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     context.stroke();
   }
 
-  for (const wall of plan.walls) {
+  plan.walls.forEach((wall, index) => {
     const wallPixels = Math.max(wall.thickness * view.scale, MinWallPixels);
+    const wallColor = index === plan.selectedWall ? Colors.selectedWall : Colors.wall;
     for (const segment of wall.segments) {
       const start = toScreen(segment.start);
       const end = toScreen(segment.end);
       if (!segment.isOpeningSpan) {
-        strokeLine(context, start, end, Colors.wall, wallPixels);
+        strokeLine(context, start, end, wallColor, wallPixels);
         continue;
       }
 
       const opening = wall.openings[segment.openingIndex];
-      if (opening?.type === 'Window') {
-        strokeLine(context, start, end, Colors.window, Math.max(wallPixels * 0.5, 1.5));
-      } else {
-        strokeLine(context, start, end, Colors.door, Math.max(wallPixels * 0.25, 1.5));
+      const selected = index === plan.selectedWall && segment.openingIndex === plan.selectedOpening;
+      const isWindow = opening?.type === 'Window';
+      const openingPixels = Math.max(wallPixels * (isWindow ? 0.5 : 0.25), 1.5);
+      if (selected) {
+        strokeLine(context, start, end, Colors.selectedOpening, Math.max(wallPixels, openingPixels + 4));
       }
+
+      strokeLine(context, start, end, isWindow ? Colors.window : Colors.door, openingPixels);
     }
-  }
+
+    // A tick from each opening's middle past the wall face shows the side its front faces.
+    wall.openings.forEach((opening, openingIndex) => {
+      const center = toScreen(opening.center);
+      const reach = wallPixels / 2 + FrontTickPixels;
+      const tip = { x: center.x + opening.front.x * reach, y: center.y - opening.front.y * reach };
+      const selected = index === plan.selectedWall && openingIndex === plan.selectedOpening;
+      strokeLine(context, center, tip, selected ? Colors.selectedOpening : Colors.front, selected ? 2 : 1.5);
+    });
+  });
 
   context.font = '12px sans-serif';
   context.textAlign = 'center';
@@ -222,6 +560,15 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     context.fill();
     context.fillStyle = Colors.furnitureLabel;
     context.fillText(item.name || item.catalogCode, position.x, position.y + 6);
+  }
+
+  for (const handle of plan.handles) {
+    const position = toScreen(handle.point);
+    context.fillStyle = handle.isSplitPoint ? Colors.splitHandle : Colors.handle;
+    context.strokeStyle = Colors.handleStroke;
+    context.lineWidth = 1;
+    context.fillRect(position.x - HandlePixels / 2, position.y - HandlePixels / 2, HandlePixels, HandlePixels);
+    context.strokeRect(position.x - HandlePixels / 2, position.y - HandlePixels / 2, HandlePixels, HandlePixels);
   }
 }
 

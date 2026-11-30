@@ -41,7 +41,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
     private readonly List<HandleGroup> handleGroups = new List<HandleGroup>();
     private readonly List<HandleGroup> pooledHandleGroups = new List<HandleGroup>();
     private readonly List<Vector3> snapCandidates = new List<Vector3>();
-    private readonly List<SnapManager.WallSnapSegment> wallSegmentSnapCandidates = new List<SnapManager.WallSnapSegment>();
+    private readonly List<WallSnapSegment> wallSegmentSnapCandidates = new List<WallSnapSegment>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
     private readonly List<Vector3> dragOriginalVertices = new List<Vector3>();
     private readonly List<Room> cachedRooms = new List<Room>();
@@ -779,7 +779,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
                (inputProvider.IsKeyPressed(Key.LeftShift) || inputProvider.IsKeyPressed(Key.RightShift));
     }
 
-    private void CollectWallSegmentSnapCandidates(List<SnapManager.WallSnapSegment> segments)
+    private void CollectWallSegmentSnapCandidates(List<WallSnapSegment> segments)
     {
         if (segments == null)
         {
@@ -797,7 +797,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
                 continue;
             }
 
-            if (!wall.TryGetSnapSegment(0f, minimumRoomEdgeLength, out SnapManager.WallSnapSegment centerSegment))
+            if (!wall.TryGetSnapSegment(0f, minimumRoomEdgeLength, out WallSnapSegment centerSegment))
             {
                 continue;
             }
@@ -810,12 +810,12 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
             }
 
             Vector3 faceOffset = wall.transform.right * halfThickness;
-            segments.Add(new SnapManager.WallSnapSegment
+            segments.Add(new WallSnapSegment
             {
                 start = centerSegment.start + faceOffset,
                 end = centerSegment.end + faceOffset,
             });
-            segments.Add(new SnapManager.WallSnapSegment
+            segments.Add(new WallSnapSegment
             {
                 start = centerSegment.start - faceOffset,
                 end = centerSegment.end - faceOffset,
@@ -825,7 +825,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
 
     private bool TryGetClosestRoomWallSnapPoint(
         Vector3 worldPoint,
-        List<SnapManager.WallSnapSegment> segments,
+        List<WallSnapSegment> segments,
         out Vector3 snapPoint)
     {
         snapPoint = Vector3.zero;
@@ -839,7 +839,7 @@ public sealed class RoomHandleManager : MonoBehaviour, IEditorModeInputHandler
 
         for (int i = 0; i < segments.Count; i++)
         {
-            SnapManager.WallSnapSegment segment = segments[i];
+            WallSnapSegment segment = segments[i];
             Vector3 candidate = SegmentXZ.ClosestPoint(worldPoint, segment.start, segment.end);
             float dx = worldPoint.x - candidate.x;
             float dz = worldPoint.z - candidate.z;

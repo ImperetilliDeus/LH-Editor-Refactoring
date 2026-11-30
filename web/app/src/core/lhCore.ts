@@ -1,4 +1,4 @@
-import type { PlanLoadResult } from '../plan/types';
+import type { EditResult, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -16,6 +16,69 @@ interface LhCoreExports {
   CoreVersion(): string;
   LoadPlan(lhsceneText: string): string;
   ExportScene(lhsceneText: string, mode: string): string;
+  EditNew(): string;
+  EditOpen(lhsceneText: string): string;
+  EditPlan(): string;
+  EditSnapDrawPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, modifiers: number): string;
+  EditAddWall(startX: number, startY: number, endX: number, endY: number): string;
+  EditSelect(wallIndex: number): string;
+  EditDeleteSelected(): string;
+  EditBeginDrag(vertexId: number): string;
+  EditDrag(x: number, y: number, modifiers: number): string;
+  EditEndDrag(): string;
+  EditSetLength(millimetres: number, keepsStartFixed: boolean): string;
+  EditSetHeight(height: number): string;
+  EditSetThickness(thickness: number): string;
+  EditSave(): string;
+  EditOpeningTypes(): string;
+  EditSelectOpening(wallIndex: number, openingIndex: number): string;
+  EditAddOpening(type: string, typeKey: string): string;
+  EditDeleteSelectedOpening(): string;
+  EditSetOpeningWidth(millimetres: number): string;
+  EditSetOpeningHeight(millimetres: number): string;
+  EditSetOpeningDepth(millimetres: number): string;
+  EditSetOpeningBottomOffset(millimetres: number): string;
+  EditSetOpeningModel(typeKey: string): string;
+  EditFlipOpening(): string;
+  EditBeginOpeningDrag(wallIndex: number, openingIndex: number): string;
+  EditDragOpening(x: number, y: number): string;
+  EditEndOpeningDrag(): string;
+}
+
+// Modifier bits the core reads (EditApi): Alt grid, Shift axis lock, Ctrl vertex snap, as in the editor.
+export function modifierBits(event: { altKey: boolean; shiftKey: boolean; ctrlKey: boolean }): number {
+  return (event.altKey ? 1 : 0) | (event.shiftKey ? 2 : 0) | (event.ctrlKey ? 4 : 0);
+}
+
+// The editing commands on the one document the page edits. Each returns the plan to draw, or ok: false.
+export interface LhEditor {
+  newDocument(): EditResult;
+  open(lhsceneText: string): EditResult;
+  plan(): EditResult;
+  snapDrawPoint(point: PlanPoint, anchor: PlanPoint | null, modifiers: number): PlanPoint;
+  addWall(start: PlanPoint, end: PlanPoint): EditResult;
+  select(wallIndex: number): EditResult;
+  deleteSelected(): EditResult;
+  beginDrag(vertexId: number): EditResult;
+  drag(point: PlanPoint, modifiers: number): EditResult;
+  endDrag(): EditResult;
+  setLength(millimetres: number, keepsStartFixed: boolean): EditResult;
+  setHeight(height: number): EditResult;
+  setThickness(thickness: number): EditResult;
+  save(): EditResult;
+  openingTypes(): PlanOpeningType[];
+  selectOpening(wallIndex: number, openingIndex: number): EditResult;
+  addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
+  deleteSelectedOpening(): EditResult;
+  setOpeningWidth(millimetres: number): EditResult;
+  setOpeningHeight(millimetres: number): EditResult;
+  setOpeningDepth(millimetres: number): EditResult;
+  setOpeningBottomOffset(millimetres: number): EditResult;
+  setOpeningModel(typeKey: string): EditResult;
+  flipOpening(): EditResult;
+  beginOpeningDrag(wallIndex: number, openingIndex: number): EditResult;
+  dragOpening(point: PlanPoint): EditResult;
+  endOpeningDrag(): EditResult;
 }
 
 interface DotnetRuntime {
@@ -27,6 +90,7 @@ export interface LhCore {
   version: string;
   loadPlan(lhsceneText: string): PlanLoadResult;
   exportScene(lhsceneText: string, mode: ExportMode): SceneExportResult;
+  editor: LhEditor;
 }
 
 let corePromise: Promise<LhCore> | null = null;
@@ -47,5 +111,42 @@ async function startCore(): Promise<LhCore> {
     version: core.CoreVersion(),
     loadPlan: (lhsceneText) => JSON.parse(core.LoadPlan(lhsceneText)) as PlanLoadResult,
     exportScene: (lhsceneText, mode) => JSON.parse(core.ExportScene(lhsceneText, mode)) as SceneExportResult,
+    editor: createEditor(core),
+  };
+}
+
+function createEditor(core: LhCoreExports): LhEditor {
+  const parse = (json: string) => JSON.parse(json) as EditResult;
+  return {
+    newDocument: () => parse(core.EditNew()),
+    open: (text) => parse(core.EditOpen(text)),
+    plan: () => parse(core.EditPlan()),
+    snapDrawPoint: (point, anchor, modifiers) => {
+      const result = parse(core.EditSnapDrawPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, modifiers));
+      return result.point ?? point;
+    },
+    addWall: (start, end) => parse(core.EditAddWall(start.x, start.y, end.x, end.y)),
+    select: (wallIndex) => parse(core.EditSelect(wallIndex)),
+    deleteSelected: () => parse(core.EditDeleteSelected()),
+    beginDrag: (vertexId) => parse(core.EditBeginDrag(vertexId)),
+    drag: (point, modifiers) => parse(core.EditDrag(point.x, point.y, modifiers)),
+    endDrag: () => parse(core.EditEndDrag()),
+    setLength: (millimetres, keepsStartFixed) => parse(core.EditSetLength(millimetres, keepsStartFixed)),
+    setHeight: (height) => parse(core.EditSetHeight(height)),
+    setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
+    save: () => parse(core.EditSave()),
+    openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
+    selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
+    addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),
+    deleteSelectedOpening: () => parse(core.EditDeleteSelectedOpening()),
+    setOpeningWidth: (millimetres) => parse(core.EditSetOpeningWidth(millimetres)),
+    setOpeningHeight: (millimetres) => parse(core.EditSetOpeningHeight(millimetres)),
+    setOpeningDepth: (millimetres) => parse(core.EditSetOpeningDepth(millimetres)),
+    setOpeningBottomOffset: (millimetres) => parse(core.EditSetOpeningBottomOffset(millimetres)),
+    setOpeningModel: (typeKey) => parse(core.EditSetOpeningModel(typeKey)),
+    flipOpening: () => parse(core.EditFlipOpening()),
+    beginOpeningDrag: (wallIndex, openingIndex) => parse(core.EditBeginOpeningDrag(wallIndex, openingIndex)),
+    dragOpening: (point) => parse(core.EditDragOpening(point.x, point.y)),
+    endOpeningDrag: () => parse(core.EditEndOpeningDrag()),
   };
 }

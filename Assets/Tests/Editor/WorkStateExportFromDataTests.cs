@@ -6,8 +6,9 @@ using System.Text.RegularExpressions;
 using LH.Export;
 using NUnit.Framework;
 
-// Exports the golden work states without a scene, from the work state and web/data/lh-catalog.json alone, as the
-// web version does, and compares with the exports the editor made. The same file also runs in core/LH.Core.Tests.
+// Exports and re-saves the golden work states without a scene, from the work state and web/data/lh-catalog.json
+// alone, as the web version does, and compares with what the editor made. The same file also runs in
+// core/LH.Core.Tests.
 public class WorkStateExportFromDataTests
 {
     private static readonly string[] FixtureNames = { "real-0805", "synthetic-current" };
@@ -31,6 +32,33 @@ public class WorkStateExportFromDataTests
         string actual = LhJson.ToJson(LhSceneExportAssembler.Build(snapshot, LhExportRotationMath.Instance), true);
 
         AssertCloseToGolden(fixtureName + ".export-extended.json", actual);
+    }
+
+    [TestCaseSource(nameof(FixtureNames))]
+    public void ResavedWorkState_FromData_StaysWithinFloatNoiseOfGolden(string fixtureName)
+    {
+        LhWorkStateDto state = LhWorkStateJson.FromJson(File.ReadAllText(FixturePath(fixtureName + ".lhscene")));
+
+        string actual = LhWorkStateSaveSnapshotBuilder.Save(state, LoadCatalog(), false, out string error);
+
+        Assert.That(actual, Is.Not.Null, error);
+        AssertCloseToGolden(fixtureName + ".resaved.lhscene", actual);
+    }
+
+    [Test]
+    public void Save_LeavesTheCallersWorkStateUnchangedAndReportsAnUnloadableOne()
+    {
+        LhWorkStateDto state = LhWorkStateJson.FromJson(File.ReadAllText(FixturePath("real-0805.lhscene")));
+        string before = LhWorkStateJson.ToJson(state, false);
+        LhWorkStateDto broken = LhWorkStateDto.CreateEmpty();
+        broken.walls.Add(new LhWorkWallDto());
+
+        LhWorkStateSaveSnapshotBuilder.Save(state, LoadCatalog(), false, out _);
+        string brokenText = LhWorkStateSaveSnapshotBuilder.Save(broken, LoadCatalog(), false, out string error);
+
+        Assert.That(LhWorkStateJson.ToJson(state, false), Is.EqualTo(before));
+        Assert.That(brokenText, Is.Null);
+        Assert.That(error, Does.Contain("Wall #0"));
     }
 
     [Test]
@@ -98,7 +126,13 @@ public class WorkStateExportFromDataTests
         MatchCollection actualNumbers = NumberPattern.Matches(normalizedActual);
         for (int i = 0; i < expectedNumbers.Count; i++)
         {
-            double e = double.Parse(expectedNumbers[i].Value, CultureInfo.InvariantCulture);
+            // Identical text needs no parsing; ids can hold digit runs such as "1e400" that overflow a double.
+            if (string.Equals(expectedNumbers[i].Value, actualNumbers[i].Value, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            double e =double.Parse(expectedNumbers[i].Value, CultureInfo.InvariantCulture);
             double a = double.Parse(actualNumbers[i].Value, CultureInfo.InvariantCulture);
             double difference = Math.Abs(e - a);
             if (Math.Abs(difference - 360.0) < difference)

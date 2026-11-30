@@ -200,7 +200,7 @@ public class Wall : MonoBehaviour
         return true;
     }
 
-    public bool TryGetSnapSegment(float planeY, float minimumLength, out SnapManager.WallSnapSegment segment)
+    public bool TryGetSnapSegment(float planeY, float minimumLength, out WallSnapSegment segment)
     {
         return WallTopologyService.TryGetSnapSegment(transform, planeY, minimumLength, out segment);
     }

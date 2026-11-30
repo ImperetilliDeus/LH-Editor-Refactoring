@@ -1,0 +1,1217 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace LH.Web.Plan
+{
+    // Modifier keys as the editor reads them: Alt grid, Shift axis lock, Ctrl vertex snap.
+    public struct EditModifiers
+    {
+        public bool Grid;
+        public bool Axis;
+        public bool Vertex;
+    }
+
+    // One open document and what the user is doing to it. Walls are kept as saved (a wall with openings is one
+    // wall, its openings sorted along it), and every decision goes through the core rules the editor uses:
+    // WallSnapRules, WallVertexGraph, LinearSplitChainPlanner, OpeningContainerEndpointDrag, OpeningSpanChange,
+    // WallPropertyRules, OpeningEditRules and OpeningLayoutService.
+    public sealed class EditSession
+    {
+        public const float WallThickness = 1.5f;
+        public const float WallHeight = 22f;
+        public const float WallSurfaceOffset = 0.01f;
+        public const float PlaneY = 0f;
+        public const float EndpointMergeThreshold = 0.12f;
+        private const float MinimumWallLength = GeometryTolerance.MinimumWallLength;
+        private const float MillimetersPerUnit = 100f;
+
+        public static readonly WallSnapSettings SnapSettings = new WallSnapSettings
+        {
+            GridSize = 10f,
+            HandleDragGridSize = 10f,
+            HandleSnapDistance = 10f,
+            WallSegmentSnapDistance = 5f,
+            EnableHandleSnap = true,
+            EnableWallSegmentSnap = true,
+            PreferWallSegmentSnap = true,
+        };
+
+        private readonly LhWebCatalogData catalog;
+        private LhWorkStateDto document = LhWorkStateDto.CreateEmpty();
+        private int nextVertexId = 1;
+
+        private int draggingVertexId;
+        private bool draggingOpening;
+        private Vector3 dragAnchor;
+        private List<LhWorkWallDto>? dragBaseline;
+
+        public EditSession(LhWebCatalogData catalog)
+        {
+            this.catalog = catalog ?? new LhWebCatalogData();
+        }
+
+        public LhWorkStateDto Document => document;
+
+        // Index into the document's walls, or -1.
+        public int SelectedWall { get; private set; } = -1;
+
+        // Index into the selected wall's openings, or -1 when the wall itself is selected.
+        public int SelectedOpening { get; private set; } = -1;
+
+        public bool IsDragging => draggingVertexId > 0;
+
+        public void New()
+        {
+            document = LhWorkStateDto.CreateEmpty();
+            ResetState();
+        }
+
+        // An empty string, or why the editor would not load the file (the document is then left as it was).
+        public string Open(string lhsceneText)
+        {
+            LhWorkStateDto? state;
+            try
+            {
+                state = LhWorkStateJson.FromJson((lhsceneText ?? string.Empty).TrimStart('﻿'));
+            }
+            catch (Exception exception)
+            {
+                return "작업 파일을 읽지 못했습니다: " + exception.Message;
+            }
+
+            if (state == null)
+            {
+                return "작업 파일을 읽지 못했습니다.";
+            }
+
+            LhWorkStateSaveResult check = LhWorkStateSaveSnapshotBuilder.Build(state, catalog, true);
+            if (!check.Ok)
+            {
+                return "편집기가 불러올 수 없는 작업 파일입니다: " + check.Error;
+            }
+
+            // What the editor's load does to the data: normalisation, then HandleManager gives every visible wall
+            // end without an id the id of a group close enough, or a new one.
+            LhWorkStateNormalizer.Normalize(state);
+            document = state;
+            ResetState();
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                AssignVertexIds(document.walls[i]);
+                WriteOpenings(document.walls[i], ReadOpenings(document.walls[i]), -1);
+            }
+
+            return string.Empty;
+        }
+
+        // The .lhscene text the editor would write after loading the document, or null with the reason.
+        public string? Save(out string error)
+        {
+            return LhWorkStateSaveSnapshotBuilder.Save(document, catalog, true, out error);
+        }
+
+        // Where a click while drawing lands. The first click of a line (no anchor) only snaps to the grid.
+        public Vector3 SnapDrawPoint(Vector3 raw, Vector3? anchor, EditModifiers modifiers)
+        {
+            raw.y = PlaneY;
+            if (!anchor.HasValue)
+            {
+                return modifiers.Grid ? WallSnapRules.ApplyGrid(raw, SnapSettings.GridSize) : raw;
+            }
+
+            return WallSnapRules.SnapWallDrawPoint(
+                raw,
+                anchor.Value,
+                ToSnapModifiers(modifiers),
+                SnapSettings,
+                CollectVertexPoints(0),
+                CollectSnapSegments(-1)).Point;
+        }
+
+        // A new wall from start to end, as one click of the polyline tool confirms it. False when it is too short.
+        public bool AddWall(Vector3 start, Vector3 end)
+        {
+            start.y = PlaneY;
+            end.y = PlaneY;
+            if (FlatLength(start, end) < MinimumWallLength)
+            {
+                return false;
+            }
+
+            var wall = new LhWorkWallDto
+            {
+                id = Guid.NewGuid().ToString("N"),
+                name = string.Empty,
+                start = LhWorkVector3Dto.FromVector3(start),
+                end = LhWorkVector3Dto.FromVector3(end),
+                thickness = WallThickness,
+                height = WallHeight,
+                centerY = PlaneY + WallHeight * 0.5f + WallSurfaceOffset,
+                textureCode = string.Empty,
+                openings = new List<LhWorkOpeningDto>(),
+            };
+            AssignVertexIds(wall);
+            document.walls.Add(wall);
+            return true;
+        }
+
+        public void Select(int wallIndex)
+        {
+            SelectedWall = wallIndex >= 0 && wallIndex < document.walls.Count ? wallIndex : -1;
+            SelectedOpening = -1;
+        }
+
+        // The selected wall goes, with its openings, and so does every room built from it.
+        public bool DeleteSelected()
+        {
+            if (SelectedWall < 0)
+            {
+                return false;
+            }
+
+            LhWorkWallDto wall = document.walls[SelectedWall];
+            document.walls.RemoveAt(SelectedWall);
+            SelectedWall = -1;
+            SelectedOpening = -1;
+            if (!string.IsNullOrWhiteSpace(wall.id))
+            {
+                document.rooms.RemoveAll(room => room?.wallIds != null && room.wallIds.Contains(wall.id));
+            }
+
+            return true;
+        }
+
+        // Length in millimetres (editor units are mm / 100). The end that moves takes the walls sharing it along.
+        // False when nothing changes: no selection, a wall without direction, or an opening that would stick out.
+        public bool SetLength(float millimetres, bool keepsStartFixed, float minimumSideWall = 0f)
+        {
+            if (SelectedWall < 0)
+            {
+                return false;
+            }
+
+            LhWorkWallDto wall = document.walls[SelectedWall];
+            float target = millimetres / 100f;
+            Vector3 newStart;
+            Vector3 newEnd;
+            if (HasOpenings(wall))
+            {
+                OpeningContainerData container = ToContainer(wall);
+                List<OpeningData> openings = ToOpeningData(wall);
+                if (!WallPropertyRules.TryResolveContainerLength(container, openings, target, keepsStartFixed, minimumSideWall, out newStart, out newEnd, out float shift))
+                {
+                    return false;
+                }
+
+                for (int i = 0; i < wall.openings.Count; i++)
+                {
+                    if (wall.openings[i] != null)
+                    {
+                        wall.openings[i].centerDistance += shift;
+                    }
+                }
+            }
+            else if (!WallPropertyRules.TryResolveLength(wall.start.ToVector3(), wall.end.ToVector3(), target, keepsStartFixed, out newStart, out newEnd))
+            {
+                return false;
+            }
+
+            int movedVertexId = keepsStartFixed ? wall.endVertexId : wall.startVertexId;
+            Vector3 movedPoint = keepsStartFixed ? newEnd : newStart;
+            wall.start = LhWorkVector3Dto.FromVector3(newStart);
+            wall.end = LhWorkVector3Dto.FromVector3(newEnd);
+            if (movedVertexId > 0)
+            {
+                for (int i = 0; i < document.walls.Count; i++)
+                {
+                    if (i != SelectedWall)
+                    {
+                        MoveVertex(document.walls[i], movedVertexId, movedPoint);
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        public bool SetHeight(float height)
+        {
+            if (SelectedWall < 0 || height <= 0f)
+            {
+                return false;
+            }
+
+            LhWorkWallDto wall = document.walls[SelectedWall];
+            wall.centerY = WallPropertyRules.CenterYKeepingBottom(wall.centerY, wall.height, height);
+            wall.height = height;
+            return true;
+        }
+
+        public bool SetThickness(float thickness)
+        {
+            if (SelectedWall < 0 || thickness <= 0f)
+            {
+                return false;
+            }
+
+            document.walls[SelectedWall].thickness = thickness;
+            return true;
+        }
+
+        public void SelectOpening(int wallIndex, int openingIndex)
+        {
+            Select(wallIndex);
+            if (SelectedWall >= 0 && openingIndex >= 0 && openingIndex < document.walls[SelectedWall].openings.Count)
+            {
+                SelectedOpening = openingIndex;
+            }
+        }
+
+        // A door or window of the given model on the selected wall, put where the editor's Add button puts it, and
+        // selected. An empty string, or why nothing was added.
+        public string AddOpening(OpeningPlacementType type, string typeKey)
+        {
+            if (SelectedWall < 0)
+            {
+                return "벽을 먼저 선택하세요.";
+            }
+
+            LhWorkWallDto wall = document.walls[SelectedWall];
+            List<OpeningData> openings = SortedOpenings(wall);
+            if (!OpeningEditRules.TryCreate(
+                    ToContainer(wall),
+                    openings,
+                    type,
+                    typeKey ?? string.Empty,
+                    SizeDefinition(type, typeKey),
+                    catalog.openingDefaults.ToEditDefaults(),
+                    out OpeningData opening))
+            {
+                return "이 벽에는 문·창을 넣을 자리가 없습니다.";
+            }
+
+            openings.Add(opening);
+            SelectedOpening = WriteOpenings(wall, openings, openings.Count - 1);
+            return string.Empty;
+        }
+
+        // The selected opening goes; its wall stays, with its id, and is selected.
+        public bool DeleteSelectedOpening()
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
+            {
+                return false;
+            }
+
+            openings.RemoveAt(SelectedOpening);
+            WriteOpenings(wall, openings, -1);
+            SelectedOpening = -1;
+            return true;
+        }
+
+        // Typed width in millimetres, kept clear of the neighbours around the fixed center. False when refused.
+        public bool SetOpeningWidth(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            if (!OpeningEditRules.TryResolveWidth(
+                    ToContainer(wall),
+                    openings,
+                    SelectedOpening,
+                    opening.centerDistance,
+                    millimetres / MillimetersPerUnit,
+                    catalog.openingDefaults.MinimumSideWall,
+                    MinimumWallLength,
+                    SizeLimits(opening),
+                    out float width))
+            {
+                return false;
+            }
+
+            opening.width = width;
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningHeight(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            if (!OpeningEditRules.TryResolveHeight(ToContainer(wall), millimetres / MillimetersPerUnit, opening.bottomY, MinimumWallLength, SizeLimits(opening), out float height))
+            {
+                return false;
+            }
+
+            opening.height = height;
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningDepth(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            opening.depth = OpeningEditRules.ResolveDepth(wall.thickness, millimetres / MillimetersPerUnit, SizeLimits(opening));
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        // Height of the opening's bottom above the wall bottom, in millimetres.
+        public bool SetOpeningBottomOffset(float millimetres)
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            OpeningEditRules.ResolveBottomOffset(
+                ToContainer(wall),
+                opening.height,
+                millimetres / MillimetersPerUnit,
+                MinimumWallLength,
+                SizeLimits(opening),
+                out opening.bottomY,
+                out opening.height);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningModel(string typeKey)
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            opening = OpeningEditRules.ChangeModel(
+                ToContainer(wall),
+                openings,
+                SelectedOpening,
+                opening,
+                typeKey ?? string.Empty,
+                SizeDefinition(opening.type, typeKey),
+                catalog.openingDefaults.MinimumSideWall,
+                MinimumWallLength);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        // Turns the front to the other side of the wall from where it shows now.
+        public bool FlipOpening()
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            bool flipped = OpeningFacing.ResolveFlipped(ToContainer(wall), opening.facingMode, opening.centerDistance, FloorPlanBuilder.RoomPolygons(document));
+            opening.facingMode = OpeningEditRules.FlippedMode(flipped);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool BeginOpeningDrag(int wallIndex, int openingIndex)
+        {
+            EndDragWithoutMerge();
+            SelectOpening(wallIndex, openingIndex);
+            draggingOpening = SelectedOpening >= 0;
+            return draggingOpening;
+        }
+
+        // Slides the dragged opening along its wall to where the point falls, kept on the wall and clear of the
+        // other openings, which it may jump over. The order along the wall is settled on release.
+        public bool DragOpening(Vector3 point)
+        {
+            if (!draggingOpening || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            OpeningContainerData container = ToContainer(wall);
+            opening.centerDistance = OpeningLayoutService.ClampCenterDistance(
+                container,
+                openings,
+                SelectedOpening,
+                opening.width,
+                OpeningEditRules.ProjectCenterDistance(container, point),
+                catalog.openingDefaults.MinimumSideWall);
+            wall.openings[SelectedOpening] = LhWorkStateOpenings.ToDto(opening);
+            return true;
+        }
+
+        public void EndOpeningDrag()
+        {
+            if (draggingOpening && TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
+            {
+                SelectedOpening = WriteOpenings(wall, openings, SelectedOpening);
+            }
+
+            draggingOpening = false;
+        }
+
+        private bool TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening)
+        {
+            wall = null!;
+            openings = null!;
+            opening = default;
+            if (SelectedWall < 0 || SelectedOpening < 0)
+            {
+                return false;
+            }
+
+            wall = document.walls[SelectedWall];
+            openings = ReadOpenings(wall);
+            if (SelectedOpening >= openings.Count)
+            {
+                return false;
+            }
+
+            opening = openings[SelectedOpening];
+            return true;
+        }
+
+        private bool ReplaceSelectedOpening(LhWorkWallDto wall, List<OpeningData> openings, OpeningData opening)
+        {
+            openings[SelectedOpening] = opening;
+            SelectedOpening = WriteOpenings(wall, openings, SelectedOpening);
+            return true;
+        }
+
+        private OpeningSizeDefinition? SizeDefinition(OpeningPlacementType type, string? typeKey)
+        {
+            return catalog.TryFindOpeningType(type, typeKey ?? string.Empty, out LhWebOpeningType entry)
+                ? entry.SizeDefinition
+                : (OpeningSizeDefinition?)null;
+        }
+
+        private OpeningSizeLimits? SizeLimits(OpeningData opening)
+        {
+            OpeningSizeDefinition? definition = SizeDefinition(opening.type, LhWorkStateAssembler.OpeningPrefabKey(opening));
+            return definition.HasValue ? definition.Value.sizeLimits : (OpeningSizeLimits?)null;
+        }
+
+        // The plan to draw: walls named as the save will name them, with the handles and the selection.
+        public FloorPlan BuildPlan()
+        {
+            FloorPlan plan = FloorPlanBuilder.Build(document);
+            for (int i = 0; i < plan.Walls.Count && i < document.walls.Count; i++)
+            {
+                plan.Walls[i].Name = WallNames.RootName(i, document.walls.Count);
+            }
+
+            foreach (EditHandle handle in CollectHandles())
+            {
+                plan.Handles.Add(new PlanHandle { VertexId = handle.VertexId, Point = FloorPlanBuilder.ToPoint(handle.Point), IsSplitPoint = handle.IsSplitPoint });
+            }
+
+            plan.SelectedWall = SelectedWall;
+            plan.SelectedOpening = SelectedOpening;
+            return plan;
+        }
+
+        // Vertex groups: wall ends with the same id, at their average. Ends with a hidden handle are left out.
+        public List<EditHandle> CollectHandles()
+        {
+            var handles = new List<EditHandle>();
+            var byId = new Dictionary<int, EditHandle>();
+            var points = new Dictionary<int, List<Vector3>>();
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                LhWorkWallDto wall = document.walls[i];
+                AddEndpoint(wall.startVertexId, wall.suppressStartHandle, wall.startSplitPoint, wall.start.ToVector3());
+                AddEndpoint(wall.endVertexId, wall.suppressEndHandle, wall.endSplitPoint, wall.end.ToVector3());
+            }
+
+            foreach (EditHandle handle in handles)
+            {
+                WallVertexGraph.TryAveragePoint(points[handle.VertexId], PlaneY, out Vector3 average);
+                handle.Point = average;
+            }
+
+            return handles;
+
+            void AddEndpoint(int vertexId, bool suppressed, bool splitPoint, Vector3 point)
+            {
+                if (vertexId <= 0 || suppressed)
+                {
+                    return;
+                }
+
+                if (!byId.TryGetValue(vertexId, out EditHandle? handle))
+                {
+                    handle = new EditHandle { VertexId = vertexId };
+                    byId[vertexId] = handle;
+                    handles.Add(handle);
+                    points[vertexId] = new List<Vector3>();
+                }
+
+                handle.IsSplitPoint |= splitPoint;
+                points[vertexId].Add(point);
+            }
+        }
+
+        // Split points move only along their wall line in the editor, which the web does not do yet.
+        public bool BeginDrag(int vertexId)
+        {
+            EndDragWithoutMerge();
+            EditHandle? handle = CollectHandles().Find(candidate => candidate.VertexId == vertexId);
+            if (handle == null || handle.IsSplitPoint)
+            {
+                return false;
+            }
+
+            draggingVertexId = vertexId;
+            dragAnchor = handle.Point;
+            dragBaseline = CloneWalls(document.walls);
+            return true;
+        }
+
+        // Moves the dragged group to the snapped point and returns that point. Every frame starts again from the
+        // drag-start walls, as the editor measures walls with openings from the drag-start layout.
+        public Vector3 Drag(Vector3 raw, EditModifiers modifiers)
+        {
+            if (!IsDragging || dragBaseline == null)
+            {
+                return raw;
+            }
+
+            raw.y = PlaneY;
+            RestoreBaseline();
+            Vector3 snapped = WallSnapRules.SnapHandleDragPoint(
+                raw,
+                dragAnchor,
+                ToSnapModifiers(modifiers),
+                SnapSettings,
+                CollectVertexPoints(draggingVertexId),
+                CollectSnapSegments(draggingVertexId)).Point;
+            ApplyVertexDrag(draggingVertexId, snapped);
+            return snapped;
+        }
+
+        // Released near another group (within 0.12), the dragged ends land on that group's first end and take its id.
+        public void EndDrag()
+        {
+            if (!IsDragging)
+            {
+                return;
+            }
+
+            int vertexId = draggingVertexId;
+            List<EditHandle> handles = CollectHandles();
+            EditHandle? source = handles.Find(candidate => candidate.VertexId == vertexId);
+            EditHandle? target = source != null
+                ? WallVertexGraph.FindClosest(handles, handle => handle.Point, source.Point, EndpointMergeThreshold * EndpointMergeThreshold, source)
+                : null;
+            if (target != null && TryGetFirstEndpoint(target.VertexId, out Vector3 targetPoint))
+            {
+                RestoreBaseline();
+                ApplyVertexDrag(vertexId, targetPoint);
+                for (int i = 0; i < document.walls.Count; i++)
+                {
+                    LhWorkWallDto wall = document.walls[i];
+                    int startId = wall.startVertexId;
+                    int endId = wall.endVertexId;
+                    WallVertexGraph.Relabel(ref startId, ref endId, vertexId, target.VertexId);
+                    wall.startVertexId = startId;
+                    wall.endVertexId = endId;
+                }
+            }
+
+            EndDragWithoutMerge();
+        }
+
+        private void EndDragWithoutMerge()
+        {
+            draggingVertexId = 0;
+            dragBaseline = null;
+        }
+
+        private void ResetState()
+        {
+            SelectedWall = -1;
+            SelectedOpening = -1;
+            draggingOpening = false;
+            EndDragWithoutMerge();
+            nextVertexId = 1;
+        }
+
+        private void RestoreBaseline()
+        {
+            if (dragBaseline == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < dragBaseline.Count && i < document.walls.Count; i++)
+            {
+                CopyWall(dragBaseline[i], document.walls[i]);
+            }
+        }
+
+        // HandleManager.ApplyVertexDrag for a group that is not a split point.
+        private void ApplyVertexDrag(int vertexId, Vector3 point)
+        {
+            point.y = PlaneY;
+            if (TryApplyContainerEndpointDrag(vertexId, point))
+            {
+                return;
+            }
+
+            List<int> connected = WallsAtVertex(vertexId);
+            if (!TryApplySplitChainEndpointDrag(vertexId, connected, point))
+            {
+                for (int i = 0; i < connected.Count; i++)
+                {
+                    MoveVertex(document.walls[connected[i]], vertexId, point);
+                }
+            }
+        }
+
+        // HandleManager.TryApplyOpeningContainerEndpointDrag: the first wall with openings whose end is the group.
+        private bool TryApplyContainerEndpointDrag(int vertexId, Vector3 point)
+        {
+            List<int> connected = WallsAtVertex(vertexId);
+            int found = connected.FindIndex(index => HasOpenings(document.walls[index]));
+            if (found < 0)
+            {
+                return false;
+            }
+
+            int containerIndex = connected[found];
+            LhWorkWallDto baseline = dragBaseline![containerIndex];
+            bool isDraggingStart = vertexId == baseline.startVertexId;
+            if (TryApplyChainFrom(containerIndex, vertexId, point, out _, requireOppositeSplit: true))
+            {
+                return true;
+            }
+
+            if (!OpeningContainerEndpointDrag.TryGetSpan(baseline.start.ToVector3(), baseline.end.ToVector3(), PlaneY, MinimumWallLength, out Vector3 oldStart, out Vector3 oldEnd, out _))
+            {
+                return false;
+            }
+
+            float minimumContainerLength = OpeningContainerEndpointDrag.MinimumLengthForOpenings(
+                SortedOpenings(baseline),
+                Vector3.Distance(oldStart, oldEnd),
+                isDraggingStart,
+                MinimumWallLength);
+            if (!OpeningContainerEndpointDrag.TryResolveDraggedSpan(oldStart, oldEnd, isDraggingStart, point, MinimumWallLength, minimumContainerLength, out Vector3 newStart, out Vector3 newEnd))
+            {
+                return false;
+            }
+
+            ApplyContainerSpan(containerIndex, newStart, newEnd);
+            Vector3 appliedPoint = isDraggingStart ? newStart : newEnd;
+
+            var plainWalls = new List<int>();
+            for (int i = 0; i < connected.Count; i++)
+            {
+                int index = connected[i];
+                if (index == containerIndex)
+                {
+                    continue;
+                }
+
+                LhWorkWallDto other = dragBaseline[index];
+                if (HasOpenings(other))
+                {
+                    Vector3 nextStart = other.startVertexId == vertexId ? appliedPoint : other.start.ToVector3();
+                    Vector3 nextEnd = other.endVertexId == vertexId ? appliedPoint : other.end.ToVector3();
+                    nextStart.y = PlaneY;
+                    nextEnd.y = PlaneY;
+                    ApplyContainerSpan(index, nextStart, nextEnd);
+                }
+                else
+                {
+                    plainWalls.Add(index);
+                }
+            }
+
+            if (plainWalls.Count > 0 && !TryApplySplitChainEndpointDrag(vertexId, plainWalls, appliedPoint))
+            {
+                for (int i = 0; i < plainWalls.Count; i++)
+                {
+                    MoveVertex(document.walls[plainWalls[i]], vertexId, appliedPoint);
+                }
+            }
+
+            return true;
+        }
+
+        // HandleManager.TryApplySplitPointChainEndpointDrag: walls whose far end is a split point rescale their whole
+        // straight chain; the other walls at the group just move their end.
+        private bool TryApplySplitChainEndpointDrag(int vertexId, List<int> connected, Vector3 point)
+        {
+            var chainWalls = new HashSet<int>();
+            bool applied = false;
+            for (int i = 0; i < connected.Count; i++)
+            {
+                if (TryApplyChainFrom(connected[i], vertexId, point, out List<int> chain, requireOppositeSplit: true))
+                {
+                    applied = true;
+                    chainWalls.UnionWith(chain);
+                }
+            }
+
+            if (!applied)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < connected.Count; i++)
+            {
+                if (!chainWalls.Contains(connected[i]))
+                {
+                    MoveVertex(document.walls[connected[i]], vertexId, point);
+                }
+            }
+
+            return true;
+        }
+
+        private bool TryApplyChainFrom(int wallIndex, int vertexId, Vector3 point, out List<int> chain, bool requireOppositeSplit)
+        {
+            var refs = new List<ChainRef>(document.walls.Count);
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                refs.Add(new ChainRef(i));
+            }
+
+            var chainRefs = new List<ChainRef>();
+            var elements = new List<int>();
+            var ids = new List<int>();
+            var points = new List<Vector3>();
+            chain = elements;
+            LinearChainElementData start = ElementData(wallIndex);
+            if (!start.ContainsVertexId(vertexId))
+            {
+                return false;
+            }
+
+            int opposite = start.GetOppositeVertexId(vertexId);
+            if (requireOppositeSplit && (opposite <= 0 || !start.IsSplitPointVertex(opposite)))
+            {
+                return false;
+            }
+
+            if (!LinearSplitChainPlanner.TryBuildChain(
+                    vertexId,
+                    refs[wallIndex],
+                    element => ElementData(element.Index),
+                    element => element.Index,
+                    (id, ignored) => ConnectedElements(id, ignored != null ? ignored.Index : -1).ConvertAll(index => refs[index]),
+                    chainRefs,
+                    ids,
+                    points))
+            {
+                return false;
+            }
+
+            chainRefs.ForEach(element => elements.Add(element.Index));
+
+            var lengths = new List<float>();
+            if (!PolylineXZ.TryRescaleKeepingEnd(points, point, MinimumWallLength, PlaneY, lengths))
+            {
+                return false;
+            }
+
+            // Plain walls first, then walls with openings, as the editor applies them.
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int i = 0; i < elements.Count; i++)
+                {
+                    int index = elements[i];
+                    bool isContainer = HasOpenings(document.walls[index]);
+                    if (isContainer != (pass == 1))
+                    {
+                        continue;
+                    }
+
+                    if (!LinearSplitChainPlanner.TryResolveSpan(ElementData(index), ids[i], ids[i + 1], points[i], points[i + 1], out Vector3 spanStart, out Vector3 spanEnd))
+                    {
+                        return false;
+                    }
+
+                    spanStart.y = PlaneY;
+                    spanEnd.y = PlaneY;
+                    if (isContainer)
+                    {
+                        ApplyContainerSpan(index, spanStart, spanEnd);
+                    }
+                    else
+                    {
+                        SetEnds(document.walls[index], spanStart, spanEnd);
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private List<int> ConnectedElements(int vertexId, int ignored)
+        {
+            var results = new List<int>();
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                if (i != ignored && ElementData(i).ContainsVertexId(vertexId))
+                {
+                    results.Add(i);
+                }
+            }
+
+            return results;
+        }
+
+        // WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag against the drag-start wall.
+        private void ApplyContainerSpan(int wallIndex, Vector3 newStart, Vector3 newEnd)
+        {
+            LhWorkWallDto baseline = dragBaseline != null ? dragBaseline[wallIndex] : document.walls[wallIndex];
+            LhWorkWallDto wall = document.walls[wallIndex];
+            List<OpeningData> baselineSorted = SortedOpenings(baseline);
+            if (!OpeningSpanChange.TryPlanSpan(ToContainer(baseline), baselineSorted, newStart, newEnd, MinimumWallLength, out OpeningSpanPlan plan))
+            {
+                return;
+            }
+
+            SetEnds(wall, plan.Start, plan.End);
+            List<OpeningData> openings = ToOpeningData(wall);
+            OpeningSpanChange.Reposition(ToContainer(wall), openings, baselineSorted, plan.OldLength, plan.NewLength, plan.MovedStart, plan.MovedEnd, plan.Translated, OpeningSpanChange.SideWall(0f));
+            int next = 0;
+            for (int i = 0; i < wall.openings.Count; i++)
+            {
+                if (wall.openings[i] != null)
+                {
+                    wall.openings[i].centerDistance = openings[next++].centerDistance;
+                }
+            }
+        }
+
+        private LinearChainElementData ElementData(int wallIndex)
+        {
+            LhWorkWallDto wall = document.walls[wallIndex];
+            return new LinearChainElementData
+            {
+                startVertexId = wall.startVertexId,
+                endVertexId = wall.endVertexId,
+                startPoint = wall.start.ToVector3(),
+                endPoint = wall.end.ToVector3(),
+                isContainer = HasOpenings(wall),
+                startSplitPoint = wall.startSplitPoint,
+                endSplitPoint = wall.endSplitPoint,
+            };
+        }
+
+        private List<int> WallsAtVertex(int vertexId)
+        {
+            var results = new List<int>();
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                LhWorkWallDto wall = document.walls[i];
+                if (wall.startVertexId == vertexId || wall.endVertexId == vertexId)
+                {
+                    results.Add(i);
+                }
+            }
+
+            return results;
+        }
+
+        private bool TryGetFirstEndpoint(int vertexId, out Vector3 point)
+        {
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                LhWorkWallDto wall = document.walls[i];
+                if (wall.startVertexId == vertexId && !wall.suppressStartHandle)
+                {
+                    point = wall.start.ToVector3();
+                    return true;
+                }
+
+                if (wall.endVertexId == vertexId && !wall.suppressEndHandle)
+                {
+                    point = wall.end.ToVector3();
+                    return true;
+                }
+            }
+
+            point = Vector3.zero;
+            return false;
+        }
+
+        // HandleManager.EnsureWallVertexIds for one wall.
+        private void AssignVertexIds(LhWorkWallDto wall)
+        {
+            WallVertexGraph.ResolveEndpointIds(
+                wall.startVertexId,
+                wall.endVertexId,
+                wall.suppressStartHandle,
+                wall.suppressEndHandle,
+                () => NearestVertexId(wall.start.ToVector3()),
+                () => NearestVertexId(wall.end.ToVector3()),
+                () => WallVertexGraph.AllocateId(IsVertexIdUsed, ref nextVertexId),
+                out int startId,
+                out int endId);
+            wall.startVertexId = startId;
+            wall.endVertexId = endId;
+        }
+
+        private int NearestVertexId(Vector3 point)
+        {
+            List<EditHandle> handles = CollectHandles();
+            EditHandle? nearest = WallVertexGraph.FindClosest<EditHandle>(handles, handle => handle.Point, point, EndpointMergeThreshold * EndpointMergeThreshold, null!);
+            return nearest != null ? nearest.VertexId : 0;
+        }
+
+        private bool IsVertexIdUsed(int vertexId)
+        {
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                if (document.walls[i].startVertexId == vertexId || document.walls[i].endVertexId == vertexId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private List<Vector3> CollectVertexPoints(int excludedVertexId)
+        {
+            var points = new List<Vector3>();
+            foreach (EditHandle handle in CollectHandles())
+            {
+                if (handle.VertexId != excludedVertexId)
+                {
+                    points.Add(handle.Point);
+                }
+            }
+
+            return points;
+        }
+
+        // Wall lines to snap onto, leaving out the walls attached to the dragged group.
+        private List<WallSnapSegment> CollectSnapSegments(int excludedVertexId)
+        {
+            var segments = new List<WallSnapSegment>();
+            for (int i = 0; i < document.walls.Count; i++)
+            {
+                LhWorkWallDto wall = document.walls[i];
+                if (excludedVertexId > 0 && (wall.startVertexId == excludedVertexId || wall.endVertexId == excludedVertexId))
+                {
+                    continue;
+                }
+
+                Vector3 start = wall.start.ToVector3();
+                Vector3 end = wall.end.ToVector3();
+                if (FlatLength(start, end) >= MinimumWallLength)
+                {
+                    start.y = PlaneY;
+                    end.y = PlaneY;
+                    segments.Add(new WallSnapSegment { start = start, end = end });
+                }
+            }
+
+            return segments;
+        }
+
+        private static WallSnapModifiers ToSnapModifiers(EditModifiers modifiers)
+        {
+            return new WallSnapModifiers
+            {
+                Grid = modifiers.Grid,
+                HandleDragGrid = modifiers.Grid,
+                Axis = modifiers.Axis,
+                Handle = modifiers.Vertex,
+            };
+        }
+
+        private static void MoveVertex(LhWorkWallDto wall, int vertexId, Vector3 point)
+        {
+            Vector3 start = wall.start.ToVector3();
+            Vector3 end = wall.end.ToVector3();
+            if (wall.startVertexId == vertexId)
+            {
+                start = point;
+            }
+
+            if (wall.endVertexId == vertexId)
+            {
+                end = point;
+            }
+
+            SetEnds(wall, start, end);
+        }
+
+        private static void SetEnds(LhWorkWallDto wall, Vector3 start, Vector3 end)
+        {
+            wall.start = LhWorkVector3Dto.FromVector3(start);
+            wall.end = LhWorkVector3Dto.FromVector3(end);
+        }
+
+        private static bool HasOpenings(LhWorkWallDto wall)
+        {
+            return LhWorkStateNormalizer.HasOpenings(wall);
+        }
+
+        private static OpeningContainerData ToContainer(LhWorkWallDto wall)
+        {
+            OpeningContainerData container = default;
+            container.Initialize(
+                wall.start.ToVector3(),
+                wall.end.ToVector3(),
+                wall.thickness,
+                wall.height,
+                wall.centerY,
+                wall.startVertexId,
+                wall.endVertexId,
+                wall.suppressStartHandle,
+                wall.suppressEndHandle,
+                wall.startSplitPoint,
+                wall.endSplitPoint);
+            return container;
+        }
+
+        // The wall's openings in stored order, as the editor loads them, skipping missing entries.
+        private static List<OpeningData> ToOpeningData(LhWorkWallDto wall)
+        {
+            var openings = new List<OpeningData>();
+            if (wall.openings == null)
+            {
+                return openings;
+            }
+
+            for (int i = 0; i < wall.openings.Count; i++)
+            {
+                LhWorkOpeningDto? opening = wall.openings[i];
+                if (opening != null)
+                {
+                    openings.Add(LhWorkStateOpenings.ToOpeningData(opening));
+                }
+            }
+
+            return openings;
+        }
+
+        private static List<OpeningData> ReadOpenings(LhWorkWallDto wall)
+        {
+            return ToOpeningData(wall);
+        }
+
+        private static List<OpeningData> SortedOpenings(LhWorkWallDto wall)
+        {
+            List<OpeningData> openings = ToOpeningData(wall);
+            openings.Sort((left, right) => left.centerDistance.CompareTo(right.centerDistance));
+            return openings;
+        }
+
+        // Stores the openings sorted along the wall, as the editor saves them, and returns where the one at
+        // trackedIndex ended up (-1 when none is tracked).
+        private static int WriteOpenings(LhWorkWallDto wall, List<OpeningData> openings, int trackedIndex)
+        {
+            var order = new List<int>(openings.Count);
+            for (int i = 0; i < openings.Count; i++)
+            {
+                order.Add(i);
+            }
+
+            order.Sort((left, right) => openings[left].centerDistance.CompareTo(openings[right].centerDistance));
+            wall.openings = new List<LhWorkOpeningDto>(openings.Count);
+            int trackedAt = -1;
+            for (int i = 0; i < order.Count; i++)
+            {
+                if (order[i] == trackedIndex)
+                {
+                    trackedAt = i;
+                }
+
+                wall.openings.Add(LhWorkStateOpenings.ToDto(openings[order[i]]));
+            }
+
+            return trackedAt;
+        }
+
+        private static float FlatLength(Vector3 start, Vector3 end)
+        {
+            Vector3 delta = end - start;
+            delta.y = 0f;
+            return delta.magnitude;
+        }
+
+        private static List<LhWorkWallDto> CloneWalls(List<LhWorkWallDto> walls)
+        {
+            var copies = new List<LhWorkWallDto>(walls.Count);
+            for (int i = 0; i < walls.Count; i++)
+            {
+                var copy = new LhWorkWallDto { openings = new List<LhWorkOpeningDto>() };
+                CopyWall(walls[i], copy);
+                copies.Add(copy);
+            }
+
+            return copies;
+        }
+
+        private static void CopyWall(LhWorkWallDto source, LhWorkWallDto target)
+        {
+            target.id = source.id;
+            target.name = source.name;
+            target.start = source.start;
+            target.end = source.end;
+            target.thickness = source.thickness;
+            target.height = source.height;
+            target.centerY = source.centerY;
+            target.textureCode = source.textureCode;
+            target.startVertexId = source.startVertexId;
+            target.endVertexId = source.endVertexId;
+            target.suppressStartHandle = source.suppressStartHandle;
+            target.suppressEndHandle = source.suppressEndHandle;
+            target.startSplitPoint = source.startSplitPoint;
+            target.endSplitPoint = source.endSplitPoint;
+            target.openings = new List<LhWorkOpeningDto>();
+            if (source.openings == null)
+            {
+                return;
+            }
+
+            foreach (LhWorkOpeningDto? opening in source.openings)
+            {
+                target.openings.Add(opening == null ? null! : new LhWorkOpeningDto
+                {
+                    type = opening.type,
+                    doorTypeKey = opening.doorTypeKey,
+                    windowTypeKey = opening.windowTypeKey,
+                    prefabKey = opening.prefabKey,
+                    doorOpensRight = opening.doorOpensRight,
+                    doorVerticalFlip = opening.doorVerticalFlip,
+                    facingMode = opening.facingMode,
+                    centerDistance = opening.centerDistance,
+                    width = opening.width,
+                    height = opening.height,
+                    depth = opening.depth,
+                    bottomY = opening.bottomY,
+                });
+            }
+        }
+    }
+
+    // TryBuildChain keys elements by reference; a wall is known by its index in the document.
+    internal sealed class ChainRef
+    {
+        public ChainRef(int index)
+        {
+            Index = index;
+        }
+
+        public int Index { get; }
+    }
+
+    public sealed class EditHandle
+    {
+        public int VertexId { get; set; }
+        public Vector3 Point { get; set; }
+        public bool IsSplitPoint { get; set; }
+    }
+}

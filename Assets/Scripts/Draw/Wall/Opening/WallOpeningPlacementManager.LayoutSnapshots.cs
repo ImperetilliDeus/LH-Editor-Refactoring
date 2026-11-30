@@ -23,31 +23,23 @@ public partial class WallOpeningPlacementManager
             return;
         }
 
-        if (!ResolveNewOpeningDimensions(
+        string typeKey = type == OpeningPlacementType.Door ? GetCurrentDoorTypeKey() : GetCurrentWindowTypeKey();
+        CollectOpenings(container, cachedOpenings);
+        cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
+        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
+        if (!OpeningEditRules.TryCreate(
+                container.Data,
+                cachedOpeningData,
                 type,
-                container,
-                out float openingWidth,
-                out float openingHeight,
-                out float openingDepth,
-                out float openingBottomY))
+                typeKey,
+                ResolveSizeDefinition(type, typeKey),
+                BuildOpeningEditDefaults(),
+                out OpeningData openingData))
         {
             return;
         }
 
-        if (!TryResolveNewOpeningSpan(container, openingWidth, out float centerDistance, out openingWidth))
-        {
-            return;
-        }
-
-        WallOpening opening = CreateInitializedOpening(
-            container,
-            type,
-            centerDistance,
-            openingWidth,
-            openingHeight,
-            openingDepth,
-            openingBottomY);
-
+        WallOpening opening = CreateInitializedOpening(container, openingData);
         FinalizeCreatedOpening(container, opening);
     }
 
@@ -62,105 +54,47 @@ public partial class WallOpeningPlacementManager
         RefreshHandleRegistry();
     }
 
-    private WallOpening CreateInitializedOpening(
-        WallOpeningContainer container,
-        OpeningPlacementType type,
-        float centerDistance,
-        float openingWidth,
-        float openingHeight,
-        float openingDepth,
-        float openingBottomY)
+    private WallOpening CreateInitializedOpening(WallOpeningContainer container, OpeningData data)
     {
-        GameObject openingObject = new GameObject(type == OpeningPlacementType.Door ? "Door" : "Window");
+        GameObject openingObject = new GameObject(data.type == OpeningPlacementType.Door ? "Door" : "Window");
         openingObject.transform.SetParent(container.transform, false);
         LayerUtility.ApplyLayer(
             openingObject,
-            type == OpeningPlacementType.Door ? LayerUtility.DoorLayerName : LayerUtility.WindowLayerName,
+            data.type == OpeningPlacementType.Door ? LayerUtility.DoorLayerName : LayerUtility.WindowLayerName,
             false);
 
         WallOpening opening = openingObject.AddComponent<WallOpening>();
         opening.Initialize(
             this,
             container,
-            type,
-            type == OpeningPlacementType.Door ? GetCurrentDoorTypeKey() : string.Empty,
-            type == OpeningPlacementType.Window ? GetCurrentWindowTypeKey() : string.Empty,
-            false,
-            false,
-            centerDistance,
-            openingWidth,
-            openingHeight,
-            openingDepth,
-            openingBottomY);
+            data.type,
+            data.doorTypeKey,
+            data.windowTypeKey,
+            data.doorOpensRight,
+            data.doorVerticalFlip,
+            data.centerDistance,
+            data.width,
+            data.height,
+            data.depth,
+            data.bottomY);
         return opening;
     }
 
-    private bool ResolveNewOpeningDimensions(
-        OpeningPlacementType type,
-        WallOpeningContainer container,
-        out float openingWidth,
-        out float openingHeight,
-        out float openingDepth,
-        out float openingBottomY)
+    private OpeningEditDefaults BuildOpeningEditDefaults()
     {
-        openingWidth = 0f;
-        openingHeight = 0f;
-        openingDepth = 0f;
-        openingBottomY = 0f;
-        if (container == null)
+        return new OpeningEditDefaults
         {
-            return false;
-        }
-
-        bool isDoor = type == OpeningPlacementType.Door;
-        string typeKey = isDoor ? GetCurrentDoorTypeKey() : GetCurrentWindowTypeKey();
-        bool hasDefinition = TryGetOpeningTypeDefinition(type, typeKey, out OpeningTypeCatalogItem definition);
-        return OpeningNewSizeRules.TryResolve(
-            container.Data,
-            MillimetersToUnits(isDoor ? defaultDoorWidthMillimeters : defaultWindowWidthMillimeters),
-            MillimetersToUnits(isDoor ? defaultDoorHeightMillimeters : defaultWindowHeightMillimeters),
-            MillimetersToUnits(isDoor ? defaultDoorDepthMillimeters : defaultWindowDepthMillimeters),
-            MillimetersToUnits(isDoor ? defaultDoorBottomOffsetMillimeters : defaultWindowBottomOffsetMillimeters),
-            hasDefinition,
-            hasDefinition ? definition.SizeDefinition : default,
-            MinimumWallSegmentLength,
-            out openingWidth,
-            out openingHeight,
-            out openingDepth,
-            out openingBottomY);
-    }
-
-    private static bool ShouldUseReferenceSizeForNewOpening(OpeningTypeCatalogItem definition)
-    {
-        return definition != null &&
-               OpeningNewSizeRules.UsesReferenceSize(definition.SizeDefinition, MinimumWallSegmentLength);
-    }
-
-    private bool TryResolveNewOpeningSpan(
-        WallOpeningContainer container,
-        float desiredWidth,
-        out float centerDistance,
-        out float resolvedWidth)
-    {
-        centerDistance = 0f;
-        resolvedWidth = 0f;
-        if (container == null)
-        {
-            return false;
-        }
-
-        float minimumSideWall = Mathf.Max(MillimetersToUnits(minimumSideWallMillimeters), MinimumWallSegmentLength);
-        CollectOpenings(container, cachedOpenings);
-        cachedOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-        CollectOpeningData(cachedOpenings, null, cachedOpeningData);
-        return OpeningLayoutService.TryResolveNewOpeningSpan(
-            container.Data,
-            cachedOpeningData,
-            desiredWidth,
-            minimumSideWall,
-            MinimumWallSegmentLength,
-            out centerDistance,
-            out resolvedWidth);
+            DoorWidth = MillimetersToUnits(defaultDoorWidthMillimeters),
+            DoorHeight = MillimetersToUnits(defaultDoorHeightMillimeters),
+            DoorDepth = MillimetersToUnits(defaultDoorDepthMillimeters),
+            DoorBottomOffset = MillimetersToUnits(defaultDoorBottomOffsetMillimeters),
+            WindowWidth = MillimetersToUnits(defaultWindowWidthMillimeters),
+            WindowHeight = MillimetersToUnits(defaultWindowHeightMillimeters),
+            WindowDepth = MillimetersToUnits(defaultWindowDepthMillimeters),
+            WindowBottomOffset = MillimetersToUnits(defaultWindowBottomOffsetMillimeters),
+            MinimumSideWall = MillimetersToUnits(minimumSideWallMillimeters),
+            MinimumSegmentLength = MinimumWallSegmentLength,
+        };
     }
 
     public OpeningLayoutSnapshot CaptureLayoutSnapshot(Wall wall)

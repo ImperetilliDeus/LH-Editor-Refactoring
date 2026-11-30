@@ -26,17 +26,12 @@ public partial class WallOpeningPlacementManager
             minimumSideWall);
     }
 
-    private float ClampOpeningWidth(WallOpeningContainer container, WallOpening targetOpening, float desiredWidth)
+    private bool TryResolveOpeningWidth(WallOpeningContainer container, WallOpening targetOpening, float desiredWidth, out float width)
     {
-        if (container == null || targetOpening == null)
-        {
-            return desiredWidth;
-        }
-
         CollectOpenings(container, cachedOpenings);
         int targetIndex = CollectOpeningData(cachedOpenings, targetOpening, cachedOpeningData);
         TryGetOpeningTypeDefinition(targetOpening, out OpeningTypeCatalogItem definition);
-        return OpeningLayoutService.ClampWidth(
+        return OpeningEditRules.TryResolveWidth(
             container.Data,
             cachedOpeningData,
             targetIndex,
@@ -44,33 +39,20 @@ public partial class WallOpeningPlacementManager
             desiredWidth,
             MillimetersToUnits(minimumSideWallMillimeters),
             MinimumWallSegmentLength,
-            ResolveSizeLimits(definition));
+            ResolveSizeLimits(definition),
+            out width);
     }
 
-    private float ClampOpeningHeight(WallOpeningContainer container, WallOpening targetOpening, float desiredHeight, float bottomY)
+    private bool TryResolveOpeningHeight(WallOpeningContainer container, WallOpening targetOpening, float desiredHeight, out float height)
     {
-        if (container == null)
-        {
-            return desiredHeight;
-        }
-
         TryGetOpeningTypeDefinition(targetOpening, out OpeningTypeCatalogItem definition);
-        return OpeningLayoutService.ClampHeight(
+        return OpeningEditRules.TryResolveHeight(
             container.Data,
             desiredHeight,
-            bottomY,
+            targetOpening.BottomY,
             MinimumWallSegmentLength,
-            ResolveSizeLimits(definition));
-    }
-
-    private float ClampOpeningBottomY(WallOpeningContainer container, WallOpening targetOpening, float desiredBottomY)
-    {
-        if (container == null || targetOpening == null)
-        {
-            return desiredBottomY;
-        }
-
-        return OpeningLayoutService.ClampBottomY(container.Data, targetOpening.Height, desiredBottomY);
+            ResolveSizeLimits(definition),
+            out height);
     }
 
     // Copies the openings' data in list order; returns the index of target in output, or -1.

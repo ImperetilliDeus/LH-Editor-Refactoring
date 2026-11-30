@@ -58,4 +58,47 @@ const broken = JSON.parse(core.LoadPlan('{ not json'));
 console.log(`${broken.ok ? 'FAIL' : 'ok  '} unreadable text is reported: ${broken.error}`);
 failed ||= broken.ok;
 
+// Editing: draw two walls end to end, drag their shared vertex, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 10, 0));
+  const drawn = JSON.parse(core.EditAddWall(10, 0, 10, 10));
+  const shared = drawn.ok ? drawn.plan.handles.find((handle) => handle.point.x === 10 && handle.point.y === 0) : null;
+  let ok = drawn.ok && drawn.plan.handles.length === 3 && shared !== undefined;
+  if (ok) {
+    JSON.parse(core.EditBeginDrag(shared.vertexId));
+    JSON.parse(core.EditDrag(12, 1, 0));
+    const released = JSON.parse(core.EditEndDrag());
+    ok = released.ok && released.plan.walls[1].segments[0].start.x === 12;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls.length === 2 && reopened.plan.handles.length === 3;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: draw, drag, save and reopen ${reopened.ok ? '' : reopened.error}`);
+  failed ||= !ok;
+}
+
+// Doors and windows: add the first catalog door to a wall, widen it, flip it, save, and open the saved text again.
+{
+  const types = JSON.parse(core.EditOpeningTypes());
+  const door = types.ok ? types.openingTypes.find((type) => type.type === 'Door') : undefined;
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 40, 0));
+  JSON.parse(core.EditSelect(0));
+  const added = door ? JSON.parse(core.EditAddOpening('Door', door.key)) : { ok: false, error: 'no door in the catalog' };
+  let ok = added.ok && added.plan.selectedOpening === 0 && added.plan.walls[0].openings.length === 1;
+  if (ok) {
+    const widened = JSON.parse(core.EditSetOpeningWidth(1000));
+    const flipped = JSON.parse(core.EditFlipOpening());
+    ok = widened.ok && flipped.ok && flipped.plan.walls[0].openings[0].isFlipped;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls[0].openings.length === 1 && reopened.plan.walls[0].openings[0].facingMode === 'Flipped';
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: add a door, widen and flip it, save and reopen ${added.ok ? '' : added.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

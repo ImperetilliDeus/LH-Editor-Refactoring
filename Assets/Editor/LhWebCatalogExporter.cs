@@ -65,6 +65,12 @@ public static class LhWebCatalogExporter
                 modelLayoutKind = item.ModelLayoutKind.ToString(),
                 collisionPolicy = item.CollisionPolicy.ToString(),
                 selectable = item.Selectable,
+                displayName = item.DisplayName ?? string.Empty,
+                referenceSize = LhWorkVector3Dto.FromVector3(item.ReferenceSize),
+                minSize = LhWorkVector3Dto.FromVector3(item.MinSize),
+                maxSize = LhWorkVector3Dto.FromVector3(item.MaxSize),
+                useDefaultBottomOffset = item.UseDefaultBottomOffset,
+                defaultBottomOffset = item.SizeDefinition.defaultBottomOffset,
             });
         }
     }
@@ -145,7 +151,20 @@ public static class LhWebCatalogExporter
         }
     }
 
-    // Reads the serialized RoomManager and DrawManager values of the editor scene, opening it additively when it is
+    private static void ReadOpeningDefaults(SerializedObject serialized, LhWebOpeningDefaults defaults)
+    {
+        defaults.doorWidthMillimeters = serialized.FindProperty("defaultDoorWidthMillimeters").floatValue;
+        defaults.doorHeightMillimeters = serialized.FindProperty("defaultDoorHeightMillimeters").floatValue;
+        defaults.doorDepthMillimeters = serialized.FindProperty("defaultDoorDepthMillimeters").floatValue;
+        defaults.doorBottomOffsetMillimeters = serialized.FindProperty("defaultDoorBottomOffsetMillimeters").floatValue;
+        defaults.windowWidthMillimeters = serialized.FindProperty("defaultWindowWidthMillimeters").floatValue;
+        defaults.windowHeightMillimeters = serialized.FindProperty("defaultWindowHeightMillimeters").floatValue;
+        defaults.windowDepthMillimeters = serialized.FindProperty("defaultWindowDepthMillimeters").floatValue;
+        defaults.windowBottomOffsetMillimeters = serialized.FindProperty("defaultWindowBottomOffsetMillimeters").floatValue;
+        defaults.minimumSideWallMillimeters = serialized.FindProperty("minimumSideWallMillimeters").floatValue;
+    }
+
+    // Reads the serialized RoomManager, DrawManager and WallOpeningPlacementManager values of the editor scene, opening it additively when it is
     // not already open.
     private static void ReadSceneDefaults(LhWebCatalogData data)
     {
@@ -174,6 +193,12 @@ public static class LhWebCatalogExporter
                 if (drawManager != null)
                 {
                     data.defaultWallTopY = drawManager.DefaultWallTopY;
+                }
+
+                WallOpeningPlacementManager openingManager = root.GetComponentInChildren<WallOpeningPlacementManager>(true);
+                if (openingManager != null)
+                {
+                    ReadOpeningDefaults(new SerializedObject(openingManager), data.openingDefaults);
                 }
             }
         }

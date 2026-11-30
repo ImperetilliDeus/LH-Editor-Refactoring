@@ -13,28 +13,16 @@ public partial class HandleManager
 
         Vector3 startPoint = wall.Data.startPoint;
         Vector3 endPoint = wall.Data.endPoint;
-
-        int startId = wall.StartVertexId;
-        int endId = wall.EndVertexId;
-
-        if (!wall.SuppressStartHandle && startId <= 0)
-        {
-            startId = FindNearestVertexId(startPoint);
-            if (startId <= 0)
-            {
-                startId = AllocateVertexId();
-            }
-        }
-
-        if (!wall.SuppressEndHandle && endId <= 0)
-        {
-            endId = FindNearestVertexId(endPoint);
-            if (endId <= 0 || endId == startId)
-            {
-                endId = AllocateVertexId();
-            }
-        }
-
+        WallVertexGraph.ResolveEndpointIds(
+            wall.StartVertexId,
+            wall.EndVertexId,
+            wall.SuppressStartHandle,
+            wall.SuppressEndHandle,
+            () => FindNearestVertexId(startPoint),
+            () => FindNearestVertexId(endPoint),
+            AllocateVertexId,
+            out int startId,
+            out int endId);
         wall.SetVertexIds(startId, endId);
     }
 
@@ -46,12 +34,7 @@ public partial class HandleManager
 
     private int AllocateVertexId()
     {
-        while (groupsByVertexId.ContainsKey(nextVertexId))
-        {
-            nextVertexId++;
-        }
-
-        return nextVertexId++;
+        return WallVertexGraph.AllocateId(groupsByVertexId.ContainsKey, ref nextVertexId);
     }
 
     private void AddEntryToVertexGroup(WallHandleEntry entry, bool isStart)
@@ -154,36 +137,10 @@ public partial class HandleManager
             return;
         }
 
-        Vector3 sum = Vector3.zero;
-        int count = 0;
-
-        for (int i = 0; i < group.endpoints.Count; i++)
+        if (WallVertexGraph.TryAveragePoint(EnumerateEndpointPoints(group), dragPlaneHeight, out Vector3 average))
         {
-            EndpointRef endpointRef = group.endpoints[i];
-            if (endpointRef?.entry?.wallComponent == null)
-            {
-                continue;
-            }
-
-            Vector3 point = endpointRef.isStart
-                ? endpointRef.entry.wallComponent.Data.startPoint
-                : endpointRef.entry.wallComponent.Data.endPoint;
-            if (!PointXZ.IsFinite(point))
-            {
-                continue;
-            }
-
-            sum += point;
-            count++;
+            group.worldPoint = average;
         }
-
-        if (count == 0)
-        {
-            return;
-        }
-
-        group.worldPoint = sum / count;
-        group.worldPoint.y = dragPlaneHeight;
     }
 
     private void RefreshAllGroupWorldPoints()
@@ -253,15 +210,11 @@ public partial class HandleManager
             }
 
             Wall wall = endpointRef.entry.wallComponent;
-            if (wall.StartVertexId == oldVertexId)
-            {
-                wall.StartVertexId = newVertexId;
-            }
-
-            if (wall.EndVertexId == oldVertexId)
-            {
-                wall.EndVertexId = newVertexId;
-            }
+            int startId = wall.StartVertexId;
+            int endId = wall.EndVertexId;
+            WallVertexGraph.Relabel(ref startId, ref endId, oldVertexId, newVertexId);
+            wall.StartVertexId = startId;
+            wall.EndVertexId = endId;
 
             // The container's outer ids drive the next segment rebuild; without this the merge is undone.
             WallOpeningContainer container = wall.GetComponentInParent<WallOpeningContainer>();
@@ -310,28 +263,20 @@ public partial class HandleManager
     // Closest group within the threshold; on equal distance the later group wins.
     private VertexGroup FindClosestGroup(Vector3 point, float thresholdSqr, VertexGroup exclude)
     {
-        VertexGroup found = null;
-        float closestSqr = thresholdSqr;
+        return WallVertexGraph.FindClosest(vertexGroups, group => group.worldPoint, point, thresholdSqr, exclude);
+    }
 
-        for (int i = 0; i < vertexGroups.Count; i++)
+    private static IEnumerable<Vector3> EnumerateEndpointPoints(VertexGroup group)
+    {
+        for (int i = 0; i < group.endpoints.Count; i++)
         {
-            VertexGroup group = vertexGroups[i];
-            if (group == null || group == exclude)
+            EndpointRef endpointRef = group.endpoints[i];
+            Wall wall = endpointRef?.entry?.wallComponent;
+            if (wall != null)
             {
-                continue;
+                yield return endpointRef.isStart ? wall.Data.startPoint : wall.Data.endPoint;
             }
-
-            float distanceSqr = PointXZ.DistanceSqr(group.worldPoint, point);
-            if (distanceSqr > closestSqr)
-            {
-                continue;
-            }
-
-            closestSqr = distanceSqr;
-            found = group;
         }
-
-        return found;
     }
 
     private void RebuildGroupsFromEntries()

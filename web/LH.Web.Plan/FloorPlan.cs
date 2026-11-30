@@ -11,6 +11,19 @@ namespace LH.Web.Plan
         public List<PlanFurniture> Furniture { get; set; } = new List<PlanFurniture>();
         public PlanBounds Bounds { get; set; } = new PlanBounds();
         public List<string> Warnings { get; set; } = new List<string>();
+        // Editing only: the vertex handles, the selected wall's index in Walls (-1 for none) and the selected
+        // opening's index in that wall's Openings (-1 when the wall itself is selected).
+        public List<PlanHandle> Handles { get; set; } = new List<PlanHandle>();
+        public int SelectedWall { get; set; } = -1;
+        public int SelectedOpening { get; set; } = -1;
+    }
+
+    public sealed class PlanHandle
+    {
+        public int VertexId { get; set; }
+        public PlanPoint Point { get; set; } = new PlanPoint();
+        // Split points are not draggable in the web version yet.
+        public bool IsSplitPoint { get; set; }
     }
 
     public sealed class PlanWall
@@ -19,6 +32,10 @@ namespace LH.Web.Plan
         public string Name { get; set; } = string.Empty;
         public float Thickness { get; set; }
         public float Height { get; set; }
+        // World Y of the wall bottom; an opening's bottom height is measured from here.
+        public float BottomY { get; set; }
+        // Flat length from start to end, in Unity units (mm / 100).
+        public float Length { get; set; }
         public string TextureCode { get; set; } = string.Empty;
         // The wall line split around its openings, in order from start to end.
         public List<PlanSegment> Segments { get; set; } = new List<PlanSegment>();
@@ -41,9 +58,14 @@ namespace LH.Web.Plan
         public float CenterDistance { get; set; }
         public float Width { get; set; }
         public float Height { get; set; }
+        public float Depth { get; set; }
         public float BottomY { get; set; }
         public PlanPoint Center { get; set; } = new PlanPoint();
         public string FacingMode { get; set; } = string.Empty;
+        // Whether the front shows flipped, Auto decided by the rooms as the editor decides it, and the unit
+        // direction the front faces in plan coordinates.
+        public bool IsFlipped { get; set; }
+        public PlanPoint Front { get; set; } = new PlanPoint();
     }
 
     public sealed class PlanRoom

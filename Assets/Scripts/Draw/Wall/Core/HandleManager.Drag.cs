@@ -927,65 +927,19 @@ public partial class HandleManager
         List<int> orderedVertexIds,
         List<Vector3> orderedPoints)
     {
-        if (startingElement == null || orderedElements == null || orderedVertexIds == null || orderedPoints == null)
-        {
-            return false;
-        }
-
-        orderedElements.Clear();
-        orderedVertexIds.Clear();
-        orderedPoints.Clear();
-
-        int currentVertexId = startVertexId;
-        if (!ContainsVertexId(startingElement, currentVertexId))
-        {
-            return false;
-        }
-
-        int nextVertexId = GetOppositeVertexId(startingElement, currentVertexId);
-        if (nextVertexId <= 0 || !IsSplitPointVertex(startingElement, nextVertexId))
-        {
-            return false;
-        }
-
-        LinearChainElement currentElement = startingElement;
-        orderedVertexIds.Add(currentVertexId);
-        orderedPoints.Add(GetPointForVertex(currentElement, currentVertexId));
-
-        HashSet<int> visitedElements = new HashSet<int>();
-        while (currentElement != null)
-        {
-            if (!visitedElements.Add(GetElementKey(currentElement)))
+        return LinearSplitChainPlanner.TryBuildChain(
+            startVertexId,
+            startingElement,
+            element => element.Data,
+            GetElementKey,
+            (vertexId, ignored) =>
             {
-                return false;
-            }
-
-            nextVertexId = GetOppositeVertexId(currentElement, currentVertexId);
-            if (nextVertexId <= 0)
-            {
-                return false;
-            }
-
-            orderedElements.Add(currentElement);
-            orderedVertexIds.Add(nextVertexId);
-            orderedPoints.Add(GetPointForVertex(currentElement, nextVertexId));
-
-            if (!IsSplitPointVertex(currentElement, nextVertexId))
-            {
-                return orderedElements.Count > 0;
-            }
-
-            GetConnectedLinearChainElements(nextVertexId, currentElement, connectedChainElements);
-            if (connectedChainElements.Count != 1)
-            {
-                return false;
-            }
-
-            currentVertexId = nextVertexId;
-            currentElement = connectedChainElements[0];
-        }
-
-        return false;
+                GetConnectedLinearChainElements(vertexId, ignored, connectedChainElements);
+                return connectedChainElements;
+            },
+            orderedElements,
+            orderedVertexIds,
+            orderedPoints);
     }
 
     private bool TryApplyLinearSplitChainKeepingDraggedEndpoint(

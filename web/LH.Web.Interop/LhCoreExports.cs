@@ -28,5 +28,88 @@ namespace LH.Web.Interop
         {
             return FloorPlanJson.Serialize(SceneExporter.Export(lhsceneText, mode));
         }
+
+        // Editing (EditApi): every command returns { ok, error, plan, point, text }.
+        [JSExport]
+        public static string EditNew() => EditApi.New();
+
+        [JSExport]
+        public static string EditOpen(string lhsceneText) => EditApi.Open(lhsceneText);
+
+        [JSExport]
+        public static string EditPlan() => EditApi.Plan();
+
+        [JSExport]
+        public static string EditSnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers) =>
+            EditApi.SnapDrawPoint(x, y, hasAnchor, anchorX, anchorY, modifiers);
+
+        [JSExport]
+        public static string EditAddWall(double startX, double startY, double endX, double endY) => EditApi.AddWall(startX, startY, endX, endY);
+
+        [JSExport]
+        public static string EditSelect(int wallIndex) => EditApi.Select(wallIndex);
+
+        [JSExport]
+        public static string EditDeleteSelected() => EditApi.DeleteSelected();
+
+        [JSExport]
+        public static string EditBeginDrag(int vertexId) => EditApi.BeginDrag(vertexId);
+
+        [JSExport]
+        public static string EditDrag(double x, double y, int modifiers) => EditApi.Drag(x, y, modifiers);
+
+        [JSExport]
+        public static string EditEndDrag() => EditApi.EndDrag();
+
+        [JSExport]
+        public static string EditSetLength(double millimetres, bool keepsStartFixed) => EditApi.SetLength(millimetres, keepsStartFixed);
+
+        [JSExport]
+        public static string EditSetHeight(double height) => EditApi.SetHeight(height);
+
+        [JSExport]
+        public static string EditSetThickness(double thickness) => EditApi.SetThickness(thickness);
+
+        [JSExport]
+        public static string EditSave() => EditApi.Save();
+
+        [JSExport]
+        public static string EditOpeningTypes() => EditApi.OpeningTypes();
+
+        [JSExport]
+        public static string EditSelectOpening(int wallIndex, int openingIndex) => EditApi.SelectOpening(wallIndex, openingIndex);
+
+        [JSExport]
+        public static string EditAddOpening(string type, string typeKey) => EditApi.AddOpening(type, typeKey);
+
+        [JSExport]
+        public static string EditDeleteSelectedOpening() => EditApi.DeleteSelectedOpening();
+
+        [JSExport]
+        public static string EditSetOpeningWidth(double millimetres) => EditApi.SetOpeningWidth(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningHeight(double millimetres) => EditApi.SetOpeningHeight(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningDepth(double millimetres) => EditApi.SetOpeningDepth(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningBottomOffset(double millimetres) => EditApi.SetOpeningBottomOffset(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningModel(string typeKey) => EditApi.SetOpeningModel(typeKey);
+
+        [JSExport]
+        public static string EditFlipOpening() => EditApi.FlipOpening();
+
+        [JSExport]
+        public static string EditBeginOpeningDrag(int wallIndex, int openingIndex) => EditApi.BeginOpeningDrag(wallIndex, openingIndex);
+
+        [JSExport]
+        public static string EditDragOpening(double x, double y) => EditApi.DragOpening(x, y);
+
+        [JSExport]
+        public static string EditEndOpeningDrag() => EditApi.EndOpeningDrag();
     }
 }

@@ -16,7 +16,7 @@ public static class WallTopologyService
         end.y = planeY;
     }
 
-    public static bool TryGetSnapSegment(Transform wallTransform, float planeY, float minimumLength, out SnapManager.WallSnapSegment segment)
+    public static bool TryGetSnapSegment(Transform wallTransform, float planeY, float minimumLength, out WallSnapSegment segment)
     {
         segment = default;
         GetEndpointsForCenterPosition(wallTransform, wallTransform.position, planeY, out Vector3 start, out Vector3 end);
@@ -27,7 +27,7 @@ public static class WallTopologyService
             return false;
         }
 
-        segment = new SnapManager.WallSnapSegment
+        segment = new WallSnapSegment
         {
             start = start,
             end = end,

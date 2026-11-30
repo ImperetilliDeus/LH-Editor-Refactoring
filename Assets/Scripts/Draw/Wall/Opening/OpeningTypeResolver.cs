@@ -24,13 +24,8 @@ internal static class OpeningTypeResolver
         for (int i = 0; i < items.Count; i++)
         {
             OpeningTypeCatalogItem item = items[i];
-            if (item == null || item.OpeningType != openingType)
-            {
-                continue;
-            }
-
-            if (string.Equals(item.TypeKey, typeKey, StringComparison.Ordinal) ||
-                string.Equals(item.DisplayName, typeKey, StringComparison.Ordinal))
+            if (item != null &&
+                OpeningEditRules.MatchesCatalogEntry(item.OpeningType, item.TypeKey, item.DisplayName, openingType, typeKey))
             {
                 definition = item;
                 return true;
