@@ -42,13 +42,14 @@ namespace LH.Web.Plan
         public static FloorPlan Build(LhWorkStateDto state)
         {
             var plan = new FloorPlan { Version = state.version };
+            List<IReadOnlyList<Vector3>> roomPolygons = RoomPolygons(state);
             if (state.walls != null)
             {
                 for (int i = 0; i < state.walls.Count; i++)
                 {
                     if (state.walls[i] != null)
                     {
-                        plan.Walls.Add(BuildWall(state.walls[i], plan.Warnings));
+                        plan.Walls.Add(BuildWall(state.walls[i], roomPolygons, plan.Warnings));
                     }
                 }
             }
@@ -79,7 +80,36 @@ namespace LH.Web.Plan
             return plan;
         }
 
-        private static PlanWall BuildWall(LhWorkWallDto wallDto, List<string> warnings)
+        // The room outlines an opening's Auto facing is decided by: every room with at least three corners.
+        public static List<IReadOnlyList<Vector3>> RoomPolygons(LhWorkStateDto state)
+        {
+            var polygons = new List<IReadOnlyList<Vector3>>();
+            if (state.rooms == null)
+            {
+                return polygons;
+            }
+
+            for (int i = 0; i < state.rooms.Count; i++)
+            {
+                LhWorkRoomDto? room = state.rooms[i];
+                if (room?.boundaryVertices == null || room.boundaryVertices.Count < 3)
+                {
+                    continue;
+                }
+
+                var outline = new List<Vector3>(room.boundaryVertices.Count);
+                for (int j = 0; j < room.boundaryVertices.Count; j++)
+                {
+                    outline.Add(room.boundaryVertices[j].ToVector3());
+                }
+
+                polygons.Add(outline);
+            }
+
+            return polygons;
+        }
+
+        private static PlanWall BuildWall(LhWorkWallDto wallDto, IReadOnlyList<IReadOnlyList<Vector3>> roomPolygons, List<string> warnings)
         {
             var wall = new PlanWall
             {
@@ -87,6 +117,7 @@ namespace LH.Web.Plan
                 Name = wallDto.name ?? string.Empty,
                 Thickness = wallDto.thickness,
                 Height = wallDto.height,
+                BottomY = wallDto.centerY - wallDto.height * 0.5f,
                 Length = FlatLength(wallDto.start.ToVector3(), wallDto.end.ToVector3()),
                 TextureCode = wallDto.textureCode ?? string.Empty,
             };
@@ -119,7 +150,7 @@ namespace LH.Web.Plan
                 LhWorkOpeningDto? openingDto = wallDto.openings[i];
                 if (openingDto != null)
                 {
-                    openings.Add(ToOpeningData(openingDto));
+                    openings.Add(LhWorkStateOpenings.ToOpeningData(openingDto));
                 }
             }
 
@@ -133,6 +164,10 @@ namespace LH.Web.Plan
                     warnings.Add($"벽 '{wall.Name}'의 문·창이 벽 밖으로 나가 있습니다.");
                 }
 
+                bool flipped = OpeningFacing.ResolveFlipped(container, opening.facingMode, opening.centerDistance, roomPolygons);
+                // Normal keeps the front on the right of the drawing direction.
+                Vector3 right = WallSideXZ.RightNormal(container.WallDirection);
+                Vector3 front = flipped ? -right : right;
                 wall.Openings.Add(new PlanOpening
                 {
                     Type = opening.type.ToString(),
@@ -140,9 +175,12 @@ namespace LH.Web.Plan
                     CenterDistance = opening.centerDistance,
                     Width = opening.width,
                     Height = opening.height,
+                    Depth = opening.depth,
                     BottomY = opening.bottomY,
                     Center = ToPoint(container.WallStart + container.WallDirection * opening.centerDistance),
                     FacingMode = opening.facingMode.ToString(),
+                    IsFlipped = flipped,
+                    Front = ToPoint(front),
                 });
             }
 
@@ -160,28 +198,6 @@ namespace LH.Web.Plan
             }
 
             return wall;
-        }
-
-        // Matches LhWorkStateLoader: anything but "Window" is a door, and an unknown facing value is Auto.
-        private static OpeningData ToOpeningData(LhWorkOpeningDto openingDto)
-        {
-            OpeningPlacementType type = string.Equals(openingDto.type, OpeningPlacementType.Window.ToString(), StringComparison.Ordinal)
-                ? OpeningPlacementType.Window
-                : OpeningPlacementType.Door;
-            OpeningData opening = default;
-            opening.Initialize(
-                type,
-                openingDto.doorTypeKey,
-                openingDto.windowTypeKey,
-                openingDto.doorOpensRight,
-                openingDto.doorVerticalFlip,
-                openingDto.centerDistance,
-                openingDto.width,
-                openingDto.height,
-                openingDto.depth,
-                openingDto.bottomY);
-            opening.facingMode = OpeningFacing.FromStoredValue(openingDto.facingMode);
-            return opening;
         }
 
         private static PlanRoom BuildRoom(LhWorkRoomDto roomDto)

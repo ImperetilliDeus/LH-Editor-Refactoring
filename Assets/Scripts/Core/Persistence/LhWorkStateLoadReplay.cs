@@ -304,7 +304,7 @@ public static class LhWorkStateLoadReplay
         {
             if (wallDto.openings[i] != null)
             {
-                wall.Openings.Add(ToOpeningData(wallDto.openings[i]));
+                wall.Openings.Add(LhWorkStateOpenings.ToOpeningData(wallDto.openings[i]));
             }
         }
 
@@ -338,25 +338,6 @@ public static class LhWorkStateLoadReplay
         }
 
         wall.Representative = representative;
-    }
-
-    private static OpeningData ToOpeningData(LhWorkOpeningDto openingDto)
-    {
-        OpeningPlacementType type = LhWorkStateOpenings.ResolveType(openingDto.type);
-        OpeningData opening = default;
-        opening.Initialize(
-            type,
-            LhWorkStateOpenings.ResolveTypeKey(type, openingDto, true),
-            LhWorkStateOpenings.ResolveTypeKey(type, openingDto, false),
-            openingDto.doorOpensRight,
-            openingDto.doorVerticalFlip,
-            openingDto.centerDistance,
-            openingDto.width,
-            openingDto.height,
-            openingDto.depth,
-            openingDto.bottomY);
-        opening.facingMode = OpeningFacing.FromStoredValue(openingDto.facingMode);
-        return opening;
     }
 
     private static void AddRooms(

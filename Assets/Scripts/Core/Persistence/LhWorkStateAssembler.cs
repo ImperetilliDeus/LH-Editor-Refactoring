@@ -194,22 +194,7 @@ public static class LhWorkStateAssembler
         var results = new List<LhWorkOpeningDto>();
         for (int i = 0; i < openings.Count; i++)
         {
-            OpeningData opening = openings[i];
-            results.Add(new LhWorkOpeningDto
-            {
-                type = opening.type.ToString(),
-                doorTypeKey = opening.doorTypeKey ?? string.Empty,
-                windowTypeKey = opening.windowTypeKey ?? string.Empty,
-                prefabKey = OpeningPrefabKey(opening),
-                doorOpensRight = opening.doorOpensRight,
-                doorVerticalFlip = opening.doorVerticalFlip,
-                facingMode = (int)opening.facingMode,
-                centerDistance = opening.centerDistance,
-                width = opening.width,
-                height = opening.height,
-                depth = opening.depth,
-                bottomY = opening.bottomY,
-            });
+            results.Add(LhWorkStateOpenings.ToDto(openings[i]));
         }
 
         results.Sort((left, right) => left.centerDistance.CompareTo(right.centerDistance));

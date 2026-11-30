@@ -13,8 +13,9 @@ namespace LH.Web.Plan
     }
 
     // One open document and what the user is doing to it. Walls are kept as saved (a wall with openings is one
-    // wall), and every decision goes through the core rules the editor uses: WallSnapRules, WallVertexGraph,
-    // LinearSplitChainPlanner, OpeningContainerEndpointDrag, OpeningSpanChange and WallPropertyRules.
+    // wall, its openings sorted along it), and every decision goes through the core rules the editor uses:
+    // WallSnapRules, WallVertexGraph, LinearSplitChainPlanner, OpeningContainerEndpointDrag, OpeningSpanChange,
+    // WallPropertyRules, OpeningEditRules and OpeningLayoutService.
     public sealed class EditSession
     {
         public const float WallThickness = 1.5f;
@@ -23,6 +24,7 @@ namespace LH.Web.Plan
         public const float PlaneY = 0f;
         public const float EndpointMergeThreshold = 0.12f;
         private const float MinimumWallLength = GeometryTolerance.MinimumWallLength;
+        private const float MillimetersPerUnit = 100f;
 
         public static readonly WallSnapSettings SnapSettings = new WallSnapSettings
         {
@@ -40,6 +42,7 @@ namespace LH.Web.Plan
         private int nextVertexId = 1;
 
         private int draggingVertexId;
+        private bool draggingOpening;
         private Vector3 dragAnchor;
         private List<LhWorkWallDto>? dragBaseline;
 
@@ -52,6 +55,9 @@ namespace LH.Web.Plan
 
         // Index into the document's walls, or -1.
         public int SelectedWall { get; private set; } = -1;
+
+        // Index into the selected wall's openings, or -1 when the wall itself is selected.
+        public int SelectedOpening { get; private set; } = -1;
 
         public bool IsDragging => draggingVertexId > 0;
 
@@ -93,6 +99,7 @@ namespace LH.Web.Plan
             for (int i = 0; i < document.walls.Count; i++)
             {
                 AssignVertexIds(document.walls[i]);
+                WriteOpenings(document.walls[i], ReadOpenings(document.walls[i]), -1);
             }
 
             return string.Empty;
@@ -152,6 +159,7 @@ namespace LH.Web.Plan
         public void Select(int wallIndex)
         {
             SelectedWall = wallIndex >= 0 && wallIndex < document.walls.Count ? wallIndex : -1;
+            SelectedOpening = -1;
         }
 
         // The selected wall goes, with its openings, and so does every room built from it.
@@ -165,6 +173,7 @@ namespace LH.Web.Plan
             LhWorkWallDto wall = document.walls[SelectedWall];
             document.walls.RemoveAt(SelectedWall);
             SelectedWall = -1;
+            SelectedOpening = -1;
             if (!string.IsNullOrWhiteSpace(wall.id))
             {
                 document.rooms.RemoveAll(room => room?.wallIds != null && room.wallIds.Contains(wall.id));
@@ -250,6 +259,241 @@ namespace LH.Web.Plan
             return true;
         }
 
+        public void SelectOpening(int wallIndex, int openingIndex)
+        {
+            Select(wallIndex);
+            if (SelectedWall >= 0 && openingIndex >= 0 && openingIndex < document.walls[SelectedWall].openings.Count)
+            {
+                SelectedOpening = openingIndex;
+            }
+        }
+
+        // A door or window of the given model on the selected wall, put where the editor's Add button puts it, and
+        // selected. An empty string, or why nothing was added.
+        public string AddOpening(OpeningPlacementType type, string typeKey)
+        {
+            if (SelectedWall < 0)
+            {
+                return "벽을 먼저 선택하세요.";
+            }
+
+            LhWorkWallDto wall = document.walls[SelectedWall];
+            List<OpeningData> openings = SortedOpenings(wall);
+            if (!OpeningEditRules.TryCreate(
+                    ToContainer(wall),
+                    openings,
+                    type,
+                    typeKey ?? string.Empty,
+                    SizeDefinition(type, typeKey),
+                    catalog.openingDefaults.ToEditDefaults(),
+                    out OpeningData opening))
+            {
+                return "이 벽에는 문·창을 넣을 자리가 없습니다.";
+            }
+
+            openings.Add(opening);
+            SelectedOpening = WriteOpenings(wall, openings, openings.Count - 1);
+            return string.Empty;
+        }
+
+        // The selected opening goes; its wall stays, with its id, and is selected.
+        public bool DeleteSelectedOpening()
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
+            {
+                return false;
+            }
+
+            openings.RemoveAt(SelectedOpening);
+            WriteOpenings(wall, openings, -1);
+            SelectedOpening = -1;
+            return true;
+        }
+
+        // Typed width in millimetres, kept clear of the neighbours around the fixed center. False when refused.
+        public bool SetOpeningWidth(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            if (!OpeningEditRules.TryResolveWidth(
+                    ToContainer(wall),
+                    openings,
+                    SelectedOpening,
+                    opening.centerDistance,
+                    millimetres / MillimetersPerUnit,
+                    catalog.openingDefaults.MinimumSideWall,
+                    MinimumWallLength,
+                    SizeLimits(opening),
+                    out float width))
+            {
+                return false;
+            }
+
+            opening.width = width;
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningHeight(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            if (!OpeningEditRules.TryResolveHeight(ToContainer(wall), millimetres / MillimetersPerUnit, opening.bottomY, MinimumWallLength, SizeLimits(opening), out float height))
+            {
+                return false;
+            }
+
+            opening.height = height;
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningDepth(float millimetres)
+        {
+            if (millimetres <= 0f || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            opening.depth = OpeningEditRules.ResolveDepth(wall.thickness, millimetres / MillimetersPerUnit, SizeLimits(opening));
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        // Height of the opening's bottom above the wall bottom, in millimetres.
+        public bool SetOpeningBottomOffset(float millimetres)
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            OpeningEditRules.ResolveBottomOffset(
+                ToContainer(wall),
+                opening.height,
+                millimetres / MillimetersPerUnit,
+                MinimumWallLength,
+                SizeLimits(opening),
+                out opening.bottomY,
+                out opening.height);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool SetOpeningModel(string typeKey)
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            opening = OpeningEditRules.ChangeModel(
+                ToContainer(wall),
+                openings,
+                SelectedOpening,
+                opening,
+                typeKey ?? string.Empty,
+                SizeDefinition(opening.type, typeKey),
+                catalog.openingDefaults.MinimumSideWall,
+                MinimumWallLength);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        // Turns the front to the other side of the wall from where it shows now.
+        public bool FlipOpening()
+        {
+            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            bool flipped = OpeningFacing.ResolveFlipped(ToContainer(wall), opening.facingMode, opening.centerDistance, FloorPlanBuilder.RoomPolygons(document));
+            opening.facingMode = OpeningEditRules.FlippedMode(flipped);
+            return ReplaceSelectedOpening(wall, openings, opening);
+        }
+
+        public bool BeginOpeningDrag(int wallIndex, int openingIndex)
+        {
+            EndDragWithoutMerge();
+            SelectOpening(wallIndex, openingIndex);
+            draggingOpening = SelectedOpening >= 0;
+            return draggingOpening;
+        }
+
+        // Slides the dragged opening along its wall to where the point falls, kept on the wall and clear of the
+        // other openings, which it may jump over. The order along the wall is settled on release.
+        public bool DragOpening(Vector3 point)
+        {
+            if (!draggingOpening || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening))
+            {
+                return false;
+            }
+
+            OpeningContainerData container = ToContainer(wall);
+            opening.centerDistance = OpeningLayoutService.ClampCenterDistance(
+                container,
+                openings,
+                SelectedOpening,
+                opening.width,
+                OpeningEditRules.ProjectCenterDistance(container, point),
+                catalog.openingDefaults.MinimumSideWall);
+            wall.openings[SelectedOpening] = LhWorkStateOpenings.ToDto(opening);
+            return true;
+        }
+
+        public void EndOpeningDrag()
+        {
+            if (draggingOpening && TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
+            {
+                SelectedOpening = WriteOpenings(wall, openings, SelectedOpening);
+            }
+
+            draggingOpening = false;
+        }
+
+        private bool TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out OpeningData opening)
+        {
+            wall = null!;
+            openings = null!;
+            opening = default;
+            if (SelectedWall < 0 || SelectedOpening < 0)
+            {
+                return false;
+            }
+
+            wall = document.walls[SelectedWall];
+            openings = ReadOpenings(wall);
+            if (SelectedOpening >= openings.Count)
+            {
+                return false;
+            }
+
+            opening = openings[SelectedOpening];
+            return true;
+        }
+
+        private bool ReplaceSelectedOpening(LhWorkWallDto wall, List<OpeningData> openings, OpeningData opening)
+        {
+            openings[SelectedOpening] = opening;
+            SelectedOpening = WriteOpenings(wall, openings, SelectedOpening);
+            return true;
+        }
+
+        private OpeningSizeDefinition? SizeDefinition(OpeningPlacementType type, string? typeKey)
+        {
+            return catalog.TryFindOpeningType(type, typeKey ?? string.Empty, out LhWebOpeningType entry)
+                ? entry.SizeDefinition
+                : (OpeningSizeDefinition?)null;
+        }
+
+        private OpeningSizeLimits? SizeLimits(OpeningData opening)
+        {
+            OpeningSizeDefinition? definition = SizeDefinition(opening.type, LhWorkStateAssembler.OpeningPrefabKey(opening));
+            return definition.HasValue ? definition.Value.sizeLimits : (OpeningSizeLimits?)null;
+        }
+
         // The plan to draw: walls named as the save will name them, with the handles and the selection.
         public FloorPlan BuildPlan()
         {
@@ -265,6 +509,7 @@ namespace LH.Web.Plan
             }
 
             plan.SelectedWall = SelectedWall;
+            plan.SelectedOpening = SelectedOpening;
             return plan;
         }
 
@@ -388,6 +633,8 @@ namespace LH.Web.Plan
         private void ResetState()
         {
             SelectedWall = -1;
+            SelectedOpening = -1;
+            draggingOpening = false;
             EndDragWithoutMerge();
             nextVertexId = 1;
         }
@@ -828,7 +1075,7 @@ namespace LH.Web.Plan
             return container;
         }
 
-        // The wall's openings in stored order, skipping missing entries.
+        // The wall's openings in stored order, as the editor loads them, skipping missing entries.
         private static List<OpeningData> ToOpeningData(LhWorkWallDto wall)
         {
             var openings = new List<OpeningData>();
@@ -842,11 +1089,16 @@ namespace LH.Web.Plan
                 LhWorkOpeningDto? opening = wall.openings[i];
                 if (opening != null)
                 {
-                    openings.Add(new OpeningData { centerDistance = opening.centerDistance, width = opening.width, height = opening.height, depth = opening.depth, bottomY = opening.bottomY });
+                    openings.Add(LhWorkStateOpenings.ToOpeningData(opening));
                 }
             }
 
             return openings;
+        }
+
+        private static List<OpeningData> ReadOpenings(LhWorkWallDto wall)
+        {
+            return ToOpeningData(wall);
         }
 
         private static List<OpeningData> SortedOpenings(LhWorkWallDto wall)
@@ -854,6 +1106,32 @@ namespace LH.Web.Plan
             List<OpeningData> openings = ToOpeningData(wall);
             openings.Sort((left, right) => left.centerDistance.CompareTo(right.centerDistance));
             return openings;
+        }
+
+        // Stores the openings sorted along the wall, as the editor saves them, and returns where the one at
+        // trackedIndex ended up (-1 when none is tracked).
+        private static int WriteOpenings(LhWorkWallDto wall, List<OpeningData> openings, int trackedIndex)
+        {
+            var order = new List<int>(openings.Count);
+            for (int i = 0; i < openings.Count; i++)
+            {
+                order.Add(i);
+            }
+
+            order.Sort((left, right) => openings[left].centerDistance.CompareTo(openings[right].centerDistance));
+            wall.openings = new List<LhWorkOpeningDto>(openings.Count);
+            int trackedAt = -1;
+            for (int i = 0; i < order.Count; i++)
+            {
+                if (order[i] == trackedIndex)
+                {
+                    trackedAt = i;
+                }
+
+                wall.openings.Add(LhWorkStateOpenings.ToDto(openings[order[i]]));
+            }
+
+            return trackedAt;
         }
 
         private static float FlatLength(Vector3 start, Vector3 end)

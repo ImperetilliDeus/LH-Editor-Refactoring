@@ -79,4 +79,26 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Doors and windows: add the first catalog door to a wall, widen it, flip it, save, and open the saved text again.
+{
+  const types = JSON.parse(core.EditOpeningTypes());
+  const door = types.ok ? types.openingTypes.find((type) => type.type === 'Door') : undefined;
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 40, 0));
+  JSON.parse(core.EditSelect(0));
+  const added = door ? JSON.parse(core.EditAddOpening('Door', door.key)) : { ok: false, error: 'no door in the catalog' };
+  let ok = added.ok && added.plan.selectedOpening === 0 && added.plan.walls[0].openings.length === 1;
+  if (ok) {
+    const widened = JSON.parse(core.EditSetOpeningWidth(1000));
+    const flipped = JSON.parse(core.EditFlipOpening());
+    ok = widened.ok && flipped.ok && flipped.plan.walls[0].openings[0].isFlipped;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls[0].openings.length === 1 && reopened.plan.walls[0].openings[0].facingMode === 'Flipped';
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: add a door, widen and flip it, save and reopen ${added.ok ? '' : added.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

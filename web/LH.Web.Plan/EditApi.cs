@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LH.Web.Plan
@@ -11,6 +12,16 @@ namespace LH.Web.Plan
         public FloorPlan? Plan { get; set; }
         public PlanPoint? Point { get; set; }
         public string Text { get; set; } = string.Empty;
+        public List<PlanOpeningType>? OpeningTypes { get; set; }
+    }
+
+    // A door or window model the page offers, from the catalog.
+    public sealed class PlanOpeningType
+    {
+        // "Door" or "Window".
+        public string Type { get; set; } = string.Empty;
+        public string Key { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
     }
 
     // The editing commands the page calls, on the one session the page edits. Plan X is world X and plan Y is
@@ -118,6 +129,97 @@ namespace LH.Web.Plan
         public static string SetThickness(double thickness)
         {
             return Run(() => Session.SetThickness((float)thickness) ? WithPlan() : Fail("두께를 바꿀 수 없습니다."));
+        }
+
+        // Every door and window model in the catalog, in catalog order, as the editor's dropdowns list them.
+        public static string OpeningTypes()
+        {
+            return Run(() =>
+            {
+                var types = new List<PlanOpeningType>();
+                foreach (LhWebOpeningType entry in SceneExporter.Catalog.openingTypes)
+                {
+                    if (entry != null && !string.IsNullOrWhiteSpace(entry.typeKey))
+                    {
+                        types.Add(new PlanOpeningType { Type = entry.Type.ToString(), Key = entry.typeKey, DisplayName = entry.displayName ?? string.Empty });
+                    }
+                }
+
+                return new EditResult { Ok = true, OpeningTypes = types };
+            });
+        }
+
+        public static string SelectOpening(int wallIndex, int openingIndex)
+        {
+            return Run(() =>
+            {
+                Session.SelectOpening(wallIndex, openingIndex);
+                return WithPlan();
+            });
+        }
+
+        // type is "Door" or "Window".
+        public static string AddOpening(string type, string typeKey)
+        {
+            return Run(() =>
+            {
+                string error = Session.AddOpening(LhWorkStateOpenings.ResolveType(type), typeKey);
+                return error.Length > 0 ? Fail(error) : WithPlan();
+            });
+        }
+
+        public static string DeleteSelectedOpening()
+        {
+            return Run(() => Session.DeleteSelectedOpening() ? WithPlan() : Fail("선택한 문·창이 없습니다."));
+        }
+
+        public static string SetOpeningWidth(double millimetres)
+        {
+            return Run(() => Session.SetOpeningWidth((float)millimetres) ? WithPlan() : Fail("폭을 바꿀 수 없습니다. 이웃 문·창이나 벽 끝에 닿았습니다."));
+        }
+
+        public static string SetOpeningHeight(double millimetres)
+        {
+            return Run(() => Session.SetOpeningHeight((float)millimetres) ? WithPlan() : Fail("높이를 바꿀 수 없습니다. 벽 위쪽에 닿았습니다."));
+        }
+
+        public static string SetOpeningDepth(double millimetres)
+        {
+            return Run(() => Session.SetOpeningDepth((float)millimetres) ? WithPlan() : Fail("깊이를 바꿀 수 없습니다."));
+        }
+
+        public static string SetOpeningBottomOffset(double millimetres)
+        {
+            return Run(() => Session.SetOpeningBottomOffset((float)millimetres) ? WithPlan() : Fail("하단 높이를 바꿀 수 없습니다."));
+        }
+
+        public static string SetOpeningModel(string typeKey)
+        {
+            return Run(() => Session.SetOpeningModel(typeKey) ? WithPlan() : Fail("모델을 바꿀 수 없습니다."));
+        }
+
+        public static string FlipOpening()
+        {
+            return Run(() => Session.FlipOpening() ? WithPlan() : Fail("선택한 문·창이 없습니다."));
+        }
+
+        public static string BeginOpeningDrag(int wallIndex, int openingIndex)
+        {
+            return Run(() => Session.BeginOpeningDrag(wallIndex, openingIndex) ? WithPlan() : Fail("이 문·창은 옮길 수 없습니다."));
+        }
+
+        public static string DragOpening(double x, double y)
+        {
+            return Run(() => Session.DragOpening(ToWorld(x, y)) ? WithPlan() : Fail("옮기는 문·창이 없습니다."));
+        }
+
+        public static string EndOpeningDrag()
+        {
+            return Run(() =>
+            {
+                Session.EndOpeningDrag();
+                return WithPlan();
+            });
         }
 
         // The .lhscene text without the byte order mark; the page adds it when it writes the file.

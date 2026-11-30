@@ -72,5 +72,44 @@ namespace LH.Web.Interop
 
         [JSExport]
         public static string EditSave() => EditApi.Save();
+
+        [JSExport]
+        public static string EditOpeningTypes() => EditApi.OpeningTypes();
+
+        [JSExport]
+        public static string EditSelectOpening(int wallIndex, int openingIndex) => EditApi.SelectOpening(wallIndex, openingIndex);
+
+        [JSExport]
+        public static string EditAddOpening(string type, string typeKey) => EditApi.AddOpening(type, typeKey);
+
+        [JSExport]
+        public static string EditDeleteSelectedOpening() => EditApi.DeleteSelectedOpening();
+
+        [JSExport]
+        public static string EditSetOpeningWidth(double millimetres) => EditApi.SetOpeningWidth(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningHeight(double millimetres) => EditApi.SetOpeningHeight(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningDepth(double millimetres) => EditApi.SetOpeningDepth(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningBottomOffset(double millimetres) => EditApi.SetOpeningBottomOffset(millimetres);
+
+        [JSExport]
+        public static string EditSetOpeningModel(string typeKey) => EditApi.SetOpeningModel(typeKey);
+
+        [JSExport]
+        public static string EditFlipOpening() => EditApi.FlipOpening();
+
+        [JSExport]
+        public static string EditBeginOpeningDrag(int wallIndex, int openingIndex) => EditApi.BeginOpeningDrag(wallIndex, openingIndex);
+
+        [JSExport]
+        public static string EditDragOpening(double x, double y) => EditApi.DragOpening(x, y);
+
+        [JSExport]
+        public static string EditEndOpeningDrag() => EditApi.EndOpeningDrag();
     }
 }
