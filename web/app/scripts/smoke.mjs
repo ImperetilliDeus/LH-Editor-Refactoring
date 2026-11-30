@@ -141,4 +141,26 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Furniture: draw a room, place the first catalog piece in it, turn it, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddRoom('[0,0,300,0,300,300,0,300]'));
+  const items = JSON.parse(core.EditFurnitureItems());
+  const item = items.ok ? items.furnitureItems[0] : undefined;
+  let ok = item !== undefined;
+  if (ok) {
+    JSON.parse(core.EditBeginFurniturePlacement(item.code, item.location));
+    const preview = JSON.parse(core.EditPreviewFurniture(150, 150));
+    JSON.parse(core.EditRotateFurniture(1));
+    const placed = JSON.parse(core.EditCommitFurniture());
+    ok = preview.ok && preview.valid && placed.ok && placed.plan.furniture.length === 1 && placed.plan.furniture[0].rotationY === 15;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.furniture.length === 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: place and turn a piece of furniture, save and reopen ${item ? '' : 'no catalog furniture'}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

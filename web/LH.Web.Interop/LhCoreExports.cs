@@ -77,6 +77,45 @@ namespace LH.Web.Interop
         public static string EditSplitWall(int wallIndex, double x, double y) => EditApi.SplitWall(wallIndex, x, y);
 
         [JSExport]
+        public static string EditFurnitureItems() => EditApi.FurnitureItems();
+
+        [JSExport]
+        public static string EditBeginFurniturePlacement(string itemCode, string location) => EditApi.BeginFurniturePlacement(itemCode, location);
+
+        [JSExport]
+        public static string EditPreviewFurniture(double x, double y) => EditApi.PreviewFurniture(x, y);
+
+        [JSExport]
+        public static string EditCommitFurniture() => EditApi.CommitFurniture();
+
+        [JSExport]
+        public static string EditCancelFurniturePlacement() => EditApi.CancelFurniturePlacement();
+
+        [JSExport]
+        public static string EditFurnitureAt(double x, double y) => EditApi.FurnitureAt(x, y);
+
+        [JSExport]
+        public static string EditSelectFurniture(int index) => EditApi.SelectFurniture(index);
+
+        [JSExport]
+        public static string EditBeginFurnitureMove(int index, double x, double y) => EditApi.BeginFurnitureMove(index, x, y);
+
+        [JSExport]
+        public static string EditMoveFurniture(double x, double y) => EditApi.MoveFurniture(x, y);
+
+        [JSExport]
+        public static string EditEndFurnitureMove() => EditApi.EndFurnitureMove();
+
+        [JSExport]
+        public static string EditRotateFurniture(int direction) => EditApi.RotateFurniture(direction);
+
+        [JSExport]
+        public static string EditSetFurnitureLocation(string location) => EditApi.SetFurnitureLocation(location);
+
+        [JSExport]
+        public static string EditDeleteSelectedFurniture() => EditApi.DeleteSelectedFurniture();
+
+        [JSExport]
         public static string EditRoomTypes() => EditApi.RoomTypes();
 
         [JSExport]

@@ -71,7 +71,9 @@ namespace LH.Web.Plan
                 {
                     if (state.furniture[i] != null)
                     {
-                        plan.Furniture.Add(BuildFurniture(state.furniture[i]));
+                        PlanFurniture piece = BuildFurniture(state.furniture[i]);
+                        piece.Index = i;
+                        plan.Furniture.Add(piece);
                     }
                 }
             }
@@ -235,6 +237,7 @@ namespace LH.Web.Plan
             return new PlanFurniture
             {
                 Name = furnitureDto.name ?? string.Empty,
+                LocationCode = furnitureDto.furnishLocationCode ?? string.Empty,
                 CatalogCode = furnitureDto.catalogCode ?? string.Empty,
                 ExportCode = furnitureDto.exportCode ?? string.Empty,
                 Position = ToPoint(furnitureDto.position.ToVector3()),

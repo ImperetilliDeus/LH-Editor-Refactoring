@@ -14,7 +14,19 @@ namespace LH.Web.Plan
         public string Text { get; set; } = string.Empty;
         public List<PlanOpeningType>? OpeningTypes { get; set; }
         public List<string>? RoomTypes { get; set; }
+        public List<PlanFurnitureItem>? FurnitureItems { get; set; }
+        public bool Valid { get; set; }
         public int Index { get; set; } = -1;
+    }
+
+    // A catalog piece the furniture menu offers.
+    public sealed class PlanFurnitureItem
+    {
+        public string Code { get; set; } = string.Empty;
+        // The menu label: the display name, else the prefab name.
+        public string DisplayName { get; set; } = string.Empty;
+        // The location the menu starts at for it.
+        public string Location { get; set; } = string.Empty;
     }
 
     // A door or window model the page offers, from the catalog.
@@ -158,6 +170,112 @@ namespace LH.Web.Plan
 
                 return new EditResult { Ok = true, OpeningTypes = types };
             });
+        }
+
+        public static string FurnitureItems()
+        {
+            return Run(() =>
+            {
+                var items = new List<PlanFurnitureItem>();
+                foreach (LhWebFurnitureItem item in Session.FurnitureItems)
+                {
+                    if (item != null && !string.IsNullOrWhiteSpace(item.code))
+                    {
+                        items.Add(new PlanFurnitureItem
+                        {
+                            Code = item.code,
+                            DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName,
+                            Location = FurniturePlacementRules.InitialLocation(string.Empty),
+                        });
+                    }
+                }
+
+                return new EditResult { Ok = true, FurnitureItems = items };
+            });
+        }
+
+        public static string BeginFurniturePlacement(string itemCode, string location)
+        {
+            return Run(() => Session.BeginFurniturePlacement(itemCode, location) ? WithPlan() : Fail("카탈로그에 없는 가구입니다."));
+        }
+
+        public static string PreviewFurniture(double x, double y)
+        {
+            return Run(() =>
+            {
+                bool valid = Session.PreviewFurniture(ToWorld(x, y));
+                EditResult result = WithPlan();
+                result.Valid = valid;
+                return result;
+            });
+        }
+
+        public static string CommitFurniture()
+        {
+            return Run(() => Session.CommitFurniture() ? WithPlan() : Fail("여기에는 놓을 수 없습니다. 방 안의 빈 곳에 놓으세요."));
+        }
+
+        public static string CancelFurniturePlacement()
+        {
+            return Run(() =>
+            {
+                Session.CancelFurniturePlacement();
+                return WithPlan();
+            });
+        }
+
+        public static string FurnitureAt(double x, double y)
+        {
+            return Run(() => new EditResult { Ok = true, Index = Session.FurnitureAt(ToWorld(x, y)) });
+        }
+
+        public static string SelectFurniture(int index)
+        {
+            return Run(() =>
+            {
+                Session.SelectFurniture(index);
+                return WithPlan();
+            });
+        }
+
+        public static string BeginFurnitureMove(int index, double x, double y)
+        {
+            return Run(() => Session.BeginFurnitureMove(index, ToWorld(x, y)) ? WithPlan() : Fail("이 가구는 옮길 수 없습니다."));
+        }
+
+        public static string MoveFurniture(double x, double y)
+        {
+            return Run(() =>
+            {
+                bool valid = Session.MoveFurniture(ToWorld(x, y));
+                EditResult result = WithPlan();
+                result.Valid = valid;
+                return result;
+            });
+        }
+
+        public static string EndFurnitureMove()
+        {
+            return Run(() =>
+            {
+                Session.EndFurnitureMove();
+                return WithPlan();
+            });
+        }
+
+        public static string RotateFurniture(int direction)
+        {
+            return Run(() => Session.RotateFurniture(direction) ? WithPlan() : Fail("돌릴 가구가 없습니다."));
+        }
+
+        public static string SetFurnitureLocation(string location)
+        {
+            return Run(() => Session.SetFurnitureLocation(location) ? WithPlan() : Fail("선택한 가구가 없습니다."));
+        }
+
+        public static string DeleteSelectedFurniture()
+        {
+            return Run(() => Session.DeleteSelectedFurniture() ? WithPlan() : Fail("선택한 가구가 없습니다."));
         }
 
         // Room type names in catalog order, as the room panel's dropdown lists them.

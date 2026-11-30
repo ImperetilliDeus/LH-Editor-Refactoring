@@ -18,6 +18,10 @@ namespace LH.Web.Plan
         public int SelectedOpening { get; set; } = -1;
         // The selected room's index in Rooms (-1 for none).
         public int SelectedRoom { get; set; } = -1;
+        // The selected piece's index in the document's furniture (PlanFurniture.Index), or -1.
+        public int SelectedFurniture { get; set; } = -1;
+        // The piece being placed, or null.
+        public PlanFurniturePreview? FurniturePreview { get; set; }
     }
 
     public sealed class PlanHandle
@@ -86,9 +90,21 @@ namespace LH.Web.Plan
         public List<PlanPoint> Outline { get; set; } = new List<PlanPoint>();
     }
 
+    public sealed class PlanFurniturePreview
+    {
+        public List<PlanPoint> Footprint { get; set; } = new List<PlanPoint>();
+        public bool Valid { get; set; }
+    }
+
     public sealed class PlanFurniture
     {
+        // Index in the document's furniture.
+        public int Index { get; set; } = -1;
         public string Name { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
+        public string LocationCode { get; set; } = string.Empty;
+        // The floor outline when the catalog knows the piece (editing only); empty otherwise.
+        public List<PlanPoint> Footprint { get; set; } = new List<PlanPoint>();
         public string CatalogCode { get; set; } = string.Empty;
         public string ExportCode { get; set; } = string.Empty;
         public PlanPoint Position { get; set; } = new PlanPoint();
