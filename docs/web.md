@@ -4,7 +4,7 @@
 
 ## 현재 단계: 웹 3c-2 (가구)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2)을 더했습니다. 가구 하자 편집과 방의 벽 목록 편집은 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집을 더했습니다. 방의 벽 목록 편집은 아직 없습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -146,8 +146,9 @@
   - 고르는 순서는 벽 손잡이, 방 꼭짓점, 문·창, 가구, 벽, 방입니다.
 - 회전: 선택한 가구는 Q/E로 15°씩 돕니다. 편집기처럼 회전할 때는 겹침이나 방을 다시 보지 않습니다.
 - 오른쪽 패널(가구 선택 시)
-  - 코드, 내보내기 코드, 방, 회전 각도
+  - 코드, 내보내기 코드, 방, 회전 각도, 하자 개수
   - 설치 위치: 바꾸면 바로 반영됩니다.
+  - 하자: 설치 위치에 맞는 하자 목록에서 켜고 끕니다. 아래 "가구 하자"를 봅니다.
   - 삭제: "가구 삭제" 버튼이나 Delete 키
 - 평면도는 가구를 바닥 사각형(렌더러 바운드를 가구 축으로 감싼 것)으로 그립니다.
 - 동작 방식
@@ -155,12 +156,26 @@
   - 바운드·바닥 사각형·겹침은 카탈로그의 렌더러 상자로 계산합니다(`LhWebFurnitureGeometry`).
   - 배치 설정값은 카탈로그의 `furnitureDefaults`(SampleScene 값)에서 읽습니다.
 
+### 가구 하자
+
+- 하자 목록은 설치 위치(벽·천장·바닥)마다 다릅니다. LH 서버 목록 가운데 그 위치의 항목을 자재마다 하나씩 보여 줍니다. 이름으로 걸러 볼 수 있습니다.
+- 놓기 전: "가구" 도구에서 가구를 고르면 그 가구의 설치 위치와 하자 목록이 나옵니다.
+  - 여기서 켠 하자와 위치는 가구마다 기억되었다가 놓을 때 들어갑니다. 처음 값은 카탈로그 기본 하자와 그 첫 위치(없으면 벽)입니다.
+  - 놓을 때 하자의 정비 코드(`mntnCd`)는 놓은 방의 코드가 됩니다.
+- 놓은 뒤: 가구를 선택하면 패널에 같은 목록이 나옵니다.
+  - 켜면 그 가구의 방 코드가 정비 코드로 들어갑니다. 가구의 설치 위치는 목록을 보여 준 위치로 맞춰집니다.
+- 동작 방식
+  - 위치별 목록, 켜짐 판정, 켤 때 저장하는 값, 놓기 전 처음 위치는 코어의 `FurnitureDefectRules`에 있고, 편집기의 `FurnitureDefectPanelController`도 같은 것을 호출합니다.
+  - 목록은 `web/data/lh-defect-codes.json` 스냅샷을 씁니다. 아래 "하자 목록 다시 받기"를 봅니다.
+
 ### 편집기와 다른 점 (웹 3c-2)
 
 - 겹침 검사: 편집기는 물리 충돌체로 봅니다(문·창 등 가구 아닌 것도 막을 수 있음). 웹은 다른 가구의 바운드만 봅니다.
 - 이동: 편집기는 가구를 클릭해 집어 들고 다시 클릭해 놓습니다. 집은 상태에서 Esc를 누르면 가구가 지워지는 결함이 있습니다. 웹은 끌어서 옮기고, 놓을 수 없는 곳이면 되돌립니다.
 - 포인터 아래 방: 편집기는 바닥 충돌체를 쏘아 봅니다. 웹은 포인터를 담는 첫 방을 씁니다.
-- 하자 항목 켜기/끄기와 썸네일은 아직 없습니다. 하자 목록은 편집기가 실행 중 LH 서버에서 받아 오므로 웹에서 쓸 출처를 먼저 정해야 합니다.
+- 썸네일은 없습니다.
+- 하자 목록: 편집기는 실행할 때마다 LH 서버에서 받습니다. 웹은 저장소의 스냅샷을 씁니다. 서버가 브라우저 요청(CORS)을 막기 때문입니다.
+- 편집기는 받은 목록으로 방 종류(`RoomType.asset`)도 갱신합니다. 웹은 하지 않습니다.
 
 ### 편집기와 다른 점 (웹 3c-1)
 
@@ -210,6 +225,15 @@
 - golden export는 테스트에서 기본 텍스처가 없는 상태로 만들어졌습니다. 웹은 실제 편집기처럼 SampleScene의 기본값(`F001`, `W001 1`, `C001`)을 씁니다. 비교 테스트만 기본값을 끄고 돌립니다.
 - 편집기 Play 모드에서만 생기는 차이는 재현하지 않습니다. 예를 들어 문·창이 있는 벽의 대표 조각이 프레임 끝 삭제 때문에 달라지는 경우가 있습니다.
 
+## 하자 목록 다시 받기
+
+LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
+
+1. `web/app`에서 `npm run fetch:defects`를 실행합니다. 서버에서 목록을 받아 `web/data/lh-defect-codes.json`에 씁니다(받은 날짜 포함).
+2. 바뀐 파일을 커밋하고, 웹은 `npm run build:core`로 다시 빌드합니다.
+
+- 스냅샷이 없거나 읽을 수 없으면 웹의 하자 목록은 비어 보입니다. 웹 테스트 `CommittedSnapshot_LoadsWithEntriesForEveryLocation`이 이를 알려 줍니다.
+
 ## 카탈로그 데이터 다시 뽑기
 
 문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
@@ -228,7 +252,7 @@
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`) |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
 | `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
@@ -263,11 +287,10 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`(모두 양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **가구 하자**: 위치별 하자 항목 켜기/끄기. 하자 코드 목록 출처(카탈로그 스냅샷, 서버 직접 호출 등)를 먼저 정해야 합니다.
 - **방 벽 목록**: 수동 벽 선택과 걸레받이 제외 벽 목록(걸레받이 후보 벽 계산을 코어로 옮겨야 함).
