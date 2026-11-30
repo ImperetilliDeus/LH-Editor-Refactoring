@@ -35,6 +35,7 @@
 | `Assets/ThirdParty` | ACadSharp, CSUtilities, Paroxe PDFRenderer 등 외부 라이브러리 |
 | `core/` | `Assets/Scripts/Core`를 Unity 없이 빌드하는 .NET 솔루션. `UnityShim`(코어가 쓰는 `Vector2`·`Vector3`·`Mathf`·`Bounds`만 Unity와 같은 계산식으로 구현), `LH.Core`, `LH.Core.Tests`(Unity 기하 EditMode 테스트를 .NET에서 실행) |
 | `tools/FurnitureAuthoringTool` | 가구 manifest 작성 WPF 도구 (자체 sln·tests) |
+| `web/` | 웹 버전(`docs/web.md`). `LH.Web.Plan`: `.lhscene` → 평면도 데이터, `LH.Web.Interop`: 코어의 브라우저 wasm 빌드(`[JSExport]`), `LH.Web.Tests`, `app`: Vite + React + TypeScript 화면. `global.json`으로 .NET 10 SDK 고정. `Assets` 밖이라 Unity가 가져오지 않음 |
 | `docs/` | 요구사항·아키텍처·인터페이스·스키마 문서. `docs/superpowers`, `.agents`는 설계·계획 기록 |
 
 - Unity `6000.0.66f2`, URP 17.0.4, Input System 1.17.0, Unity Test Framework 1.6.0.
@@ -50,6 +51,7 @@
 | EditMode 테스트 (GUI) | Window > General > Test Runner > EditMode > Run All |
 | EditMode 테스트 (CLI, Editor를 닫은 상태) | `& "C:\Program Files\Unity\Hub\Editor\6000.0.66f2\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults Logs\EditModeResults.xml -logFile Logs\EditModeTests.log` |
 | FurnitureAuthoringTool | `tools/FurnitureAuthoringTool/README.md` 참고 |
+| 웹 버전 빌드·테스트 | `dotnet build web/LH.Web.sln -nologo`, `dotnet test web/LH.Web.Tests -nologo`, `web/app`에서 `npm run build:core`, `npm run smoke`, `npm run build` (실행은 `npm run dev`). 코어 파일을 바꾸면 이것도 돌린다 |
 
 - 같은 프로젝트를 Editor로 열어 둔 채 batchmode를 실행하면 잠금 때문에 실패한다.
 - `WorkStateGoldenTests`는 `.lhscene` 재저장과 export 출력을, `ParametricOpeningLayoutGoldenTests`는 문·창 모델 11종의 크기 조정 결과(부품 표시 여부·위치·회전·스케일)를 `Assets/Tests/Editor/Fixtures/Golden/`의 기대 파일과 바이트 단위로 비교한다. 실패하면 실제 출력이 `Logs/GoldenActual/`에 남는다. 출력 변경이 의도된 것일 때만 기대 파일을 지우고 다시 실행해 새로 만든 뒤, Git diff를 검토하고 커밋한다. 리팩터링 중의 golden 실패는 동작이 바뀌었다는 뜻이다.

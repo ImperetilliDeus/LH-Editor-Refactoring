@@ -216,6 +216,14 @@ LhSceneExporter
 | 6c | export: 특성 테스트(`LhSceneExportBehaviourTests`, 50개)를 먼저 고정한 뒤, `LhSceneExportBuilder`는 씬을 `LhSceneExportSnapshot`으로 읽기만 하고 규칙은 `LhSceneExportAssembler`·`LhSurfaceMesh`(`Core/Export`)가 맡음. 회전은 `ILhExportRotationMath`로 주입(데스크톱 `UnityExportRotationMath`, 웹용 관리 구현 `LhExportRotationMath`). `LhSceneExportValidator`, `RoomSurfaceOverlapUtility`(방 인덱스 기반), 텍스처 기본값 규칙(`RoomTextureCodes`)도 Core로. 죽은 코드 약 330줄 삭제. 프론트 export 빌더 2,083 -> 357줄 | 완료 |
 | 7 | 입력을 경로 대신 `Stream`으로: 특성 테스트(`CadWallImportServiceTests` 46개, `WorkStateFileBytesTests` 6개)를 먼저 고정한 뒤, DWG/DXF 해석을 `Core/Import`(`CadWallParser`, `CadWallSegments`)로 옮기고 `Stream`으로 읽음. `.lhscene`·export 파일 텍스트는 `LhJsonText`·`LhWorkStateJson.Read/Write(Stream)`. 프론트 `CadWallImportService`·저장 컨트롤러·exporter는 경로 확인과 파일 열기만 함. 파일 바이트(UTF-8 BOM)는 그대로. 도면 오버레이(이미지·PDF)는 데스크톱 전용이라 대상 아님 | 완료 |
 
+웹 쪽 단계(자세한 내용은 [web.md](web.md)):
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 웹 1 | 기반 + 읽기 전용 뷰어: 코어를 .NET 10 `browser-wasm`으로 빌드(`web/LH.Web.Interop`, `[JSExport]`), `.lhscene` → 평면도 데이터(`web/LH.Web.Plan`, 벽 조각은 `OpeningSegmentPlanner`), Vite + React 화면(`web/app`) | 완료 |
+| 웹 2 | export: 카탈로그·방 종류 데이터 추출, 불러오기 해석(벽 id·방-벽 연결·가구 상대 좌표)의 코어 이전, golden export 비교 | 예정 |
+| 웹 3 | 편집: 벽 그리기·손잡이 드래그·문 배치·저장 | 예정 |
+
 ### 프론트와 백엔드
 
 - 백엔드는 `Assets/Scripts/Core/<기능>/`입니다. 데이터 클래스와 순수 규칙·계산을 두고, 입력과 출력은 데이터(id, `Vector3`, DTO)입니다. MonoBehaviour·`Transform`·`GameObject`를 받지 않습니다.
