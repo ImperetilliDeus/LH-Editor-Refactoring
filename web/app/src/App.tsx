@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
-import { WallPanel } from './plan/WallPanel';
-import type { EditResult, FloorPlan } from './plan/types';
+import { OpeningPanel } from './plan/OpeningPanel';
+import { WallPanel, type OpeningKind } from './plan/WallPanel';
+import type { EditResult, FloorPlan, PlanOpeningType } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
@@ -17,13 +18,18 @@ export function App() {
   const [messages, setMessages] = useState<string[]>([]);
   const [tool, setTool] = useState<EditTool>('select');
   const [fitKey, setFitKey] = useState(0);
+  const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
+  const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
 
   const core = coreState.status === 'ready' ? coreState.core : null;
   const editor = core && plan ? core.editor : null;
 
   useEffect(() => {
     loadCore()
-      .then((loaded) => setCoreState({ status: 'ready', core: loaded }))
+      .then((loaded) => {
+        setCoreState({ status: 'ready', core: loaded });
+        setOpeningTypes(loaded.editor.openingTypes());
+      })
       .catch((reason: unknown) => setCoreState({ status: 'failed', message: String(reason) }));
   }, []);
 
@@ -39,7 +45,8 @@ export function App() {
     }
   };
 
-  // Delete removes the selected wall; Alt alone would otherwise move the focus to the browser menu.
+  // Delete removes the selected door or window, or else the selected wall; Alt alone would otherwise move the focus
+  // to the browser menu.
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Alt') {
@@ -52,7 +59,7 @@ export function App() {
       }
 
       if (event.key === 'Delete' && editor && plan && plan.selectedWall >= 0) {
-        handleResult(editor.deleteSelected());
+        handleResult(plan.selectedOpening >= 0 ? editor.deleteSelectedOpening() : editor.deleteSelected());
       }
     };
     window.addEventListener('keydown', handleKey);
@@ -147,6 +154,7 @@ export function App() {
 
   const openingCount = plan ? plan.walls.reduce((sum, wall) => sum + wall.openings.length, 0) : 0;
   const selectedWall = plan && plan.selectedWall >= 0 ? plan.walls[plan.selectedWall] : null;
+  const selectedOpening = selectedWall && plan && plan.selectedOpening >= 0 ? selectedWall.openings[plan.selectedOpening] : null;
 
   return (
     <div className="app">
@@ -196,8 +204,26 @@ export function App() {
               ))}
             </ul>
           )}
-          {editor && selectedWall && (
-            <WallPanel key={`${plan?.selectedWall}`} wall={selectedWall} editor={editor} onResult={handleResult} />
+          {editor && selectedWall && selectedOpening && (
+            <OpeningPanel
+              key={`${plan?.selectedWall}/${plan?.selectedOpening}`}
+              wall={selectedWall}
+              opening={selectedOpening}
+              editor={editor}
+              openingTypes={openingTypes}
+              onResult={handleResult}
+            />
+          )}
+          {editor && selectedWall && !selectedOpening && (
+            <WallPanel
+              key={`${plan?.selectedWall}`}
+              wall={selectedWall}
+              editor={editor}
+              openingTypes={openingTypes}
+              newOpeningKeys={newOpeningKeys}
+              onNewOpeningKeyChange={(kind, key) => setNewOpeningKeys((keys) => ({ ...keys, [kind]: key }))}
+              onResult={handleResult}
+            />
           )}
           {plan && (
             <>
@@ -234,7 +260,8 @@ export function App() {
                 ) : (
                   <>
                     <li>네모 손잡이를 끌어 끝점을 옮깁니다. 빨간 손잡이(분할점)는 아직 옮길 수 없습니다.</li>
-                    <li>벽을 클릭해 선택하고 Delete로 지웁니다.</li>
+                    <li>벽을 클릭해 선택하고 Delete로 지웁니다. 선택한 벽에 문·창을 추가할 수 있습니다.</li>
+                    <li>문·창을 클릭해 선택하고, 끌어서 벽을 따라 옮깁니다. 짧은 선이 앞면 쪽입니다.</li>
                     <li>빈 곳을 끌어 이동, 휠로 확대·축소</li>
                   </>
                 )}

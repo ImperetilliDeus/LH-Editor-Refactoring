@@ -18,6 +18,8 @@ const HandlePixels = 6;
 const HandleHitPixels = 8;
 const WallHitPixels = 5;
 const DragThresholdPixels = 3;
+// Length of the tick that shows which way an opening's front faces, past the wall face.
+const FrontTickPixels = 8;
 // The Alt grid snap step (EditSession's GridSize), drawn from the world origin like the snap rounds.
 const GridStep = 10;
 const GridMajorEvery = 10;
@@ -32,6 +34,8 @@ const Colors = {
   roomLabel: '#3d5a80',
   wall: '#2b2b2b',
   selectedWall: '#e67e22',
+  selectedOpening: '#e67e22',
+  front: 'rgba(43, 43, 43, 0.55)',
   door: '#8a5a2b',
   window: '#3a8fd6',
   furniture: '#c0392b',
@@ -54,7 +58,8 @@ interface PlanCanvasProps {
 // What the left button is doing in the select tool.
 type Gesture =
   | { kind: 'pan'; x: number; y: number; startX: number; startY: number; moved: boolean }
-  | { kind: 'handle'; vertexId: number; startX: number; startY: number; dragging: boolean };
+  | { kind: 'handle'; vertexId: number; startX: number; startY: number; dragging: boolean }
+  | { kind: 'opening'; wallIndex: number; openingIndex: number; startX: number; startY: number; dragging: boolean };
 
 export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -217,10 +222,16 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
       return;
     }
 
+    // A handle wins over an opening, and an opening over its wall.
     const handle = plan ? findHandle(plan, point, view.scale) : null;
-    gestureRef.current = handle
-      ? { kind: 'handle', vertexId: handle.vertexId, startX: event.clientX, startY: event.clientY, dragging: false }
-      : { kind: 'pan', x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+    const opening = plan && !handle ? findOpening(plan, point, view.scale) : null;
+    if (handle) {
+      gestureRef.current = { kind: 'handle', vertexId: handle.vertexId, startX: event.clientX, startY: event.clientY, dragging: false };
+    } else if (opening) {
+      gestureRef.current = { kind: 'opening', ...opening, startX: event.clientX, startY: event.clientY, dragging: false };
+    } else {
+      gestureRef.current = { kind: 'pan', x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
+    }
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -256,7 +267,8 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
         return;
       }
 
-      if (!apply(editor.beginDrag(gesture.vertexId)).ok) {
+      const began = gesture.kind === 'handle' ? editor.beginDrag(gesture.vertexId) : editor.beginOpeningDrag(gesture.wallIndex, gesture.openingIndex);
+      if (!apply(began).ok) {
         gestureRef.current = null;
         return;
       }
@@ -264,7 +276,11 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
       gestureRef.current = { ...gesture, dragging: true };
     }
 
-    apply(editor.drag(toPlan(event), modifierBits(event)));
+    if (gesture.kind === 'handle') {
+      apply(editor.drag(toPlan(event), modifierBits(event)));
+    } else {
+      apply(editor.dragOpening(toPlan(event)));
+    }
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -277,6 +293,11 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
 
     if (gesture.kind === 'handle' && gesture.dragging) {
       apply(editor.endDrag());
+      return;
+    }
+
+    if (gesture.kind === 'opening') {
+      apply(gesture.dragging ? editor.endOpeningDrag() : editor.selectOpening(gesture.wallIndex, gesture.openingIndex));
       return;
     }
 
@@ -338,6 +359,28 @@ function findWall(plan: FloorPlan, point: PlanPoint, scale: number): number {
       const distance = distanceToSegment(point, segment.start, segment.end);
       if (distance <= limit && distance < bestDistance) {
         best = index;
+        bestDistance = distance;
+      }
+    }
+  });
+
+  return best;
+}
+
+// The opening whose drawn span is under the point, with the same reach as a wall.
+function findOpening(plan: FloorPlan, point: PlanPoint, scale: number): { wallIndex: number; openingIndex: number } | null {
+  let best: { wallIndex: number; openingIndex: number } | null = null;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  plan.walls.forEach((wall, wallIndex) => {
+    const limit = Math.max(wall.thickness / 2, WallHitPixels / scale);
+    for (const segment of wall.segments) {
+      if (!segment.isOpeningSpan || segment.openingIndex < 0) {
+        continue;
+      }
+
+      const distance = distanceToSegment(point, segment.start, segment.end);
+      if (distance <= limit && distance < bestDistance) {
+        best = { wallIndex, openingIndex: segment.openingIndex };
         bestDistance = distance;
       }
     }
@@ -466,12 +509,24 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
       }
 
       const opening = wall.openings[segment.openingIndex];
-      if (opening?.type === 'Window') {
-        strokeLine(context, start, end, Colors.window, Math.max(wallPixels * 0.5, 1.5));
-      } else {
-        strokeLine(context, start, end, Colors.door, Math.max(wallPixels * 0.25, 1.5));
+      const selected = index === plan.selectedWall && segment.openingIndex === plan.selectedOpening;
+      const isWindow = opening?.type === 'Window';
+      const openingPixels = Math.max(wallPixels * (isWindow ? 0.5 : 0.25), 1.5);
+      if (selected) {
+        strokeLine(context, start, end, Colors.selectedOpening, Math.max(wallPixels, openingPixels + 4));
       }
+
+      strokeLine(context, start, end, isWindow ? Colors.window : Colors.door, openingPixels);
     }
+
+    // A tick from each opening's middle past the wall face shows the side its front faces.
+    wall.openings.forEach((opening, openingIndex) => {
+      const center = toScreen(opening.center);
+      const reach = wallPixels / 2 + FrontTickPixels;
+      const tip = { x: center.x + opening.front.x * reach, y: center.y - opening.front.y * reach };
+      const selected = index === plan.selectedWall && openingIndex === plan.selectedOpening;
+      strokeLine(context, center, tip, selected ? Colors.selectedOpening : Colors.front, selected ? 2 : 1.5);
+    });
   });
 
   context.font = '12px sans-serif';

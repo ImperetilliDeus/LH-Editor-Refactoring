@@ -262,7 +262,7 @@ body,
 
 .field {
   display: grid;
-  grid-template-columns: 72px 1fr;
+  grid-template-columns: 88px 1fr;
   align-items: center;
   gap: 8px;
   margin: 6px 0;
@@ -277,6 +277,38 @@ body,
   width: 100%;
   padding: 3px 6px;
   font: inherit;
+}
+
+.add-opening {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.add-opening select {
+  min-width: 0;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.add-button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #4a6fd8;
+  color: #fff;
+  cursor: pointer;
+}
+
+.add-button:disabled {
+  background: #aab;
+  cursor: default;
+}
+
+.wall-panel .export-button {
+  width: 100%;
+  margin-top: 4px;
 }
 
 .danger-button {

@@ -18,9 +18,14 @@ export interface PlanOpening {
   centerDistance: number;
   width: number;
   height: number;
+  depth: number;
   bottomY: number;
   center: PlanPoint;
+  // "Auto", "Normal" or "Flipped".
   facingMode: string;
+  // Whether the front shows flipped, and the unit direction it faces.
+  isFlipped: boolean;
+  front: PlanPoint;
 }
 
 export interface PlanWall {
@@ -28,6 +33,8 @@ export interface PlanWall {
   name: string;
   thickness: number;
   height: number;
+  // World Y of the wall bottom.
+  bottomY: number;
   // Flat length in Unity units (mm / 100).
   length: number;
   textureCode: string;
@@ -73,6 +80,8 @@ export interface FloorPlan {
   handles: PlanHandle[];
   // Index into walls, or -1.
   selectedWall: number;
+  // Index into the selected wall's openings, or -1 when the wall itself is selected.
+  selectedOpening: number;
 }
 
 export interface PlanHandle {
@@ -88,6 +97,14 @@ export interface EditResult {
   plan: FloorPlan | null;
   point: PlanPoint | null;
   text: string;
+  openingTypes: PlanOpeningType[] | null;
+}
+
+// A door or window model from the catalog (EditApi.cs PlanOpeningType).
+export interface PlanOpeningType {
+  type: 'Door' | 'Window';
+  key: string;
+  displayName: string;
 }
 
 export interface PlanLoadResult {

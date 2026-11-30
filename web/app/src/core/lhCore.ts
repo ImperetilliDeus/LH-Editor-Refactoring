@@ -1,4 +1,4 @@
-import type { EditResult, PlanLoadResult, PlanPoint } from '../plan/types';
+import type { EditResult, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -30,6 +30,19 @@ interface LhCoreExports {
   EditSetHeight(height: number): string;
   EditSetThickness(thickness: number): string;
   EditSave(): string;
+  EditOpeningTypes(): string;
+  EditSelectOpening(wallIndex: number, openingIndex: number): string;
+  EditAddOpening(type: string, typeKey: string): string;
+  EditDeleteSelectedOpening(): string;
+  EditSetOpeningWidth(millimetres: number): string;
+  EditSetOpeningHeight(millimetres: number): string;
+  EditSetOpeningDepth(millimetres: number): string;
+  EditSetOpeningBottomOffset(millimetres: number): string;
+  EditSetOpeningModel(typeKey: string): string;
+  EditFlipOpening(): string;
+  EditBeginOpeningDrag(wallIndex: number, openingIndex: number): string;
+  EditDragOpening(x: number, y: number): string;
+  EditEndOpeningDrag(): string;
 }
 
 // Modifier bits the core reads (EditApi): Alt grid, Shift axis lock, Ctrl vertex snap, as in the editor.
@@ -53,6 +66,19 @@ export interface LhEditor {
   setHeight(height: number): EditResult;
   setThickness(thickness: number): EditResult;
   save(): EditResult;
+  openingTypes(): PlanOpeningType[];
+  selectOpening(wallIndex: number, openingIndex: number): EditResult;
+  addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
+  deleteSelectedOpening(): EditResult;
+  setOpeningWidth(millimetres: number): EditResult;
+  setOpeningHeight(millimetres: number): EditResult;
+  setOpeningDepth(millimetres: number): EditResult;
+  setOpeningBottomOffset(millimetres: number): EditResult;
+  setOpeningModel(typeKey: string): EditResult;
+  flipOpening(): EditResult;
+  beginOpeningDrag(wallIndex: number, openingIndex: number): EditResult;
+  dragOpening(point: PlanPoint): EditResult;
+  endOpeningDrag(): EditResult;
 }
 
 interface DotnetRuntime {
@@ -109,5 +135,18 @@ function createEditor(core: LhCoreExports): LhEditor {
     setHeight: (height) => parse(core.EditSetHeight(height)),
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     save: () => parse(core.EditSave()),
+    openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
+    selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
+    addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),
+    deleteSelectedOpening: () => parse(core.EditDeleteSelectedOpening()),
+    setOpeningWidth: (millimetres) => parse(core.EditSetOpeningWidth(millimetres)),
+    setOpeningHeight: (millimetres) => parse(core.EditSetOpeningHeight(millimetres)),
+    setOpeningDepth: (millimetres) => parse(core.EditSetOpeningDepth(millimetres)),
+    setOpeningBottomOffset: (millimetres) => parse(core.EditSetOpeningBottomOffset(millimetres)),
+    setOpeningModel: (typeKey) => parse(core.EditSetOpeningModel(typeKey)),
+    flipOpening: () => parse(core.EditFlipOpening()),
+    beginOpeningDrag: (wallIndex, openingIndex) => parse(core.EditBeginOpeningDrag(wallIndex, openingIndex)),
+    dragOpening: (point) => parse(core.EditDragOpening(point.x, point.y)),
+    endOpeningDrag: () => parse(core.EditEndOpeningDrag()),
   };
 }
