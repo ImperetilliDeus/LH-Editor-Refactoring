@@ -225,7 +225,8 @@ LhSceneExporter
 | 웹 3a | 벽 편집 + 저장: 편집 규칙을 코어로(`WallSnapRules`, `WallVertexGraph`, `LinearSplitChainPlanner.TryBuildChain`, `OpeningSpanChange`, `WallPropertyRules`, 편집기는 이것을 호출), 불러오기 재현을 export·저장이 함께 씀(`LhWorkStateLoadReplay`), 작업 상태 → 저장 스냅샷(`LhWorkStateSaveSnapshotBuilder`, golden `*.resaved.lhscene`과 일치), 웹 편집 세션(`EditSession`, `EditApi`)과 화면(그리기·선택 도구, 속성 패널, 저장) | 완료 |
 | 웹 3b-1 | 문·창 편집: 편집기 문·창 패널의 규칙을 코어로(`OpeningEditRules`: 추가, 폭·높이·깊이·하단 높이, 모델 변경, 앞면 뒤집기, 편집기는 이것을 호출), 웹 카탈로그에 문·창 크기 정보와 SampleScene 기본값, 웹 세션·화면(추가, 드래그 이동, 문·창 패널, 앞면 표시) | 완료 |
 | 웹 3b-2 | 분할점: 드래그 제한·검증(`SplitPointDragRules`), 분할·재분배의 꼭짓점 id·분할 표시(`OpeningContainerSplitPlanner.PlanSplit`·`TryPlanRepartition`, `WallSplitSide`), 방 벽 id 교체(`RoomData.ReplaceWallIds`, `LhWorkStateRoomWallIds`)를 코어로(편집기 `HandleManager`·`WallOpeningPlacementManager`는 이것을 호출), 웹 세션·"분할점" 도구 | 완료 |
-| 웹 3c | 방과 가구 편집 | 예정 |
+| 웹 3c-1 | 방 편집: 그리기·선택·이동·꼭짓점·메타데이터 규칙을 코어로(`RoomEditRules`, 편집기 `RoomManager`·`RoomCreateManager`·`RoomHandleManager`·`RoomAuthoringPanelManager`는 이것을 호출), 웹 카탈로그에 방 도구 값(`roomDefaults`), 웹 세션·"방 그리기" 도구·방 패널, 웹 전용 방 삭제 | 완료 |
+| 웹 3c-2 | 가구 편집 | 예정 |
 
 ### 프론트와 백엔드
 

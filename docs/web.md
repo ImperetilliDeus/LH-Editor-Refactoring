@@ -2,9 +2,9 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 3b-2 (분할점)
+## 현재 단계: 웹 3c-1 (방)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2)를 더했습니다. 방·가구 편집(웹 3c)은 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1)을 더했습니다. 가구 편집(웹 3c-2)은 아직 없습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -101,6 +101,40 @@
 - 편집기는 벽을 더블클릭해 그리기를 시작합니다. 웹은 "벽 그리기" 도구를 고르면 바로 그립니다.
 - 다중 선택은 없습니다(편집기도 편집 모드는 단일 선택).
 
+### 방 (웹 3c-1)
+
+- 그리기: 툴바의 "방 그리기" 도구를 고르고 꼭짓점마다 클릭합니다.
+  - 첫 점에서 0.2(또는 화면 32px) 안을 클릭하거나 Enter를 누르면 닫혀 방이 생깁니다. 오른쪽 클릭이나 Esc는 취소합니다.
+  - 직전 점에서 0.1 미만인 클릭은 무시합니다.
+  - 수정키는 벽 그리기와 같습니다(Alt 격자, Shift 축 고정, Ctrl 꼭짓점). 벽 꼭짓점, 방 꼭짓점, 그리는 중인 점, 벽 선에 붙습니다.
+  - 변이 0.1보다 짧거나 서로 교차하면 만들지 않고 이유를 보여 줍니다.
+  - 같은 모양의 방이 이미 있으면 새로 만들지 않고 그 방을 선택합니다.
+  - 새 방은 손으로 그린 방(`isManualRoom`)입니다. 이름은 `room NN`이고, 바닥·천장 텍스처는 기본값, 바닥 높이 보정(`placementOffset`)은 0.01입니다.
+- 선택: "선택" 도구에서 방 안을 클릭하면 그 점을 포함하는 방 가운데 가장 작은 방이 선택됩니다(주황 테두리).
+  - 고르는 순서는 벽 손잡이, 선택한 방의 꼭짓점, 문·창, 벽, 방입니다.
+  - 벽이나 문·창을 고르면 방 선택은 풀립니다.
+- 이동: 방 안을 끌면 방 전체가 옮겨집니다. 스냅은 그리기와 같습니다.
+- 꼭짓점: 선택한 방의 동그란 손잡이를 끌어 옮깁니다.
+  - Alt는 격자에 붙고, Shift를 함께 누르면 축도 고정합니다. Shift만 누르면 가장 가까운 벽 면에 붙습니다.
+  - 모양이 꼬이거나 변이 0.1보다 짧아지는 위치는 무시합니다. 놓을 때 모양이 올바르지 않으면 처음 모양으로 돌아갑니다.
+- 오른쪽 패널(방 선택 시)
+  - 이름, 방 코드, 고유 코드, 바닥·천장 텍스처 코드: Enter를 누르거나 칸을 벗어나면 적용됩니다. 텍스처 코드를 비우면 기본값(F001, C001)이 됩니다.
+  - 종류: `RoomType.asset`의 이름 목록입니다. 고르면 그 종류의 코드가 방 코드를 덮어씁니다(편집기와 같음).
+  - 걸레받이: 자동, 항상 설치, 설치 안 함
+  - 넓이(m²)는 읽기 전용입니다.
+  - 삭제: "방 삭제" 버튼이나 Delete 키
+- 동작 방식
+  - 다각형 정리·검증, 같은 모양 찾기, 그리기 닫기, 가장 작은 방 고르기, 이동, 꼭짓점 검증, 종류 → 코드, 메타데이터, 벽 면 스냅은 코어의 `RoomEditRules`에 있습니다.
+  - 편집기의 `RoomManager`, `RoomCreateManager`, `RoomHandleManager`, `RoomAuthoringPanelManager`도 같은 것을 호출합니다.
+  - 그리기 설정값은 카탈로그의 `roomDefaults`(SampleScene 값)에서 읽습니다.
+
+### 편집기와 다른 점 (웹 3c-1)
+
+- 방 삭제는 웹에만 있습니다. 편집기는 방을 직접 지우지 못하고, 벽을 지울 때만 그 벽의 방이 함께 지워집니다.
+- 편집기는 방 만들기 모드에서 빈 곳을 더블클릭해 그리기를 시작합니다. 웹은 "방 그리기" 도구를 고르면 바로 그립니다.
+- 수동 벽 선택(방에 속한 벽 고르기), 걸레받이 제외 벽 목록, 걸레받이 "자동"의 판정 표시는 아직 없습니다.
+- 편집기는 이름을 한 글자 입력할 때마다 반영합니다. 웹은 Enter를 누르거나 칸을 벗어날 때 반영합니다.
+
 ### 편집기와 다른 점 (웹 3b-2)
 
 - 분할점 드래그 중 표시: 편집기는 지나간 문·창을 줄어드는 벽 안에 밀어 넣어 보여 주다가(문 표시는 숨김) 놓을 때 옆 벽으로 옮깁니다. 웹은 끄는 동안에도 놓은 결과를 미리 보여 줍니다.
@@ -144,7 +178,7 @@
 
 ## 카탈로그 데이터 다시 뽑기
 
-문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·DrawManager·WallOpeningPlacementManager 값을 바꾸면 다음을 합니다.
+문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager 값을 바꾸면 다음을 합니다.
 
 1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다.
 2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다.
@@ -160,7 +194,7 @@
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`) |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
 | `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
@@ -195,10 +229,11 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`(모두 양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **웹 3c: 방과 가구**: 방 만들기·편집, 가구 배치.
+- **웹 3c-2: 가구**: 가구 배치·이동·회전·삭제와 위치 코드. 웹 카탈로그에 크기 배율·프리팹 스케일·배치 보정값·표시 이름이 없고, 하자 코드 목록은 편집기가 실행 중 LH 서버에서 받아 오므로 먼저 정해야 합니다.
+- **방 벽 목록**: 수동 벽 선택과 걸레받이 제외 벽 목록(걸레받이 후보 벽 계산을 코어로 옮겨야 함).
