@@ -10,6 +10,7 @@ Unity 기반 실내 공간 편집기 프로젝트의 리팩토링 버전 입니�
 - 스크립트 루트: `Assets/Scripts`
 - 테스트 루트: `Assets/Tests/Editor`
 - 외부 도구: `tools/FurnitureAuthoringTool`
+- 웹 버전: `web/` (.NET 10 SDK, Node.js 22 이상, [docs/web.md](docs/web.md))
 
 ## 핵심 편집 모드
 
@@ -37,6 +38,7 @@ View 모드는 `Top`과 `Perspective3D`로 나뉩니다. 현재 3D View는 편�
 | 저장/로드 | 높음 | `.lhscene`으로 벽, opening, 방, 가구를 저장/복원합니다. 벽 텍스처 코드와 재질도 복원됩니다(문·창이 있는 벽 포함). 도면 오버레이는 저장하지 않으며, 불러오기 시 현재 오버레이를 지웁니다. |
 | Export | 중간 | Legacy/Extended JSON DTO가 있습니다. `elements`, `defectCatalog`, golden fixture 검증은 후속 과제입니다. |
 | UI/씬 계층/뷰 전환 | 높음 | 모드 버튼, 씬 계층 트리, Top/3D 전환, 3D 하이라이트/프레이밍 테스트가 존재합니다. |
+| 웹 버전 | 낮음 | 브라우저에서 `.lhscene`을 열어 2D 평면도로 보고, 편집기와 같은 모바일 뷰어 export(legacy·extended)를 내려받습니다. 편집기와 같은 .NET 코어를 wasm으로 씁니다. 편집·저장은 다음 단계입니다. |
 | FurnitureAuthoringTool | 낮음 | manifest 작성/검증/WPF UI는 존재합니다. Unity Build Worker와 런타임 패치 로더가 핵심 미완 항목입니다. |
 
 ## 주요 문서
@@ -46,6 +48,7 @@ View 모드는 `Top`과 `Perspective3D`로 나뉩니다. 현재 3D View는 편�
 - [인터페이스 정의서](docs/interfaces.ko.md)
 - [기능별 분석 및 완성도](docs/features.ko.md)
 - [개선 방향 및 로드맵](docs/roadmap.ko.md)
+- [웹 버전](docs/web.md)
 
 ## 코드 구조 요약
 
@@ -58,6 +61,7 @@ View 모드는 `Top`과 `Perspective3D`로 나뉩니다. 현재 3D View는 편�
 - `Assets/Scripts/ProjectPersistence`: `.lhscene` 작업 상태 저장/로드를 담당합니다.
 - `Assets/Scripts/Export`: 모바일 뷰어용 JSON export를 담당합니다.
 - `tools/FurnitureAuthoringTool`: 가구 manifest 작성과 향후 패치 빌드 파이프라인을 담당합니다.
+- `web/`: 웹 버전. 코어를 브라우저 wasm으로 빌드한 것(`LH.Web.Interop`)과 React 화면(`app`)이 있습니다.
 
 ## 산출물 작성 기준
 

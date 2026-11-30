@@ -18,6 +18,11 @@ tools/FurnitureAuthoringTool/**/bin/
 tools/FurnitureAuthoringTool/**/obj/
 core/**/bin/
 core/**/obj/
+web/**/bin/
+web/**/obj/
+web/app/node_modules/
+web/app/dist/
+web/app/public/lhcore/
 
 # Addressables / asset import artifacts
 Assets/AddressableAssetsData/*/*.bin*
@@ -62,6 +67,10 @@ Assets/TutorialInfo.meta
 # Allow tracked .NET core build sources under core
 !core/*.sln
 !core/**/*.csproj
+
+# Allow tracked .NET sources for the web version under web
+!web/*.sln
+!web/**/*.csproj
 
 # Unity / Mono generated files
 *.pidb.meta

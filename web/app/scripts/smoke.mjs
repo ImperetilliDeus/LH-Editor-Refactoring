@@ -1,0 +1,61 @@
+// Loads the published wasm core in Node and reads the editor's golden work states through it, so a broken or
+// over-trimmed build fails here rather than in the browser.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const goldenDir = join(appRoot, '..', '..', 'Assets', 'Tests', 'Editor', 'Fixtures', 'Golden');
+const dotnetJs = join(appRoot, 'public', 'lhcore', '_framework', 'dotnet.js');
+
+const expectations = [
+  { file: 'synthetic-current.lhscene', walls: 7, rooms: 2, furniture: 2, openings: 4 },
+  { file: 'real-0805.lhscene', walls: 42, rooms: 12, furniture: 7, openings: 16 },
+];
+
+const { dotnet } = await import(pathToFileURL(dotnetJs).href);
+const runtime = await dotnet.create();
+const exports = await runtime.getAssemblyExports(runtime.getConfig().mainAssemblyName);
+const core = exports.LH.Web.Interop.LhCoreExports;
+
+console.log(`core ${core.CoreVersion()}`);
+let failed = false;
+for (const expected of expectations) {
+  const result = JSON.parse(core.LoadPlan(readFileSync(join(goldenDir, expected.file), 'utf8')));
+  const plan = result.plan;
+  const actual = result.ok
+    ? {
+        walls: plan.walls.length,
+        rooms: plan.rooms.length,
+        furniture: plan.furniture.length,
+        openings: plan.walls.reduce((sum, wall) => sum + wall.openings.length, 0),
+      }
+    : null;
+  const ok = actual !== null && Object.keys(actual).every((key) => actual[key] === expected[key]);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${expected.file} ${result.ok ? JSON.stringify(actual) : result.error}`);
+  failed ||= !ok;
+}
+
+for (const expected of expectations) {
+  const text = readFileSync(join(goldenDir, expected.file), 'utf8');
+  for (const mode of ['legacy', 'extended']) {
+    const result = JSON.parse(core.ExportScene(text, mode));
+    let ok = result.ok;
+    let detail = result.ok ? `${result.json.length} chars` : `${result.error} ${result.errors.join(' ')}`;
+    if (ok) {
+      const scene = JSON.parse(result.json);
+      const walls = scene.wallData;
+      ok = Array.isArray(walls) && walls.length === expected.walls;
+      detail += `, ${Array.isArray(walls) ? walls.length : 0} walls`;
+    }
+
+    console.log(`${ok ? 'ok  ' : 'FAIL'} export ${mode} ${expected.file} ${detail}`);
+    failed ||= !ok;
+  }
+}
+
+const broken = JSON.parse(core.LoadPlan('{ not json'));
+console.log(`${broken.ok ? 'FAIL' : 'ok  '} unreadable text is reported: ${broken.error}`);
+failed ||= broken.ok;
+
+process.exit(failed ? 1 : 0);

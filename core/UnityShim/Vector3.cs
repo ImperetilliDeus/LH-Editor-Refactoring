@@ -66,6 +66,12 @@ namespace UnityEngine
                 lhs.x * rhs.y - lhs.y * rhs.x);
         }
 
+        // Unity: component-wise product.
+        public static Vector3 Scale(Vector3 a, Vector3 b)
+        {
+            return new Vector3(a.x * b.x, a.y * b.y, a.z * b.z);
+        }
+
         public static Vector3 Min(Vector3 lhs, Vector3 rhs)
         {
             return new Vector3(Mathf.Min(lhs.x, rhs.x), Mathf.Min(lhs.y, rhs.y), Mathf.Min(lhs.z, rhs.z));

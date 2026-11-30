@@ -37,6 +37,10 @@ LH scene 데이터를 JSON으로 내보내는 경로와 사전 점검 포인트�
 - LegacyExact export는 문/창의 `angle`을 segment 기준 local 회전으로 씁니다. 기본값은 `(0, 0, 0)`이고, 이때 모델 앞면(B001 난간 쪽)은 벽을 그린 방향의 오른쪽에 놓입니다.
 - 편집기에서 방향이 반전된 문/창(방 기준 자동 판정 또는 수동 반전)은 `angle = (0, 180, 0)`으로 내보냅니다. 필드 구성은 바뀌지 않으며, 반전되지 않은 문/창의 출력은 이전과 같습니다.
 
+## 웹 export
+
+웹 버전도 같은 export를 만듭니다(`docs/web.md`). 규칙은 같은 코어 코드(`LhSceneExportAssembler`)이고, 입력 스냅샷을 장면 대신 작업 파일과 `web/data/lh-catalog.json`에서 만듭니다(`LhWorkStateExportSnapshotBuilder`). 숫자 끝자리가 회전 계산 차이로 다를 수 있고(golden 기준 상대 1e-3 이내), 웹은 SampleScene의 기본 텍스처를 씁니다.
+
 ## 메모
 
 - 현재 문서화된 최근 변경은 주로 편집 UI/시각화 경로입니다.
