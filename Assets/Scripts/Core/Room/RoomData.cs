@@ -246,6 +246,13 @@ public class RoomData
         return results;
     }
 
+    // A wall id list as the room's lists follow walls replaced by others: removed and blank ids go, addedIds are
+    // appended once. With requireRemoval, nothing changes unless a removed id was present. True when it changed.
+    public static bool ReplaceWallIds(List<string> ids, IEnumerable<string> removedIds, IEnumerable<string> addedIds, bool requireRemoval)
+    {
+        return ids != null && ReplaceIds(ids, CreateNormalizedIdSet(removedIds), addedIds, requireRemoval);
+    }
+
     // Drops removed and blank ids, then appends addedIds. With requireRemoval, nothing changes unless a removed id was present.
     private static bool ReplaceIds(
         List<string> ids,

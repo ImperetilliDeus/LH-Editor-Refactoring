@@ -59,19 +59,34 @@ public partial class WallOpeningPlacementManager
         float height = selectedWallComponent.transform.localScale.y;
         float centerY = selectedWallComponent.transform.position.y;
 
-        GameObject firstWall = CreateStandaloneWallSegment(
-            $"{selectedWallComponent.name}_A",
+        OpeningContainerData line = default;
+        line.Initialize(
             startPoint,
-            splitPoint,
+            endPoint,
             thickness,
             height,
             centerY,
             selectedWallComponent.StartVertexId,
-            0,
+            selectedWallComponent.EndVertexId,
             selectedWallComponent.SuppressStartHandle,
-            false,
+            selectedWallComponent.SuppressEndHandle,
             selectedWallComponent.IsStartSplitPoint,
-            true,
+            selectedWallComponent.IsEndSplitPoint);
+        OpeningContainerSplitPlanner.PlanSplit(line, splitPoint, null, null, out WallSplitSide left, out WallSplitSide right);
+
+        GameObject firstWall = CreateStandaloneWallSegment(
+            $"{selectedWallComponent.name}_A",
+            left.start,
+            left.end,
+            thickness,
+            height,
+            centerY,
+            left.startVertexId,
+            left.endVertexId,
+            left.suppressStartHandle,
+            left.suppressEndHandle,
+            left.startSplitPoint,
+            left.endSplitPoint,
             visualState);
 
         if (firstWall == null)
@@ -81,17 +96,17 @@ public partial class WallOpeningPlacementManager
 
         GameObject secondWall = CreateStandaloneWallSegment(
             $"{selectedWallComponent.name}_B",
-            splitPoint,
-            endPoint,
+            right.start,
+            right.end,
             thickness,
             height,
             centerY,
-            0,
-            selectedWallComponent.EndVertexId,
-            false,
-            selectedWallComponent.SuppressEndHandle,
-            true,
-            selectedWallComponent.IsEndSplitPoint,
+            right.startVertexId,
+            right.endVertexId,
+            right.suppressStartHandle,
+            right.suppressEndHandle,
+            right.startSplitPoint,
+            right.endSplitPoint,
             visualState);
 
         if (secondWall == null)

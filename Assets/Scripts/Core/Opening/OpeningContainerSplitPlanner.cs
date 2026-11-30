@@ -128,6 +128,126 @@ public static class OpeningContainerSplitPlanner
         return movedOpeningAcrossSplit;
     }
 
+    // The two walls that replace a wall split at splitPoint: the start side keeps the outer start, the end side the
+    // outer end, and both ends at the split are new split points. A plain wall is split as a container without
+    // openings.
+    public static void PlanSplit(
+        OpeningContainerData container,
+        Vector3 splitPoint,
+        List<OpeningData> leftOpenings,
+        List<OpeningData> rightOpenings,
+        out WallSplitSide left,
+        out WallSplitSide right)
+    {
+        left = new WallSplitSide
+        {
+            start = container.WallStart,
+            end = splitPoint,
+            startVertexId = container.OuterStartVertexId,
+            endVertexId = 0,
+            suppressStartHandle = container.SuppressOuterStartHandle,
+            suppressEndHandle = false,
+            startSplitPoint = container.OuterStartSplitPoint,
+            endSplitPoint = true,
+            openings = leftOpenings ?? new List<OpeningData>(),
+        };
+        right = new WallSplitSide
+        {
+            start = splitPoint,
+            end = container.WallEnd,
+            startVertexId = 0,
+            endVertexId = container.OuterEndVertexId,
+            suppressStartHandle = false,
+            suppressEndHandle = container.SuppressOuterEndHandle,
+            startSplitPoint = true,
+            endSplitPoint = container.OuterEndSplitPoint,
+            openings = rightOpenings ?? new List<OpeningData>(),
+        };
+    }
+
+    // The two walls that replace a container and the plain wall next to its dragged outer end, after a drag that
+    // started from baselineContainer with baselineOpenings and released the shared vertex splitVertexId at
+    // splitPoint. container is the container as the drag left it. Both walls keep the split vertex and flag it.
+    // Fails when the container had no openings, the vertex is not one of its outer ends, or the openings cannot be
+    // partitioned (see TryPartitionForRepartition).
+    public static bool TryPlanRepartition(
+        OpeningContainerData container,
+        OpeningContainerData baselineContainer,
+        IReadOnlyList<OpeningData> baselineOpenings,
+        WallEndInfo adjacentOuterEnd,
+        int splitVertexId,
+        Vector3 splitPoint,
+        float minimumSegmentLength,
+        out WallSplitSide left,
+        out WallSplitSide right)
+    {
+        left = default;
+        right = default;
+        if (baselineOpenings == null || baselineOpenings.Count == 0)
+        {
+            return false;
+        }
+
+        bool draggingStart = splitVertexId == baselineContainer.OuterStartVertexId;
+        bool draggingEnd = splitVertexId == baselineContainer.OuterEndVertexId;
+        if (!draggingStart && !draggingEnd)
+        {
+            return false;
+        }
+
+        OpeningRepartitionSpans spans = ResolveRepartitionSpans(
+            container,
+            draggingStart,
+            splitPoint,
+            adjacentOuterEnd.point,
+            adjacentOuterEnd.vertexId,
+            adjacentOuterEnd.suppressHandle,
+            adjacentOuterEnd.splitPoint);
+
+        var leftOpenings = new List<OpeningData>();
+        var rightOpenings = new List<OpeningData>();
+        if (!TryPartitionForRepartition(
+                baselineContainer.WallStart,
+                baselineContainer.WallEnd,
+                baselineOpenings,
+                spans.leftStart,
+                spans.rightEnd,
+                splitPoint,
+                draggingStart,
+                minimumSegmentLength,
+                leftOpenings,
+                rightOpenings))
+        {
+            return false;
+        }
+
+        left = new WallSplitSide
+        {
+            start = spans.leftStart,
+            end = spans.leftEnd,
+            startVertexId = spans.leftStartVertexId,
+            endVertexId = splitVertexId,
+            suppressStartHandle = spans.suppressLeftStartHandle,
+            suppressEndHandle = false,
+            startSplitPoint = spans.leftStartSplitPoint,
+            endSplitPoint = true,
+            openings = leftOpenings,
+        };
+        right = new WallSplitSide
+        {
+            start = spans.rightStart,
+            end = spans.rightEnd,
+            startVertexId = splitVertexId,
+            endVertexId = spans.rightEndVertexId,
+            suppressStartHandle = false,
+            suppressEndHandle = spans.suppressRightEndHandle,
+            startSplitPoint = true,
+            endSplitPoint = spans.rightEndSplitPoint,
+            openings = rightOpenings,
+        };
+        return true;
+    }
+
     // The two lines that replace a container and the plain wall next to its dragged outer end. The far end of the
     // neighbour and the other outer end of the container keep their vertex ids and flags.
     public static OpeningRepartitionSpans ResolveRepartitionSpans(

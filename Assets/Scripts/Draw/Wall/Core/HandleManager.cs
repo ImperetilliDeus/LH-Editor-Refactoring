@@ -32,7 +32,6 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
 
     [Header("Drag")]
     [SerializeField] private float minimumWallLength = 0.01f;
-    private const float SplitPointLengthTolerance = 0.0001f;
     [FormerlySerializedAs("dragStartThresholdPixels")]
     [SerializeField]
     [InspectorName("Ŭ�� ��� ���� (px)")]
@@ -112,6 +111,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     private readonly List<LinearChainElement> splitChainCandidates = new List<LinearChainElement>();
     private readonly List<LinearChainElement> splitChainElements = new List<LinearChainElement>();
     private readonly List<LinearChainElement> connectedChainElements = new List<LinearChainElement>();
+    private readonly List<SplitDragElement> splitDragElements = new List<SplitDragElement>();
     private readonly List<int> removedWallEntryKeys = new List<int>();
     private readonly Dictionary<WallOpeningContainer, OpeningLayoutSnapshot> dragStartOpeningLayoutSnapshots = new Dictionary<WallOpeningContainer, OpeningLayoutSnapshot>();
 

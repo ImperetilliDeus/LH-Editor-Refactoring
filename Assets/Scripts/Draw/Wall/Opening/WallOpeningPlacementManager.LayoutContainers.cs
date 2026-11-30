@@ -408,32 +408,9 @@ public partial class WallOpeningPlacementManager
         List<OpeningData> rightOpenings,
         List<Wall> createdWalls = null)
     {
-        CreateSplitContainerLayout(
-            sourceSnapshot,
-            container.name + "_A",
-            container.WallStart,
-            splitPoint,
-            container.OuterStartVertexId,
-            0,
-            container.SuppressOuterStartHandle,
-            false,
-            container.OuterStartSplitPoint,
-            true,
-            leftOpenings,
-            createdWalls);
-        CreateSplitContainerLayout(
-            sourceSnapshot,
-            container.name + "_B",
-            splitPoint,
-            container.WallEnd,
-            0,
-            container.OuterEndVertexId,
-            false,
-            container.SuppressOuterEndHandle,
-            true,
-            container.OuterEndSplitPoint,
-            rightOpenings,
-            createdWalls);
+        OpeningContainerSplitPlanner.PlanSplit(container.Data, splitPoint, leftOpenings, rightOpenings, out WallSplitSide left, out WallSplitSide right);
+        CreateSplitContainerLayout(sourceSnapshot, container.name + "_A", left, createdWalls);
+        CreateSplitContainerLayout(sourceSnapshot, container.name + "_B", right, createdWalls);
     }
 
     public bool TryRepartitionContainerWithAdjacentWallAtSplit(
@@ -461,33 +438,24 @@ public partial class WallOpeningPlacementManager
             return false;
         }
 
-        if (!TryResolveAdjacentSplitEndpoint(adjacentWall, splitVertexId, out Vector3 adjacentOuterPoint, out int adjacentOuterVertexId, out bool suppressAdjacentOuterHandle, out bool adjacentOuterSplitPoint))
+        if (!TryResolveAdjacentSplitEndpoint(adjacentWall, splitVertexId, out WallEndInfo adjacentOuterEnd))
         {
             return false;
         }
 
-        OpeningRepartitionSpans spans = OpeningContainerSplitPlanner.ResolveRepartitionSpans(
-            container.Data,
-            draggingStart,
-            splitPoint,
-            adjacentOuterPoint,
-            adjacentOuterVertexId,
-            suppressAdjacentOuterHandle,
-            adjacentOuterSplitPoint);
-
-        List<OpeningData> leftOpenings = new List<OpeningData>();
-        List<OpeningData> rightOpenings = new List<OpeningData>();
-        if (!OpeningContainerSplitPlanner.TryPartitionForRepartition(
-                containerStartSnapshot.wallStart,
-                containerStartSnapshot.wallEnd,
+        OpeningContainerData baselineContainer = container.Data;
+        baselineContainer.SetWallSpan(containerStartSnapshot.wallStart, containerStartSnapshot.wallEnd);
+        baselineContainer.SetOuterVertexIds(containerStartSnapshot.outerStartVertexId, containerStartSnapshot.outerEndVertexId);
+        if (!OpeningContainerSplitPlanner.TryPlanRepartition(
+                container.Data,
+                baselineContainer,
                 containerStartSnapshot.openings,
-                spans.leftStart,
-                spans.rightEnd,
+                adjacentOuterEnd,
+                splitVertexId,
                 splitPoint,
-                draggingStart,
                 MinimumWallSegmentLength,
-                leftOpenings,
-                rightOpenings))
+                out WallSplitSide left,
+                out WallSplitSide right))
         {
             return false;
         }
@@ -496,30 +464,8 @@ public partial class WallOpeningPlacementManager
         RemoveLayout(currentContainerSnapshot);
         RemoveLayout(adjacentCurrentSnapshot);
 
-        CreateSplitContainerLayout(
-            containerStartSnapshot,
-            containerStartSnapshot.layoutName + "_A",
-            spans.leftStart,
-            spans.leftEnd,
-            spans.leftStartVertexId,
-            splitVertexId,
-            spans.suppressLeftStartHandle,
-            false,
-            spans.leftStartSplitPoint,
-            true,
-            leftOpenings);
-        CreateSplitContainerLayout(
-            containerStartSnapshot,
-            containerStartSnapshot.layoutName + "_B",
-            spans.rightStart,
-            spans.rightEnd,
-            splitVertexId,
-            spans.rightEndVertexId,
-            false,
-            spans.suppressRightEndHandle,
-            true,
-            spans.rightEndSplitPoint,
-            rightOpenings);
+        CreateSplitContainerLayout(containerStartSnapshot, containerStartSnapshot.layoutName + "_A", left);
+        CreateSplitContainerLayout(containerStartSnapshot, containerStartSnapshot.layoutName + "_B", right);
 
         RoomTopologyEvents.RequestRefreshAll();
         MarkMarkerVisualsDirty();
@@ -527,19 +473,9 @@ public partial class WallOpeningPlacementManager
         return true;
     }
 
-    private static bool TryResolveAdjacentSplitEndpoint(
-        Wall adjacentWall,
-        int splitVertexId,
-        out Vector3 adjacentOuterPoint,
-        out int adjacentOuterVertexId,
-        out bool suppressAdjacentOuterHandle,
-        out bool adjacentOuterSplitPoint)
+    private static bool TryResolveAdjacentSplitEndpoint(Wall adjacentWall, int splitVertexId, out WallEndInfo adjacentOuterEnd)
     {
-        adjacentOuterPoint = Vector3.zero;
-        adjacentOuterVertexId = 0;
-        suppressAdjacentOuterHandle = false;
-        adjacentOuterSplitPoint = false;
-
+        adjacentOuterEnd = default;
         if (adjacentWall == null)
         {
             return false;
@@ -547,19 +483,25 @@ public partial class WallOpeningPlacementManager
 
         if (adjacentWall.StartVertexId == splitVertexId)
         {
-            adjacentOuterPoint = adjacentWall.Data.endPoint;
-            adjacentOuterVertexId = adjacentWall.EndVertexId;
-            suppressAdjacentOuterHandle = adjacentWall.SuppressEndHandle;
-            adjacentOuterSplitPoint = adjacentWall.IsEndSplitPoint;
+            adjacentOuterEnd = new WallEndInfo
+            {
+                point = adjacentWall.Data.endPoint,
+                vertexId = adjacentWall.EndVertexId,
+                suppressHandle = adjacentWall.SuppressEndHandle,
+                splitPoint = adjacentWall.IsEndSplitPoint,
+            };
             return true;
         }
 
         if (adjacentWall.EndVertexId == splitVertexId)
         {
-            adjacentOuterPoint = adjacentWall.Data.startPoint;
-            adjacentOuterVertexId = adjacentWall.StartVertexId;
-            suppressAdjacentOuterHandle = adjacentWall.SuppressStartHandle;
-            adjacentOuterSplitPoint = adjacentWall.IsStartSplitPoint;
+            adjacentOuterEnd = new WallEndInfo
+            {
+                point = adjacentWall.Data.startPoint,
+                vertexId = adjacentWall.StartVertexId,
+                suppressHandle = adjacentWall.SuppressStartHandle,
+                splitPoint = adjacentWall.IsStartSplitPoint,
+            };
             return true;
         }
 
@@ -569,17 +511,18 @@ public partial class WallOpeningPlacementManager
     private void CreateSplitContainerLayout(
         OpeningLayoutSnapshot sourceSnapshot,
         string layoutName,
-        Vector3 startPoint,
-        Vector3 endPoint,
-        int startVertexId,
-        int endVertexId,
-        bool suppressStartHandle,
-        bool suppressEndHandle,
-        bool startSplitPoint,
-        bool endSplitPoint,
-        List<OpeningData> openings,
+        WallSplitSide side,
         List<Wall> createdWalls = null)
     {
+        Vector3 startPoint = side.start;
+        Vector3 endPoint = side.end;
+        int startVertexId = side.startVertexId;
+        int endVertexId = side.endVertexId;
+        bool suppressStartHandle = side.suppressStartHandle;
+        bool suppressEndHandle = side.suppressEndHandle;
+        bool startSplitPoint = side.startSplitPoint;
+        bool endSplitPoint = side.endSplitPoint;
+        List<OpeningData> openings = side.openings;
         float length = Vector3.Distance(startPoint, endPoint);
         if (length <= MinimumWallSegmentLength)
         {
