@@ -31,6 +31,20 @@ interface LhCoreExports {
   EditSetThickness(thickness: number): string;
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
+  EditRoomTypes(): string;
+  EditRoomAt(x: number, y: number): string;
+  EditSnapRoomPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, draftJson: string, modifiers: number): string;
+  EditAddRoom(pointsJson: string): string;
+  EditSelectRoom(roomIndex: number): string;
+  EditBeginRoomDrag(roomIndex: number, x: number, y: number, modifiers: number): string;
+  EditDragRoom(x: number, y: number, modifiers: number): string;
+  EditBeginRoomVertexDrag(vertexIndex: number): string;
+  EditDragRoomVertex(x: number, y: number, modifiers: number): string;
+  EditEndRoomDrag(): string;
+  EditSetRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): string;
+  EditSetRoomType(typeKey: string): string;
+  EditSetRoomBaseboardMode(mode: number): string;
+  EditDeleteSelectedRoom(): string;
   EditOpeningTypes(): string;
   EditSelectOpening(wallIndex: number, openingIndex: number): string;
   EditAddOpening(type: string, typeKey: string): string;
@@ -68,6 +82,20 @@ export interface LhEditor {
   setThickness(thickness: number): EditResult;
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
+  roomTypes(): string[];
+  roomAt(point: PlanPoint): number;
+  snapRoomPoint(point: PlanPoint, anchor: PlanPoint | null, draft: PlanPoint[], modifiers: number): PlanPoint;
+  addRoom(points: PlanPoint[]): EditResult;
+  selectRoom(roomIndex: number): EditResult;
+  beginRoomDrag(roomIndex: number, start: PlanPoint, modifiers: number): EditResult;
+  dragRoom(point: PlanPoint, modifiers: number): EditResult;
+  beginRoomVertexDrag(vertexIndex: number): EditResult;
+  dragRoomVertex(point: PlanPoint, modifiers: number): EditResult;
+  endRoomDrag(): EditResult;
+  setRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): EditResult;
+  setRoomType(typeKey: string): EditResult;
+  setRoomBaseboardMode(mode: number): EditResult;
+  deleteSelectedRoom(): EditResult;
   openingTypes(): PlanOpeningType[];
   selectOpening(wallIndex: number, openingIndex: number): EditResult;
   addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
@@ -138,6 +166,23 @@ function createEditor(core: LhCoreExports): LhEditor {
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
+    roomTypes: () => parse(core.EditRoomTypes()).roomTypes ?? [],
+    roomAt: (point) => parse(core.EditRoomAt(point.x, point.y)).index,
+    snapRoomPoint: (point, anchor, draft, modifiers) => {
+      const result = parse(core.EditSnapRoomPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, flatPoints(draft), modifiers));
+      return result.point ?? point;
+    },
+    addRoom: (points) => parse(core.EditAddRoom(flatPoints(points))),
+    selectRoom: (roomIndex) => parse(core.EditSelectRoom(roomIndex)),
+    beginRoomDrag: (roomIndex, start, modifiers) => parse(core.EditBeginRoomDrag(roomIndex, start.x, start.y, modifiers)),
+    dragRoom: (point, modifiers) => parse(core.EditDragRoom(point.x, point.y, modifiers)),
+    beginRoomVertexDrag: (vertexIndex) => parse(core.EditBeginRoomVertexDrag(vertexIndex)),
+    dragRoomVertex: (point, modifiers) => parse(core.EditDragRoomVertex(point.x, point.y, modifiers)),
+    endRoomDrag: () => parse(core.EditEndRoomDrag()),
+    setRoomMetadata: (name, roomCode, nativeCode, floor, ceiling) => parse(core.EditSetRoomMetadata(name, roomCode, nativeCode, floor, ceiling)),
+    setRoomType: (typeKey) => parse(core.EditSetRoomType(typeKey)),
+    setRoomBaseboardMode: (mode) => parse(core.EditSetRoomBaseboardMode(mode)),
+    deleteSelectedRoom: () => parse(core.EditDeleteSelectedRoom()),
     openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
     selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
     addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),
@@ -152,4 +197,9 @@ function createEditor(core: LhCoreExports): LhEditor {
     dragOpening: (point) => parse(core.EditDragOpening(point.x, point.y)),
     endOpeningDrag: () => parse(core.EditEndOpeningDrag()),
   };
+}
+
+// Points as the core reads them: [x0, y0, x1, y1, ...].
+function flatPoints(points: PlanPoint[]): string {
+  return JSON.stringify(points.flatMap((point) => [point.x, point.y]));
 }

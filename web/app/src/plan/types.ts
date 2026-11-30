@@ -46,9 +46,14 @@ export interface PlanRoom {
   name: string;
   roomTypeKey: string;
   roomCode: string;
+  nativeCode: string;
   floorTextureCode: string;
   ceilingTextureCode: string;
   isManual: boolean;
+  // 0 Auto, 1 ForceOn, 2 ForceOff.
+  baseboardMode: number;
+  // Floor area in square metres.
+  area: number;
   outline: PlanPoint[];
 }
 
@@ -82,6 +87,8 @@ export interface FloorPlan {
   selectedWall: number;
   // Index into the selected wall's openings, or -1 when the wall itself is selected.
   selectedOpening: number;
+  // Index into rooms, or -1.
+  selectedRoom: number;
 }
 
 export interface PlanHandle {
@@ -98,6 +105,8 @@ export interface EditResult {
   point: PlanPoint | null;
   text: string;
   openingTypes: PlanOpeningType[] | null;
+  roomTypes: string[] | null;
+  index: number;
 }
 
 // A door or window model from the catalog (EditApi.cs PlanOpeningType).
