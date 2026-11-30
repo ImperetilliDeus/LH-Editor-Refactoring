@@ -43,7 +43,7 @@ export function App() {
   const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
   const [furnitureItems, setFurnitureItems] = useState<PlanFurnitureItem[]>([]);
-  const [furnitureLocation, setFurnitureLocation] = useState('2');
+  const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
   const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
@@ -185,7 +185,8 @@ export function App() {
       return;
     }
 
-    const result = editor.beginFurniturePlacement(item.code, furnitureLocation);
+    setMenuCode(item.code);
+    const result = editor.beginFurniturePlacement(item.code, item.location);
     handleResult(result);
     setPlacingCode(result.ok ? item.code : '');
   };
@@ -317,10 +318,11 @@ export function App() {
           {editor && tool === 'furniture' && (
             <FurnitureMenu
               items={furnitureItems}
-              location={furnitureLocation}
-              activeCode={placingCode}
-              onLocationChange={setFurnitureLocation}
+              editor={editor}
+              menuCode={menuCode}
+              placing={placingCode !== ''}
               onPick={pickFurniture}
+              onResult={handleResult}
             />
           )}
           {editor && selectedFurniture && (

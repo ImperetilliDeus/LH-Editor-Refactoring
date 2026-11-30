@@ -63,6 +63,7 @@ export interface PlanFurniture {
   name: string;
   displayName: string;
   locationCode: string;
+  defectCount: number;
   // Floor outline when the catalog knows the piece; empty otherwise.
   footprint: PlanPoint[];
   catalogCode: string;
@@ -117,8 +118,16 @@ export interface EditResult {
   openingTypes: PlanOpeningType[] | null;
   roomTypes: string[] | null;
   furnitureItems: PlanFurnitureItem[] | null;
+  defectOptions: PlanDefectOption[] | null;
   index: number;
   valid: boolean;
+}
+
+// A defect entry offered for an install location (EditSession.cs PlanDefectOption).
+export interface PlanDefectOption {
+  materialCode: string;
+  name: string;
+  selected: boolean;
 }
 
 // A catalog piece the furniture menu offers (EditApi.cs PlanFurnitureItem).

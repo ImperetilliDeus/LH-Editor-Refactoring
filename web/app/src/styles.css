@@ -360,6 +360,44 @@ body,
   color: #888;
 }
 
+.defect-list {
+  margin: 8px 0;
+}
+
+.defect-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #666;
+}
+
+.defect-list-head input {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 6px;
+  font: inherit;
+}
+
+.defect-list ul {
+  max-height: 260px;
+  margin: 0;
+  padding: 4px 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #e0e0dc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.defect-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
 .danger-button {
   width: 100%;
   margin-top: 8px;

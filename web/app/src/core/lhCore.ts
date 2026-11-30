@@ -1,4 +1,4 @@
-import type { EditResult, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
+import type { EditResult, PlanDefectOption, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -32,6 +32,9 @@ interface LhCoreExports {
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
   EditFurnitureItems(): string;
+  EditFurnitureDefects(itemCode: string): string;
+  EditSetFurnitureDefect(itemCode: string, materialCode: string, selected: boolean): string;
+  EditSetPendingFurnitureLocation(itemCode: string, location: string): string;
   EditBeginFurniturePlacement(itemCode: string, location: string): string;
   EditPreviewFurniture(x: number, y: number): string;
   EditCommitFurniture(): string;
@@ -96,6 +99,10 @@ export interface LhEditor {
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
   furnitureItems(): PlanFurnitureItem[];
+  // itemCode '' means the selected piece.
+  furnitureDefects(itemCode: string): PlanDefectOption[];
+  setFurnitureDefect(itemCode: string, materialCode: string, selected: boolean): EditResult;
+  setPendingFurnitureLocation(itemCode: string, location: string): EditResult;
   beginFurniturePlacement(itemCode: string, location: string): EditResult;
   previewFurniture(point: PlanPoint): EditResult;
   commitFurniture(): EditResult;
@@ -193,6 +200,9 @@ function createEditor(core: LhCoreExports): LhEditor {
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
     furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],
+    furnitureDefects: (itemCode) => parse(core.EditFurnitureDefects(itemCode)).defectOptions ?? [],
+    setFurnitureDefect: (itemCode, materialCode, selected) => parse(core.EditSetFurnitureDefect(itemCode, materialCode, selected)),
+    setPendingFurnitureLocation: (itemCode, location) => parse(core.EditSetPendingFurnitureLocation(itemCode, location)),
     beginFurniturePlacement: (itemCode, location) => parse(core.EditBeginFurniturePlacement(itemCode, location)),
     previewFurniture: (point) => parse(core.EditPreviewFurniture(point.x, point.y)),
     commitFurniture: () => parse(core.EditCommitFurniture()),
