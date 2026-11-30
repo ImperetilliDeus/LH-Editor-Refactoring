@@ -34502,5 +34502,16 @@
         "windowDepthMillimeters": 50.0,
         "windowBottomOffsetMillimeters": 800.0,
         "minimumSideWallMillimeters": 0.0
+    },
+    "roomDefaults": {
+        "placementOffset": {
+            "x": 0.0,
+            "y": 0.009999999776482582,
+            "z": 0.0
+        },
+        "drawMinimumEdgeLength": 0.10000000149011612,
+        "closeDistance": 0.20000000298023225,
+        "cornerMinimumEdgeLength": 0.10000000149011612,
+        "wallFaceSnapDistance": 10.0
     }
 }

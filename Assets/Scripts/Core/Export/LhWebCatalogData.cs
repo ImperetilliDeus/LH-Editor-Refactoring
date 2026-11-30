@@ -23,6 +23,8 @@ public class LhWebCatalogData
     public bool allowAutomaticRoomGeneration;
     // WallOpeningPlacementManager defaults in SampleScene, for doors and windows added in the web version.
     public LhWebOpeningDefaults openingDefaults = new LhWebOpeningDefaults();
+    // RoomManager, RoomCreateManager and RoomHandleManager values in SampleScene, for rooms drawn in the web version.
+    public LhWebRoomDefaults roomDefaults = new LhWebRoomDefaults();
 
     // The catalog entry an opening's model key names, matched as the editor matches it.
     public bool TryFindOpeningType(OpeningPlacementType type, string typeKey, out LhWebOpeningType entry)
@@ -46,6 +48,22 @@ public class LhWebCatalogData
 
         return false;
     }
+}
+
+// The editor's room drawing and corner editing settings, in world units.
+[Serializable]
+public class LhWebRoomDefaults
+{
+    // Where a new room's floor sits relative to the drawing plane (RoomManager.roomSpawnLocalOffset).
+    public LhWorkVector3Dto placementOffset = new LhWorkVector3Dto { x = 0f, y = 0.01f, z = 0f };
+    // Shortest edge of a drawn outline: max(minimumPolygonEdgeLength, min(minimumRoomWidth, minimumRoomHeight)).
+    public float drawMinimumEdgeLength = 0.1f;
+    // A click this close to the first point of a draft closes it.
+    public float closeDistance = 0.2f;
+    // Shortest edge while dragging a room corner (RoomHandleManager.minimumRoomEdgeLength).
+    public float cornerMinimumEdgeLength = 0.1f;
+    // RoomHandleManager.wallSnapDistance for the Shift wall-face snap.
+    public float wallFaceSnapDistance = 10f;
 }
 
 // New-opening sizes and the side wall the editor's opening tool uses, in millimetres as the scene stores them.

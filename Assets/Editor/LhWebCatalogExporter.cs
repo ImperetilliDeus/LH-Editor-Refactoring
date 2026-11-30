@@ -151,6 +151,32 @@ public static class LhWebCatalogExporter
         }
     }
 
+    private static void ReadRoomDefaults(GameObject root, LhWebRoomDefaults defaults)
+    {
+        RoomManager roomManager = root.GetComponentInChildren<RoomManager>(true);
+        if (roomManager != null)
+        {
+            defaults.placementOffset = LhWorkVector3Dto.FromVector3(new SerializedObject(roomManager).FindProperty("roomSpawnLocalOffset").vector3Value);
+        }
+
+        RoomCreateManager createManager = root.GetComponentInChildren<RoomCreateManager>(true);
+        if (createManager != null)
+        {
+            var serialized = new SerializedObject(createManager);
+            float minimumSide = Mathf.Min(serialized.FindProperty("minimumRoomWidth").floatValue, serialized.FindProperty("minimumRoomHeight").floatValue);
+            defaults.drawMinimumEdgeLength = Mathf.Max(serialized.FindProperty("minimumPolygonEdgeLength").floatValue, minimumSide);
+            defaults.closeDistance = serialized.FindProperty("polygonCloseDistance").floatValue;
+        }
+
+        RoomHandleManager handleManager = root.GetComponentInChildren<RoomHandleManager>(true);
+        if (handleManager != null)
+        {
+            var serialized = new SerializedObject(handleManager);
+            defaults.cornerMinimumEdgeLength = serialized.FindProperty("minimumRoomEdgeLength").floatValue;
+            defaults.wallFaceSnapDistance = serialized.FindProperty("wallSnapDistance").floatValue;
+        }
+    }
+
     private static void ReadOpeningDefaults(SerializedObject serialized, LhWebOpeningDefaults defaults)
     {
         defaults.doorWidthMillimeters = serialized.FindProperty("defaultDoorWidthMillimeters").floatValue;
@@ -200,6 +226,8 @@ public static class LhWebCatalogExporter
                 {
                     ReadOpeningDefaults(new SerializedObject(openingManager), data.openingDefaults);
                 }
+
+                ReadRoomDefaults(root, data.roomDefaults);
             }
         }
         finally
