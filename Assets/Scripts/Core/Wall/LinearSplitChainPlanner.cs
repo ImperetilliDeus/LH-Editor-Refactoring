@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +10,84 @@ public static class LinearSplitChainPlanner
 
     // The element whose direction the split point slides along: a container whose outer split point is dragged
     // wins, otherwise the first element that has the vertex. -1 when none has it.
+    // The straight chain a dragged end pulls along: from startVertexId through startElement, then on through each
+    // split point to the single other element there, until an end that is not a split point. A split point joined
+    // by more or fewer than one other element, or a loop, breaks the chain. keyOf identifies an element across
+    // lookups; connectedAt lists the elements at a vertex other than the given one.
+    public static bool TryBuildChain<T>(
+        int startVertexId,
+        T startElement,
+        Func<T, LinearChainElementData> dataOf,
+        Func<T, int> keyOf,
+        Func<int, T, IReadOnlyList<T>> connectedAt,
+        List<T> orderedElements,
+        List<int> orderedVertexIds,
+        List<Vector3> orderedPoints)
+        where T : class
+    {
+        if (startElement == null || orderedElements == null || orderedVertexIds == null || orderedPoints == null)
+        {
+            return false;
+        }
+
+        orderedElements.Clear();
+        orderedVertexIds.Clear();
+        orderedPoints.Clear();
+
+        int currentVertexId = startVertexId;
+        LinearChainElementData startData = dataOf(startElement);
+        if (!startData.ContainsVertexId(currentVertexId))
+        {
+            return false;
+        }
+
+        int nextVertexId = startData.GetOppositeVertexId(currentVertexId);
+        if (nextVertexId <= 0 || !startData.IsSplitPointVertex(nextVertexId))
+        {
+            return false;
+        }
+
+        T currentElement = startElement;
+        orderedVertexIds.Add(currentVertexId);
+        orderedPoints.Add(startData.GetPointForVertex(currentVertexId));
+
+        var visited = new HashSet<int>();
+        while (currentElement != null)
+        {
+            if (!visited.Add(keyOf(currentElement)))
+            {
+                return false;
+            }
+
+            LinearChainElementData currentData = dataOf(currentElement);
+            nextVertexId = currentData.GetOppositeVertexId(currentVertexId);
+            if (nextVertexId <= 0)
+            {
+                return false;
+            }
+
+            orderedElements.Add(currentElement);
+            orderedVertexIds.Add(nextVertexId);
+            orderedPoints.Add(currentData.GetPointForVertex(nextVertexId));
+
+            if (!currentData.IsSplitPointVertex(nextVertexId))
+            {
+                return orderedElements.Count > 0;
+            }
+
+            IReadOnlyList<T> connected = connectedAt(nextVertexId, currentElement);
+            if (connected == null || connected.Count != 1)
+            {
+                return false;
+            }
+
+            currentVertexId = nextVertexId;
+            currentElement = connected[0];
+        }
+
+        return false;
+    }
+
     public static int ResolvePrimarySplitDragIndex(int vertexId, IReadOnlyList<LinearChainElementData> elements)
     {
         for (int i = 0; i < elements.Count; i++)

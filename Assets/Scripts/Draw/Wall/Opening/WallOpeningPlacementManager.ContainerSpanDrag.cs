@@ -159,45 +159,27 @@ public partial class WallOpeningPlacementManager
         bool movedEnd,
         bool translated)
     {
-        // A list of its own: ClampOpeningCenterAfterSpanChange refills cachedOpenings in hierarchy order on every call.
         CollectOpenings(container, spanChangeOpenings);
-        spanChangeOpenings.Sort((a, b) => a.CenterDistance.CompareTo(b.CenterDistance));
-
-        int openingCount = Mathf.Min(
-            baselineSnapshot.openings != null ? baselineSnapshot.openings.Length : 0,
-            spanChangeOpenings.Count);
-        for (int i = 0; i < openingCount; i++)
+        CollectOpeningData(spanChangeOpenings, null, cachedOpeningData);
+        OpeningSpanChange.Reposition(
+            container.Data,
+            cachedOpeningData,
+            baselineSnapshot.openings,
+            oldLength,
+            newLength,
+            movedStart,
+            movedEnd,
+            translated,
+            OpeningSpanChange.SideWall(MinimumSideWallUnits));
+        for (int i = 0; i < spanChangeOpenings.Count; i++)
         {
-            WallOpening opening = spanChangeOpenings[i];
-            OpeningData openingSnapshot = baselineSnapshot.openings[i];
-            float nextCenterDistance = LinearSpan.ResolveCenterAfterSpanChange(
-                openingSnapshot.centerDistance,
-                oldLength,
-                newLength,
-                movedStart,
-                movedEnd,
-                translated);
-
-            opening.SetCenterDistance(ClampOpeningCenterAfterSpanChange(container, opening, nextCenterDistance));
+            spanChangeOpenings[i].SetCenterDistance(cachedOpeningData[i].centerDistance);
         }
     }
 
     // Like ClampOpeningCenterDistance, but keeps at least a minimum wall piece beside every opening even when the
     // side wall rule allows none: a piece of length zero cannot be placed, and the container would be rebuilt
     // without it.
-    private float ClampOpeningCenterAfterSpanChange(WallOpeningContainer container, WallOpening opening, float desiredDistance)
-    {
-        CollectOpenings(container, cachedOpenings);
-        int targetIndex = CollectOpeningData(cachedOpenings, opening, cachedOpeningData);
-        return OpeningLayoutService.ClampCenterDistance(
-            container.Data,
-            cachedOpeningData,
-            targetIndex,
-            opening.Width,
-            desiredDistance,
-            Mathf.Max(MinimumSideWallUnits, MinimumWallSegmentLength + GeometryTolerance.WallPieceLayoutMargin));
-    }
-
     private static void RestoreContainerSpanDragSnapshotSettings(
         WallOpeningContainer container,
         OpeningLayoutSnapshot baselineSnapshot)

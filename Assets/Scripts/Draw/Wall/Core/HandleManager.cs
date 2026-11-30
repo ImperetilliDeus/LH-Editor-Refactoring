@@ -101,7 +101,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     private Vector2 pendingStartMousePosition;
     private Vector3 dragAnchorPoint;
     private readonly List<Vector3> dragSnapCandidates = new List<Vector3>();
-    private readonly List<SnapManager.WallSnapSegment> dragWallSegmentSnapCandidates = new List<SnapManager.WallSnapSegment>();
+    private readonly List<WallSnapSegment> dragWallSegmentSnapCandidates = new List<WallSnapSegment>();
     private readonly HashSet<WallOpeningContainer> affectedOpeningContainers = new HashSet<WallOpeningContainer>();
     private readonly HashSet<GameObject> affectedWallObjects = new HashSet<GameObject>();
     private readonly List<Wall> affectedWallComponents = new List<Wall>();
@@ -485,7 +485,7 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
             out worldPoint);
     }
 
-    private void CollectDragWallSegmentSnapCandidates(Vector3 aroundPoint, List<SnapManager.WallSnapSegment> segments, VertexGroup draggingSource)
+    private void CollectDragWallSegmentSnapCandidates(Vector3 aroundPoint, List<WallSnapSegment> segments, VertexGroup draggingSource)
     {
         if (segments == null)
         {

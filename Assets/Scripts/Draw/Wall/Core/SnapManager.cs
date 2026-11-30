@@ -12,12 +12,6 @@ public class SnapManager : MonoBehaviour
         Alt,
     }
 
-    public struct WallSnapSegment
-    {
-        public Vector3 start;
-        public Vector3 end;
-    }
-
     [SerializeField] private float gridSnapSize = 1f;
     [SerializeField] private bool enableGridSnapModifier = true;
     [SerializeField] private SnapModifierKey gridSnapModifier = SnapModifierKey.Alt;
@@ -175,8 +169,7 @@ public class SnapManager : MonoBehaviour
 
     public Vector3 GetSnappedPoint(Vector3 rawPoint, Vector3 anchorPoint)
     {
-        bool applyGridSnap = enableGridSnapModifier && IsModifierPressed(GetEffectiveGridSnapModifier());
-        return GetSnappedPoint(rawPoint, anchorPoint, applyGridSnap);
+        return WallSnapRules.BasePoint(rawPoint, anchorPoint, IsAxisSnapActive(), IsGridSnapActive(), gridSnapSize);
     }
 
     public Vector3 GetSnappedHandleDragPoint(
@@ -188,20 +181,11 @@ public class SnapManager : MonoBehaviour
         out bool snappedByWallSegment,
         out bool snappedByHandlePoint)
     {
-        snappedByWallSegment = false;
-        snappedByHandlePoint = false;
-
-        if (enableHandleDragGridSnapModifier && IsModifierPressed(handleDragGridSnapModifier))
-        {
-            return ApplyGridSnap(rawPoint, handleDragGridSnapSize);
-        }
-
-        if (!ShouldApplyHandleSnap())
-        {
-            return GetSnappedPoint(rawPoint, anchorPoint, false);
-        }
-
-        return GetSnappedHandlePoint(rawPoint, anchorPoint, handlePoints, camera, wallSegments, out snappedByWallSegment, out snappedByHandlePoint);
+        WallSnapResult result = WallSnapRules.SnapHandleDragPoint(
+            rawPoint, anchorPoint, ResolveModifiers(), Settings, handlePoints, wallSegments, PointFinder(camera), Metric(camera));
+        snappedByWallSegment = result.ByWallSegment;
+        snappedByHandlePoint = result.ByHandlePoint;
+        return result.Point;
     }
 
     public Vector3 GetSnappedWallDrawPoint(
@@ -213,59 +197,11 @@ public class SnapManager : MonoBehaviour
         out bool snappedByWallSegment,
         out bool snappedByHandlePoint)
     {
-        bool forceWallDrawGridSnap = enableGridSnapModifier && IsModifierPressed(GetEffectiveGridSnapModifier());
-        bool applyWallDrawGridSnap = forceWallDrawGridSnap;
-
-        Vector3 baseSnappedPoint = GetSnappedPoint(rawPoint, anchorPoint, applyWallDrawGridSnap);
-        snappedByWallSegment = false;
-        snappedByHandlePoint = false;
-
-        if (forceWallDrawGridSnap)
-        {
-            return baseSnappedPoint;
-        }
-
-        bool canPointSnap = ShouldApplyHandleSnap() && enableHandleSnap && handlePoints != null && handlePoints.Count > 0;
-        bool canSegmentSnap = enableWallSegmentSnap && wallSegments != null && wallSegments.Count > 0;
-        if (!canPointSnap && !canSegmentSnap)
-        {
-            return baseSnappedPoint;
-        }
-
-        float pointMaxDistanceSqr = handleSnapDistance * handleSnapDistance;
-        float segmentMaxDistanceSqr = wallSegmentSnapDistance * wallSegmentSnapDistance;
-
-        Vector3 pointSnap = Vector3.zero;
-        Vector3 segmentSnapPoint = Vector3.zero;
-        bool hasPointSnap = canPointSnap && TryGetClosestPointSnap(baseSnappedPoint, handlePoints, pointMaxDistanceSqr, camera, out pointSnap);
-        bool hasSegmentSnap = canSegmentSnap && TryGetClosestSegmentSnap(baseSnappedPoint, wallSegments, segmentMaxDistanceSqr, out segmentSnapPoint);
-
-        if (!hasPointSnap && !hasSegmentSnap)
-        {
-            return baseSnappedPoint;
-        }
-
-        Vector3 chosenSnap = hasPointSnap ? pointSnap : segmentSnapPoint;
-        bool choseSegmentSnap = !hasPointSnap && hasSegmentSnap;
-        if (hasPointSnap && hasSegmentSnap)
-        {
-            if (preferWallSegmentSnap)
-            {
-                choseSegmentSnap = true;
-            }
-            else
-            {
-                float pointMetric = GetSnapDistanceMetric(baseSnappedPoint, pointSnap, camera);
-                float segmentMetric = GetSnapDistanceMetric(baseSnappedPoint, segmentSnapPoint, camera);
-                choseSegmentSnap = segmentMetric < pointMetric;
-            }
-
-            chosenSnap = choseSegmentSnap ? segmentSnapPoint : pointSnap;
-        }
-
-        snappedByWallSegment = choseSegmentSnap;
-        snappedByHandlePoint = hasPointSnap && !choseSegmentSnap;
-        return chosenSnap;
+        WallSnapResult result = WallSnapRules.SnapWallDrawPoint(
+            rawPoint, anchorPoint, ResolveModifiers(), Settings, handlePoints, wallSegments, PointFinder(camera), Metric(camera));
+        snappedByWallSegment = result.ByWallSegment;
+        snappedByHandlePoint = result.ByHandlePoint;
+        return result.Point;
     }
 
     public Vector3 GetSnappedHandlePoint(
@@ -277,58 +213,11 @@ public class SnapManager : MonoBehaviour
         out bool snappedByWallSegment,
         out bool snappedByHandlePoint)
     {
-        Vector3 baseSnappedPoint = GetSnappedPoint(rawPoint, anchorPoint);
-        snappedByWallSegment = false;
-        snappedByHandlePoint = false;
-
-        if (!ShouldApplyHandleSnap())
-        {
-            return baseSnappedPoint;
-        }
-
-        bool canPointSnap = enableHandleSnap && handlePoints != null && handlePoints.Count > 0;
-        bool canSegmentSnap = enableWallSegmentSnap && wallSegments != null && wallSegments.Count > 0;
-        if (!canPointSnap && !canSegmentSnap)
-        {
-            return baseSnappedPoint;
-        }
-
-        float pointMaxDistanceSqr = handleSnapDistance * handleSnapDistance;
-        float segmentMaxDistanceSqr = wallSegmentSnapDistance * wallSegmentSnapDistance;
-
-        Vector3 pointSnap = Vector3.zero;
-        Vector3 segmentSnapPoint = Vector3.zero;
-        bool hasPointSnap = canPointSnap && TryGetClosestPointSnap(rawPoint, handlePoints, pointMaxDistanceSqr, camera, out pointSnap);
-        bool hasSegmentSnap = canSegmentSnap && TryGetClosestSegmentSnap(rawPoint, wallSegments, segmentMaxDistanceSqr, out segmentSnapPoint);
-
-        if (!hasPointSnap && !hasSegmentSnap)
-        {
-            return baseSnappedPoint;
-        }
-
-        Vector3 chosenSnap = hasPointSnap ? pointSnap : segmentSnapPoint;
-        bool choseSegmentSnap = !hasPointSnap && hasSegmentSnap;
-        if (hasPointSnap && hasSegmentSnap)
-        {
-            if (preferWallSegmentSnap)
-            {
-                choseSegmentSnap = true;
-            }
-            else
-            {
-                float pointMetric = GetSnapDistanceMetric(rawPoint, pointSnap, camera);
-                float segmentMetric = GetSnapDistanceMetric(rawPoint, segmentSnapPoint, camera);
-                choseSegmentSnap = segmentMetric < pointMetric;
-            }
-
-            chosenSnap = choseSegmentSnap ? segmentSnapPoint : pointSnap;
-        }
-
-        snappedByWallSegment = choseSegmentSnap;
-        snappedByHandlePoint = hasPointSnap && !choseSegmentSnap;
-        baseSnappedPoint.x = chosenSnap.x;
-        baseSnappedPoint.z = chosenSnap.z;
-        return baseSnappedPoint;
+        WallSnapResult result = WallSnapRules.SnapHandlePoint(
+            rawPoint, anchorPoint, ResolveModifiers(), Settings, handlePoints, wallSegments, PointFinder(camera), Metric(camera));
+        snappedByWallSegment = result.ByWallSegment;
+        snappedByHandlePoint = result.ByHandlePoint;
+        return result.Point;
     }
 
     public bool TryGetClosestHandleSnapPoint(Vector3 rawPoint, List<Vector3> handlePoints, Camera camera, out Vector3 snapPoint)
@@ -344,12 +233,66 @@ public class SnapManager : MonoBehaviour
         return TryGetClosestPointSnap(rawPoint, handlePoints, maxDistanceSqr, camera, out snapPoint);
     }
 
+    private WallSnapSettings Settings => new WallSnapSettings
+    {
+        GridSize = gridSnapSize,
+        HandleDragGridSize = handleDragGridSnapSize,
+        HandleSnapDistance = handleSnapDistance,
+        WallSegmentSnapDistance = wallSegmentSnapDistance,
+        EnableHandleSnap = enableHandleSnap,
+        EnableWallSegmentSnap = enableWallSegmentSnap,
+        PreferWallSegmentSnap = preferWallSegmentSnap,
+    };
+
+    private WallSnapModifiers ResolveModifiers()
+    {
+        return new WallSnapModifiers
+        {
+            Grid = IsGridSnapActive(),
+            HandleDragGrid = enableHandleDragGridSnapModifier && IsModifierPressed(handleDragGridSnapModifier),
+            Axis = IsAxisSnapActive(),
+            Handle = ShouldApplyHandleSnap(),
+        };
+    }
+
+    private bool IsGridSnapActive()
+    {
+        return enableGridSnapModifier && IsModifierPressed(GetEffectiveGridSnapModifier());
+    }
+
+    private bool IsAxisSnapActive()
+    {
+        return enableAxisSnapModifier && IsModifierPressed(axisSnapModifier);
+    }
+
+    // Vertex distances in screen pixels when that mode is on; otherwise the core's XZ distance.
+    private WallSnapRules.PointSnapFinder PointFinder(Camera camera)
+    {
+        if (!useScreenPixelHandleSnap || camera == null)
+        {
+            return null;
+        }
+
+        return (Vector3 current, IReadOnlyList<Vector3> candidates, float maxDistanceSqr, out Vector3 snap) =>
+            TryGetClosestPointSnap(current, candidates, maxDistanceSqr, camera, out snap);
+    }
+
+    private System.Func<Vector3, Vector3, float> Metric(Camera camera)
+    {
+        if (!useScreenPixelHandleSnap || camera == null)
+        {
+            return null;
+        }
+
+        return (from, to) => GetSnapDistanceMetric(from, to, camera);
+    }
+
     private bool ShouldApplyHandleSnap()
     {
         return !enableHandleSnapModifier || IsModifierPressed(handleSnapModifier);
     }
 
-    private bool TryGetClosestPointSnap(Vector3 currentPoint, List<Vector3> handlePoints, float maxDistanceSqr, Camera camera, out Vector3 snapPoint)
+    private bool TryGetClosestPointSnap(Vector3 currentPoint, IReadOnlyList<Vector3> handlePoints, float maxDistanceSqr, Camera camera, out Vector3 snapPoint)
     {
         snapPoint = Vector3.zero;
         float closestDistanceSqr = useScreenPixelHandleSnap && camera != null
@@ -410,35 +353,6 @@ public class SnapManager : MonoBehaviour
         return found;
     }
 
-    private bool TryGetClosestSegmentSnap(Vector3 currentPoint, List<WallSnapSegment> segments, float maxDistanceSqr, out Vector3 snapPoint)
-    {
-        snapPoint = Vector3.zero;
-        float closestDistanceSqr = maxDistanceSqr;
-
-        bool found = false;
-
-        for (int i = 0; i < segments.Count; i++)
-        {
-            WallSnapSegment segment = segments[i];
-            Vector3 candidate = SegmentXZ.ClosestPoint(currentPoint, segment.start, segment.end);
-
-            float dx = currentPoint.x - candidate.x;
-            float dz = currentPoint.z - candidate.z;
-            float distanceSqr = dx * dx + dz * dz;
-
-            if (distanceSqr > closestDistanceSqr)
-            {
-                continue;
-            }
-
-            closestDistanceSqr = distanceSqr;
-            snapPoint = candidate;
-            found = true;
-        }
-
-        return found;
-    }
-
     private float GetSnapDistanceMetric(Vector3 currentPoint, Vector3 candidatePoint, Camera camera)
     {
         if (useScreenPixelHandleSnap && camera != null)
@@ -462,44 +376,11 @@ public class SnapManager : MonoBehaviour
         return worldDx * worldDx + worldDz * worldDz;
     }
 
-    private Vector3 ApplyGridSnap(Vector3 point, float snapSize)
-    {
-        point.x = Mathf.Round(point.x / snapSize) * snapSize;
-        point.z = Mathf.Round(point.z / snapSize) * snapSize;
-        return point;
-    }
-
     private SnapModifierKey GetEffectiveGridSnapModifier()
     {
         return gridSnapModifier == SnapModifierKey.None
             ? SnapModifierKey.Alt
             : gridSnapModifier;
-    }
-
-    private Vector3 GetSnappedPoint(Vector3 rawPoint, Vector3 anchorPoint, bool applyGridSnap)
-    {
-        Vector3 snappedPoint = rawPoint;
-        bool isAxisSnapActive = enableAxisSnapModifier && IsModifierPressed(axisSnapModifier);
-
-        if (isAxisSnapActive)
-        {
-            Vector3 delta = rawPoint - anchorPoint;
-            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.z))
-            {
-                snappedPoint.z = anchorPoint.z;
-            }
-            else
-            {
-                snappedPoint.x = anchorPoint.x;
-            }
-        }
-
-        if (!applyGridSnap)
-        {
-            return snappedPoint;
-        }
-
-        return ApplyGridSnap(snappedPoint, gridSnapSize);
     }
 
     private bool IsModifierPressed(SnapModifierKey modifierKey)

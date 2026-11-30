@@ -54,7 +54,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
     private readonly List<VirtualBoundary> previewBoundaries = new List<VirtualBoundary>();
     private readonly List<(Vector3 start, Vector3 end)> previewSegments = new List<(Vector3 start, Vector3 end)>();
     private readonly List<Vector3> snapCandidates = new List<Vector3>();
-    private readonly List<SnapManager.WallSnapSegment> wallSegmentSnapCandidates = new List<SnapManager.WallSnapSegment>();
+    private readonly List<WallSnapSegment> wallSegmentSnapCandidates = new List<WallSnapSegment>();
     private readonly List<Wall> cachedWalls = new List<Wall>();
     private readonly List<Room> cachedRooms = new List<Room>();
     private readonly List<Vector3> cachedRoomVertices = new List<Vector3>();
@@ -769,7 +769,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
         return true;
     }
 
-    private void CollectWallSegmentSnapCandidates(List<SnapManager.WallSnapSegment> segments)
+    private void CollectWallSegmentSnapCandidates(List<WallSnapSegment> segments)
     {
         if (segments == null)
         {
@@ -796,7 +796,7 @@ public sealed partial class RoomCreateManager : MonoBehaviour, IEditorModeInputH
                 continue;
             }
 
-            if (!wall.TryGetSnapSegment(0f, Mathf.Min(minimumRoomWidth, minimumRoomHeight), out SnapManager.WallSnapSegment segment))
+            if (!wall.TryGetSnapSegment(0f, Mathf.Min(minimumRoomWidth, minimumRoomHeight), out WallSnapSegment segment))
             {
                 continue;
             }

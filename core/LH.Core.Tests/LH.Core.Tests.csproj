@@ -30,6 +30,7 @@
     <Compile Include="../../Assets/Tests/Editor/LhWorkStateAssemblerTests.cs" Link="Editor/LhWorkStateAssemblerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhWorkStateNormalizerTests.cs" Link="Editor/LhWorkStateNormalizerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/WorkStateExportFromDataTests.cs" Link="Editor/WorkStateExportFromDataTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/WallEditRulesTests.cs" Link="Editor/WallEditRulesTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhSceneExportAssemblerTests.cs" Link="Editor/LhSceneExportAssemblerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/CadWallParserTests.cs" Link="Editor/CadWallParserTests.cs" />
   </ItemGroup>

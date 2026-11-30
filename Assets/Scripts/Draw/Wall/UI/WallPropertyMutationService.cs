@@ -150,13 +150,10 @@ internal sealed class WallPropertyMutationService
 
         Transform wallTransform = selectedWall.transform;
         Vector3 scale = wallTransform.localScale;
-        float bottomY = wallTransform.position.y - scale.y * 0.5f;
-
+        Vector3 position = wallTransform.position;
+        position.y = WallPropertyRules.CenterYKeepingBottom(position.y, scale.y, targetHeightUnits);
         scale.y = targetHeightUnits;
         wallTransform.localScale = scale;
-
-        Vector3 position = wallTransform.position;
-        position.y = bottomY + targetHeightUnits * 0.5f;
         wallTransform.position = position;
 
         selectedWallComponent.SyncEndpointsFromTransform(selectedWallComponent.Data.startPoint.y);
@@ -232,41 +229,28 @@ internal sealed class WallPropertyMutationService
             return false;
         }
 
-        Vector3 direction = container.WallDirection;
-        Vector3 oldStart = container.WallStart;
-        Vector3 oldEnd = container.WallEnd;
-        Vector3 newStart = oldStart;
-        Vector3 newEnd = oldEnd;
-        float openingShift = 0f;
-
-        if (keepsStartFixed)
-        {
-            newEnd = oldStart + direction * targetLengthUnits;
-        }
-        else
-        {
-            newStart = oldEnd - direction * targetLengthUnits;
-            openingShift = Vector3.Dot(oldStart - newStart, direction);
-        }
-
         WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
-        float minimumSideWallUnits = wallOpeningPlacementManager.MinimumSideWallUnits;
+        var openingData = new List<OpeningData>(openings.Length);
         for (int i = 0; i < openings.Length; i++)
         {
-            WallOpening opening = openings[i];
-            if (opening == null)
+            if (openings[i] != null)
             {
-                continue;
+                openingData.Add(openings[i].Data);
             }
+        }
 
-            float nextCenterDistance = opening.CenterDistance + openingShift;
-            float halfWidth = opening.Width * 0.5f;
-            if (nextCenterDistance - halfWidth < minimumSideWallUnits ||
-                nextCenterDistance + halfWidth > targetLengthUnits - minimumSideWallUnits)
-            {
-                updateInputFieldValues?.Invoke(true);
-                return true;
-            }
+        if (!WallPropertyRules.TryResolveContainerLength(
+                container.Data,
+                openingData,
+                targetLengthUnits,
+                keepsStartFixed,
+                wallOpeningPlacementManager.MinimumSideWallUnits,
+                out Vector3 newStart,
+                out Vector3 newEnd,
+                out float openingShift))
+        {
+            updateInputFieldValues?.Invoke(true);
+            return true;
         }
 
         int movedVertexId = keepsStartFixed ? container.OuterEndVertexId : container.OuterStartVertexId;
@@ -337,19 +321,16 @@ internal sealed class WallPropertyMutationService
         }
 
         Vector3 startPoint = selectedWallComponent.Data.startPoint;
-        Vector3 currentEndPoint = selectedWallComponent.Data.endPoint;
-        Vector3 direction = currentEndPoint - startPoint;
-        direction.y = 0f;
-        if (direction.sqrMagnitude <= 0.000001f)
+        if (!WallPropertyRules.TryResolveLength(
+                startPoint,
+                selectedWallComponent.Data.endPoint,
+                targetLengthUnits,
+                keepsStartFixed,
+                out Vector3 targetStartPoint,
+                out Vector3 targetEndPoint))
         {
             return;
         }
-
-        direction.Normalize();
-        Vector3 targetStartPoint = keepsStartFixed ? startPoint : currentEndPoint - direction * targetLengthUnits;
-        Vector3 targetEndPoint = keepsStartFixed ? startPoint + direction * targetLengthUnits : currentEndPoint;
-        targetStartPoint.y = startPoint.y;
-        targetEndPoint.y = startPoint.y;
 
         int movedVertexId = keepsStartFixed ? selectedWallComponent.EndVertexId : selectedWallComponent.StartVertexId;
         Vector3 movedPoint = keepsStartFixed ? targetEndPoint : targetStartPoint;
