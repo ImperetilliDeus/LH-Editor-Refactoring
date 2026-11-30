@@ -12,6 +12,7 @@
   <!-- Catalog data extracted from the editor assets (LH/Web/Export Catalog Data). -->
   <ItemGroup>
     <EmbeddedResource Include="../data/lh-catalog.json" LogicalName="lh-catalog.json" />
+    <EmbeddedResource Include="../data/lh-defect-codes.json" LogicalName="lh-defect-codes.json" Condition="Exists('../data/lh-defect-codes.json')" />
   </ItemGroup>
 
   <ItemGroup>

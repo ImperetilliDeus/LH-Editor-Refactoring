@@ -103,6 +103,7 @@ namespace LH.Web.Plan
         public string Name { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
         public string LocationCode { get; set; } = string.Empty;
+        public int DefectCount { get; set; }
         // The floor outline when the catalog knows the piece (editing only); empty otherwise.
         public List<PlanPoint> Footprint { get; set; } = new List<PlanPoint>();
         public string CatalogCode { get; set; } = string.Empty;

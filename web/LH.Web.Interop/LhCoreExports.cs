@@ -80,6 +80,15 @@ namespace LH.Web.Interop
         public static string EditFurnitureItems() => EditApi.FurnitureItems();
 
         [JSExport]
+        public static string EditFurnitureDefects(string itemCode) => EditApi.FurnitureDefects(itemCode);
+
+        [JSExport]
+        public static string EditSetFurnitureDefect(string itemCode, string materialCode, bool selected) => EditApi.SetFurnitureDefect(itemCode, materialCode, selected);
+
+        [JSExport]
+        public static string EditSetPendingFurnitureLocation(string itemCode, string location) => EditApi.SetPendingFurnitureLocation(itemCode, location);
+
+        [JSExport]
         public static string EditBeginFurniturePlacement(string itemCode, string location) => EditApi.BeginFurniturePlacement(itemCode, location);
 
         [JSExport]

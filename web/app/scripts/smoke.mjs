@@ -163,4 +163,28 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Defects: tick the first wall entry for a piece before placing it, place it, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddRoom('[0,0,300,0,300,300,0,300]'));
+  const items = JSON.parse(core.EditFurnitureItems());
+  const item = items.ok ? items.furnitureItems[0] : undefined;
+  const located = item ? JSON.parse(core.EditSetPendingFurnitureLocation(item.code, '2')) : { ok: false, defectOptions: [] };
+  const option = located.ok ? located.defectOptions[0] : undefined;
+  let ok = option !== undefined;
+  if (ok) {
+    const ticked = JSON.parse(core.EditSetFurnitureDefect(item.code, option.materialCode, true));
+    JSON.parse(core.EditBeginFurniturePlacement(item.code, '2'));
+    JSON.parse(core.EditPreviewFurniture(150, 150));
+    const placed = JSON.parse(core.EditCommitFurniture());
+    ok = ticked.ok && placed.ok && placed.plan.furniture[0].defectCount > 0;
+  }
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.furniture.length === 1 && reopened.plan.furniture[0].defectCount > 0;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: tick a defect before placing, save and reopen ${option ? '' : 'no defect codes in the snapshot'}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

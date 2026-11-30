@@ -38,6 +38,12 @@ namespace LH.Web.Plan
         };
 
         private readonly LhWebCatalogData catalog;
+        private readonly LhDefectMaterialCodeList defectCodes;
+
+        // What the furniture menu remembers per catalog piece before it is placed: its defects and install location
+        // (FurnitureDefectPanelController.selectedDefectsByItemKey / selectedLocationByItemKey).
+        private readonly Dictionary<string, List<FurnitureDefectCatalogEntry>> pendingDefects = new Dictionary<string, List<FurnitureDefectCatalogEntry>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> pendingLocations = new Dictionary<string, string>(StringComparer.Ordinal);
         private LhWorkStateDto document = LhWorkStateDto.CreateEmpty();
         private int nextVertexId = 1;
 
@@ -47,9 +53,10 @@ namespace LH.Web.Plan
         private Vector3 dragAnchor;
         private List<LhWorkWallDto>? dragBaseline;
 
-        public EditSession(LhWebCatalogData catalog)
+        public EditSession(LhWebCatalogData catalog, LhDefectMaterialCodeList? defectCodes = null)
         {
             this.catalog = catalog ?? new LhWebCatalogData();
+            this.defectCodes = defectCodes ?? new LhDefectMaterialCodeList();
         }
 
         public LhWorkStateDto Document => document;
@@ -603,7 +610,12 @@ namespace LH.Web.Plan
 
             Select(-1);
             placingItem = item;
-            placingLocation = FurniturePlacementRules.InitialLocation(location);
+            if (!string.IsNullOrWhiteSpace(location))
+            {
+                SetPendingFurnitureLocation(item.code, location);
+            }
+
+            placingLocation = PendingLocation(item.code);
             placingYaw = 0f;
             placement = null;
             return true;
@@ -633,7 +645,7 @@ namespace LH.Web.Plan
             }
 
             LhWorkRoomDto? room = FurniturePlacementRules.CommitRoom(MembershipRoom(null, placement.Bounds, placement.Position), placement.Room);
-            List<FurnitureDefectCatalogEntry> defects = FurnitureDefects.Clone(placingItem.defects);
+            List<FurnitureDefectCatalogEntry> defects = FurnitureDefects.Clone(PendingDefects(placingItem));
             var piece = new LhWorkFurnitureDto
             {
                 catalogCode = placingItem.code ?? string.Empty,
@@ -651,6 +663,146 @@ namespace LH.Web.Plan
             CancelFurniturePlacement();
             SelectFurniture(document.furniture.Count - 1);
             return true;
+        }
+
+        // The install location a catalog piece is placed at: what the menu last chose for it, else its first default
+        // defect's location, else the wall.
+        public string PendingLocation(string itemCode)
+        {
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                return FurniturePlacementRules.InitialLocation(string.Empty);
+            }
+
+            return pendingLocations.TryGetValue(item.code, out string? location) ? location : FurnitureDefectRules.PendingLocation(item.defects);
+        }
+
+        public bool SetPendingFurnitureLocation(string itemCode, string location)
+        {
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                return false;
+            }
+
+            pendingLocations[item.code] = FurniturePlacementRules.InitialLocation(location);
+            if (placingItem == item)
+            {
+                placingLocation = pendingLocations[item.code];
+            }
+
+            return true;
+        }
+
+        // The defect entries offered for the install location of a catalog piece before placing (itemCode), or of the
+        // selected piece (empty itemCode), each with whether it is ticked.
+        public List<PlanDefectOption> FurnitureDefectOptions(string itemCode)
+        {
+            var options = new List<PlanDefectOption>();
+            if (!TryGetDefectTarget(itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out _))
+            {
+                return options;
+            }
+
+            foreach (LhDefectMaterialCode option in FurnitureDefectRules.Options(defectCodes, location))
+            {
+                options.Add(new PlanDefectOption
+                {
+                    MaterialCode = option.mblMtrlCd,
+                    Name = FurnitureDefectRules.Label(option),
+                    Selected = FurnitureDefectRules.IsSelected(defects, option),
+                });
+            }
+
+            return options;
+        }
+
+        // Ticks or unticks an entry (FurnitureDefectPanelController.HandleDefectToggleChanged). A placed piece takes
+        // its room's code as the maintenance code and the install location the list was shown for.
+        public bool SetFurnitureDefect(string itemCode, string materialCode, bool selected)
+        {
+            if (!TryGetDefectTarget(itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out LhWorkFurnitureDto? piece))
+            {
+                return false;
+            }
+
+            LhDefectMaterialCode? option = FurnitureDefectRules.Options(defectCodes, location).Find(candidate => string.Equals(candidate.mblMtrlCd, materialCode, StringComparison.Ordinal));
+            if (option == null)
+            {
+                return false;
+            }
+
+            if (piece == null)
+            {
+                FurnitureDefects.Toggle(defects, FurnitureDefectRules.EntryFor(option, location, null), selected);
+                LhWebFurnitureItem item = catalog.FindFurniture(itemCode)!;
+                pendingLocations[item.code] = location;
+                return true;
+            }
+
+            LhWorkRoomDto? room = RoomNamed(piece.roomName);
+            string roomCode = room != null ? LhWorkStateLoadReplay.ResolveRoomCode(room.roomCode, room.roomTypeKey, catalog) : string.Empty;
+            FurnitureDefects.Toggle(defects, FurnitureDefectRules.EntryFor(option, location, roomCode), selected);
+            piece.furnishLocationCode = location;
+            piece.defects = ToDefectDtos(defects);
+            return true;
+        }
+
+        private bool TryGetDefectTarget(string itemCode, out List<FurnitureDefectCatalogEntry> defects, out string location, out LhWorkFurnitureDto? piece)
+        {
+            piece = null;
+            if (string.IsNullOrEmpty(itemCode))
+            {
+                if (SelectedFurniture < 0)
+                {
+                    defects = new List<FurnitureDefectCatalogEntry>();
+                    location = string.Empty;
+                    return false;
+                }
+
+                piece = document.furniture[SelectedFurniture];
+                defects = ToEntries(piece.defects);
+                location = piece.furnishLocationCode ?? string.Empty;
+                return true;
+            }
+
+            LhWebFurnitureItem? item = catalog.FindFurniture(itemCode);
+            if (item == null)
+            {
+                defects = new List<FurnitureDefectCatalogEntry>();
+                location = string.Empty;
+                return false;
+            }
+
+            defects = PendingDefects(item);
+            location = PendingLocation(item.code);
+            return true;
+        }
+
+        private List<FurnitureDefectCatalogEntry> PendingDefects(LhWebFurnitureItem item)
+        {
+            if (!pendingDefects.TryGetValue(item.code, out List<FurnitureDefectCatalogEntry>? defects))
+            {
+                defects = FurnitureDefects.Clone(item.defects);
+                pendingDefects[item.code] = defects;
+            }
+
+            return defects;
+        }
+
+        private static List<LhWorkFurnitureDefectDto> ToDefectDtos(IEnumerable<FurnitureDefectCatalogEntry> defects)
+        {
+            var dtos = new List<LhWorkFurnitureDefectDto>();
+            foreach (FurnitureDefectCatalogEntry defect in defects)
+            {
+                if (defect != null)
+                {
+                    dtos.Add(new LhWorkFurnitureDefectDto { mntnCd = defect.mntnCd ?? string.Empty, locCd = defect.locCd ?? string.Empty, mtrlCd = defect.mtrlCd ?? string.Empty });
+                }
+            }
+
+            return dtos;
         }
 
         public void CancelFurniturePlacement()
@@ -881,11 +1033,7 @@ namespace LH.Web.Plan
             piece.roomName = room?.name ?? string.Empty;
             string roomCode = room != null ? LhWorkStateLoadReplay.ResolveRoomCode(room.roomCode, room.roomTypeKey, catalog) : string.Empty;
             List<FurnitureDefectCatalogEntry> coded = FurniturePlacementRules.DefectsForRoom(defects, roomCode) ?? defects;
-            piece.defects = new List<LhWorkFurnitureDefectDto>(coded.Count);
-            foreach (FurnitureDefectCatalogEntry defect in coded)
-            {
-                piece.defects.Add(new LhWorkFurnitureDefectDto { mntnCd = defect.mntnCd ?? string.Empty, locCd = defect.locCd ?? string.Empty, mtrlCd = defect.mtrlCd ?? string.Empty });
-            }
+            piece.defects = ToDefectDtos(coded);
         }
 
         private static List<FurnitureDefectCatalogEntry> ToEntries(List<LhWorkFurnitureDefectDto>? defects)
@@ -1274,6 +1422,11 @@ namespace LH.Web.Plan
             {
                 LhWorkFurnitureDto? piece = planPiece.Index >= 0 && planPiece.Index < document.furniture.Count ? document.furniture[planPiece.Index] : null;
                 LhWebFurnitureItem? item = piece != null ? LhWorkStateLoadReplay.FindFurniture(catalog, piece) : null;
+                if (piece != null)
+                {
+                    planPiece.DefectCount = piece.defects?.Count ?? 0;
+                }
+
                 if (piece != null && item != null)
                 {
                     planPiece.DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName;
@@ -2255,6 +2408,14 @@ namespace LH.Web.Plan
                 });
             }
         }
+    }
+
+    // A defect entry offered for an install location, and whether the piece has it.
+    public sealed class PlanDefectOption
+    {
+        public string MaterialCode { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public bool Selected { get; set; }
     }
 
     // A piece standing where a pointer put it, and whether it may stay there.

@@ -15,6 +15,7 @@ namespace LH.Web.Plan
         public List<PlanOpeningType>? OpeningTypes { get; set; }
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
+        public List<PlanDefectOption>? DefectOptions { get; set; }
         public bool Valid { get; set; }
         public int Index { get; set; } = -1;
     }
@@ -49,7 +50,7 @@ namespace LH.Web.Plan
 
         private static EditSession? session;
 
-        public static EditSession Session => session ??= new EditSession(SceneExporter.Catalog);
+        public static EditSession Session => session ??= new EditSession(SceneExporter.Catalog, SceneExporter.DefectCodes);
 
         public static string New()
         {
@@ -185,12 +186,46 @@ namespace LH.Web.Plan
                         {
                             Code = item.code,
                             DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName,
-                            Location = FurniturePlacementRules.InitialLocation(string.Empty),
+                            Location = Session.PendingLocation(item.code),
                         });
                     }
                 }
 
                 return new EditResult { Ok = true, FurnitureItems = items };
+            });
+        }
+
+        // The defect entries for a catalog piece before placing (itemCode) or the selected piece (empty itemCode).
+        public static string FurnitureDefects(string itemCode)
+        {
+            return Run(() => new EditResult { Ok = true, DefectOptions = Session.FurnitureDefectOptions(itemCode) });
+        }
+
+        public static string SetFurnitureDefect(string itemCode, string materialCode, bool selected)
+        {
+            return Run(() =>
+            {
+                if (!Session.SetFurnitureDefect(itemCode, materialCode, selected))
+                {
+                    return Fail("하자를 바꿀 수 없습니다.");
+                }
+
+                EditResult result = WithPlan();
+                result.DefectOptions = Session.FurnitureDefectOptions(itemCode);
+                return result;
+            });
+        }
+
+        public static string SetPendingFurnitureLocation(string itemCode, string location)
+        {
+            return Run(() =>
+            {
+                if (!Session.SetPendingFurnitureLocation(itemCode, location))
+                {
+                    return Fail("카탈로그에 없는 가구입니다.");
+                }
+
+                return new EditResult { Ok = true, DefectOptions = Session.FurnitureDefectOptions(itemCode) };
             });
         }
 

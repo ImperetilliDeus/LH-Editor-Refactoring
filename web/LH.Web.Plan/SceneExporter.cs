@@ -26,6 +26,11 @@ namespace LH.Web.Plan
 
         public static LhWebCatalogData Catalog => catalog ??= LoadEmbeddedCatalog();
 
+        private static LhDefectMaterialCodeList? defectCodes;
+
+        // The LH defect code snapshot (npm run fetch:defects); an empty list when it is missing or unreadable.
+        public static LhDefectMaterialCodeList DefectCodes => defectCodes ??= LoadEmbeddedDefectCodes();
+
         // mode is "legacy" (the mobile viewer format the editor exports by default) or "extended".
         public static SceneExportResult Export(string lhsceneText, string mode, bool useSceneDefaults = true)
         {
@@ -103,6 +108,26 @@ namespace LH.Web.Plan
 
             using var reader = new StreamReader(stream);
             return LhJson.FromJson<LhWebCatalogData>(reader.ReadToEnd());
+        }
+
+        private static LhDefectMaterialCodeList LoadEmbeddedDefectCodes()
+        {
+            try
+            {
+                using Stream? stream = typeof(SceneExporter).Assembly.GetManifestResourceStream("lh-defect-codes.json");
+                if (stream == null)
+                {
+                    return new LhDefectMaterialCodeList();
+                }
+
+                using var reader = new StreamReader(stream);
+                LhDefectMaterialCodeList? codes = LhJson.FromJson<LhDefectMaterialCodeList>(reader.ReadToEnd());
+                return codes?.mtrlList != null ? codes : new LhDefectMaterialCodeList();
+            }
+            catch (Exception)
+            {
+                return new LhDefectMaterialCodeList();
+            }
         }
 
         private static SceneExportResult Fail(string error)
