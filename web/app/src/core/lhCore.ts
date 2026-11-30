@@ -30,6 +30,7 @@ interface LhCoreExports {
   EditSetHeight(height: number): string;
   EditSetThickness(thickness: number): string;
   EditSave(): string;
+  EditSplitWall(wallIndex: number, x: number, y: number): string;
   EditOpeningTypes(): string;
   EditSelectOpening(wallIndex: number, openingIndex: number): string;
   EditAddOpening(type: string, typeKey: string): string;
@@ -66,6 +67,7 @@ export interface LhEditor {
   setHeight(height: number): EditResult;
   setThickness(thickness: number): EditResult;
   save(): EditResult;
+  splitWall(wallIndex: number, point: PlanPoint): EditResult;
   openingTypes(): PlanOpeningType[];
   selectOpening(wallIndex: number, openingIndex: number): EditResult;
   addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
@@ -135,6 +137,7 @@ function createEditor(core: LhCoreExports): LhEditor {
     setHeight: (height) => parse(core.EditSetHeight(height)),
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     save: () => parse(core.EditSave()),
+    splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
     openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
     selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
     addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),

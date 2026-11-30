@@ -84,6 +84,15 @@ namespace LH.Web.Plan
             });
         }
 
+        public static string SplitWall(int wallIndex, double x, double y)
+        {
+            return Run(() =>
+            {
+                string error = Session.SplitWall(wallIndex, ToWorld(x, y));
+                return error.Length > 0 ? Fail(error) : WithPlan();
+            });
+        }
+
         public static string DeleteSelected()
         {
             return Run(() => Session.DeleteSelected() ? WithPlan() : Fail("선택한 벽이 없습니다."));

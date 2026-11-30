@@ -53,15 +53,17 @@ public partial class HandleManager
             return false;
         }
 
-        if (TryApplyContainerOuterLinearChainDrag(container, group.vertexId, newPoint, out _))
+        if (TryApplyContainerOuterLinearChainDrag(container, group.vertexId, newPoint, out Vector3 chainOuterPoint))
         {
             if (draggingGroup == group &&
                 group.vertexId > 0 &&
                 groupsByVertexId.TryGetValue(group.vertexId, out VertexGroup rebuiltDraggingGroup))
             {
                 draggingGroup = rebuiltDraggingGroup;
+                group = rebuiltDraggingGroup;
             }
 
+            MoveOtherWallsAtGroup(group, container, chainOuterPoint);
             return true;
         }
 
@@ -105,7 +107,14 @@ public partial class HandleManager
         }
 
         Vector3 appliedOuterPoint = isDraggingStart ? newStart : newEnd;
+        MoveOtherWallsAtGroup(group, container, appliedOuterPoint);
+        return true;
+    }
 
+    // The other walls at the group follow the container's new outer end: containers from their drag-start span,
+    // plain walls by moving their end (rescaling a split chain they lead into).
+    private void MoveOtherWallsAtGroup(VertexGroup group, WallOpeningContainer container, Vector3 appliedOuterPoint)
+    {
         affectedOpeningContainers.Clear();
         affectedWallComponents.Clear();
         for (int i = 0; i < group.endpoints.Count; i++)
@@ -176,8 +185,6 @@ public partial class HandleManager
                 minimumWallLength,
                 wallLengthDisplay);
         }
-
-        return true;
     }
 
     private bool TryApplyContainerOuterLinearChainDrag(

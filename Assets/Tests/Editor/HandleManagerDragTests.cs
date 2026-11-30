@@ -518,6 +518,39 @@ public class HandleManagerDragTests
         Assert.That(Read<bool>(handleManager, "IsDraggingHandle"), Is.False);
     }
 
+    [Test]
+    public void ContainerOuterEndBeforeASplitPoint_TakesTheCornerWallAlong()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 1, 2, false, true, 5f, 2f);
+        Component tail = CreateWall(new Vector3(10f, 0f, 0f), new Vector3(14f, 0f, 0f), 2, 3, true, false);
+        Component corner = CreateWall(new Vector3(0f, 0f, -10f), new Vector3(0f, 0f, 0f), 4, 1);
+
+        BeginDrag(1);
+        DragTo(new Vector3(-7f, 0f, 0f));
+
+        AssertXZ(Read<Vector3>(container, "WallStart"), -7f, 0f);
+        AssertXZ(EndOf(tail), 14f, 0f);
+        AssertXZ(EndOf(corner), -7f, 0f);
+        AssertXZ(StartOf(corner), 0f, -10f);
+    }
+
+    [Test]
+    public void PlainOuterEndBeforeASplitPoint_RotatingTheChain_KeepsItJoinedAtTheSplit()
+    {
+        CreateOpeningManager();
+        Component plain = CreateWall(new Vector3(-10f, 0f, 0f), new Vector3(0f, 0f, 0f), 21, 11, false, true);
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, true, false, 5f, 2f);
+
+        BeginDrag(21);
+        DragTo(new Vector3(-10f, 0f, 8f));
+
+        Vector3 split = EndOf(plain);
+        AssertXZ(StartOf(plain), -10f, 8f);
+        AssertXZ(Read<Vector3>(container, "WallStart"), split.x, split.z);
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 10f, 0f);
+    }
+
     // ---- Split point between two containers ----
 
     [Test]

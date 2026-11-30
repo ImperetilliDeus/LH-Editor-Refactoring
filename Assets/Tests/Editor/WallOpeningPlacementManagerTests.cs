@@ -418,6 +418,7 @@ public class WallOpeningPlacementManagerTests
                     typeof(Vector3),
                     GetAssemblyType("OpeningLayoutSnapshot"),
                     typeof(bool),
+                    typeof(bool),
                 })
             ?.Invoke(
                 manager,
@@ -427,6 +428,7 @@ public class WallOpeningPlacementManagerTests
                     new Vector3(0f, 0f, 0f),
                     new Vector3(12f, 0f, 0f),
                     baselineSnapshot,
+                    false,
                     false,
                 });
 

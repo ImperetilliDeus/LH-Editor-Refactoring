@@ -148,13 +148,13 @@ export function App() {
     target.addEventListener('pointercancel', end);
   };
 
-  // Drawing is not selecting: the selected wall or opening, its highlight and its panel go away.
-  const startDrawing = () => {
-    if (editor && plan && plan.selectedWall >= 0) {
+  // Drawing and splitting are not selecting: the selected wall or opening, its highlight and its panel go away.
+  const startTool = (next: EditTool) => {
+    if (next !== 'select' && editor && plan && plan.selectedWall >= 0) {
       handleResult(editor.select(-1));
     }
 
-    setTool('draw');
+    setTool(next);
   };
 
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
@@ -232,8 +232,11 @@ export function App() {
           <button type="button" className={`tool-button${tool === 'select' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('select')}>
             선택
           </button>
-          <button type="button" className={`tool-button${tool === 'draw' ? ' active' : ''}`} disabled={!editor} onClick={startDrawing}>
+          <button type="button" className={`tool-button${tool === 'draw' ? ' active' : ''}`} disabled={!editor} onClick={() => startTool('draw')}>
             벽 그리기
+          </button>
+          <button type="button" className={`tool-button${tool === 'split' ? ' active' : ''}`} disabled={!editor} onClick={() => startTool('split')}>
+            분할점
           </button>
         </div>
         <span className="toolbar-separator" />
@@ -310,14 +313,21 @@ export function App() {
                 <li><span className="swatch furniture" />가구</li>
               </ul>
               <ul className="hint">
-                {tool === 'draw' ? (
+                {tool === 'draw' && (
                   <>
                     <li>클릭할 때마다 벽이 이어집니다. 오른쪽 클릭이나 Esc로 끝냅니다.</li>
                     <li>Alt: 격자, Shift: 축 고정, Ctrl: 꼭짓점 스냅</li>
                   </>
-                ) : (
+                )}
+                {tool === 'split' && (
                   <>
-                    <li>네모 손잡이를 끌어 끝점을 옮깁니다. 빨간 손잡이(분할점)는 아직 옮길 수 없습니다.</li>
+                    <li>벽을 클릭하면 그 위치에 분할점(빨간 손잡이)이 생겨 벽이 둘로 나뉩니다.</li>
+                    <li>문·창 위에는 만들 수 없습니다. 분할점은 지울 수 없습니다(편집기와 같음).</li>
+                  </>
+                )}
+                {tool === 'select' && (
+                  <>
+                    <li>네모 손잡이를 끌어 끝점을 옮깁니다. 빨간 손잡이(분할점)는 벽 선을 따라서만 움직이고, 놓을 때 지나간 문·창은 옆 벽으로 넘어갑니다.</li>
                     <li>벽을 클릭해 선택하고 Delete로 지웁니다. 선택한 벽에 문·창을 추가할 수 있습니다.</li>
                     <li>문·창을 클릭해 선택하고, 끌어서 벽을 따라 옮깁니다. 짧은 선이 앞면 쪽입니다.</li>
                     <li>빈 곳을 끌어 이동, 휠로 확대·축소</li>
