@@ -224,7 +224,7 @@ LhSceneExporter
 | 웹 2 | export: 불러오기 전처리를 코어로(`LhWorkStateNormalizer`, `LhWorkStateOpenings`, `WallNames`), 카탈로그 데이터 추출(`LhWebCatalogData`, 메뉴 `LH/Web/Export Catalog Data`, `web/data/lh-catalog.json`), 작업 상태 → export 스냅샷(`LhWorkStateExportSnapshotBuilder`), 관리 `Euler`·`LookRotation`, 웹 `ExportScene`. golden legacy·extended와 1e-3 이내 일치 | 완료 |
 | 웹 3a | 벽 편집 + 저장: 편집 규칙을 코어로(`WallSnapRules`, `WallVertexGraph`, `LinearSplitChainPlanner.TryBuildChain`, `OpeningSpanChange`, `WallPropertyRules`, 편집기는 이것을 호출), 불러오기 재현을 export·저장이 함께 씀(`LhWorkStateLoadReplay`), 작업 상태 → 저장 스냅샷(`LhWorkStateSaveSnapshotBuilder`, golden `*.resaved.lhscene`과 일치), 웹 편집 세션(`EditSession`, `EditApi`)과 화면(그리기·선택 도구, 속성 패널, 저장) | 완료 |
 | 웹 3b-1 | 문·창 편집: 편집기 문·창 패널의 규칙을 코어로(`OpeningEditRules`: 추가, 폭·높이·깊이·하단 높이, 모델 변경, 앞면 뒤집기, 편집기는 이것을 호출), 웹 카탈로그에 문·창 크기 정보와 SampleScene 기본값, 웹 세션·화면(추가, 드래그 이동, 문·창 패널, 앞면 표시) | 완료 |
-| 웹 3b-2 | 분할점 만들기·드래그·재분배 | 예정 |
+| 웹 3b-2 | 분할점: 드래그 제한·검증(`SplitPointDragRules`), 분할·재분배의 꼭짓점 id·분할 표시(`OpeningContainerSplitPlanner.PlanSplit`·`TryPlanRepartition`, `WallSplitSide`), 방 벽 id 교체(`RoomData.ReplaceWallIds`, `LhWorkStateRoomWallIds`)를 코어로(편집기 `HandleManager`·`WallOpeningPlacementManager`는 이것을 호출), 웹 세션·"분할점" 도구 | 완료 |
 | 웹 3c | 방과 가구 편집 | 예정 |
 
 ### 프론트와 백엔드

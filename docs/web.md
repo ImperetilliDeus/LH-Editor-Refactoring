@@ -2,9 +2,9 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 3b-1 (문·창 편집)
+## 현재 단계: 웹 3b-2 (분할점)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1)을 더했습니다. 분할점 만들기·드래그(웹 3b-2)와 방·가구 편집(웹 3c)은 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2)를 더했습니다. 방·가구 편집(웹 3c)은 아직 없습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -21,7 +21,7 @@
   - 반대쪽 끝이 분할점이면 일직선 벽 사슬 전체가 비율대로 늘거나 줄어듭니다.
   - 문·창이 있는 벽은 드래그 시작 상태를 기준으로 계산합니다. 문·창 위를 넘어 줄어들지 않고, 문·창은 움직이지 않은 끝을 기준으로 제자리를 지킵니다.
   - 다른 꼭짓점 0.12 안에서 놓으면 그 꼭짓점 위로 붙고 같은 id가 됩니다.
-  - 빨간 손잡이는 분할점입니다. 웹에서는 아직 옮길 수 없습니다.
+  - 빨간 손잡이는 분할점입니다. 웹 3b-2 절을 봅니다.
   - 벽을 클릭하면 선택됩니다(주황색). 빈 곳을 클릭하면 선택이 풀리고, 빈 곳을 끌면 화면이 이동합니다.
 - 오른쪽 패널: 선택한 벽의 길이(mm)·높이·두께를 고칩니다. Enter를 누르거나 칸을 벗어나면 적용됩니다.
   - 길이: "시작점 고정"이면 끝점이, "끝점 고정"이면 시작점이 움직입니다. 움직인 끝의 꼭짓점을 쓰는 벽도 따라옵니다.
@@ -71,12 +71,39 @@
   - 수치 제한은 `OpeningLayoutService`·`OpeningNewSizeRules`가 정합니다.
   - 카탈로그의 문·창 크기 정보와 SampleScene의 기본값은 `web/data/lh-catalog.json`에서 읽습니다.
 
+### 분할점 (웹 3b-2)
+
+- 만들기: 툴바의 "분할점" 도구를 고르고 벽을 클릭합니다.
+  - 클릭점을 벽에 투영한 위치에서 벽이 둘로 나뉘고, 나뉜 끝이 분할점(빨간 손잡이)이 됩니다.
+  - 계속 클릭해 여러 개 만들 수 있습니다.
+  - 벽 끝에서 0.01 안이나 문·창 위에는 만들지 않고 이유를 보여 줍니다.
+  - 문·창이 있는 벽은 문·창이 있는 쪽으로 나뉩니다. 문·창이 없는 쪽은 일반 벽이 됩니다.
+  - 나뉜 두 벽은 새 id를 받아 벽 목록 끝에 붙고, 앞쪽 벽이 선택됩니다.
+  - 그 벽을 쓰던 방은 두 새 벽을 대신 씁니다(`wallIds`, 수동 선택, 걸레받이 제외).
+  - 분할점을 지우는 기능은 편집기에도 웹에도 없습니다.
+- 드래그: "선택" 도구에서 빨간 손잡이를 끕니다.
+  - 그 점에서 만나는 일직선 벽들 위로만 움직이고, 끝에서 0.01 안으로는 가지 않습니다. 스냅과 병합은 없습니다.
+  - 문·창이 있는 벽에서는 문·창 위에 멈추지 않고 가까운 가장자리 바깥으로 밀립니다.
+  - 문·창을 지나쳐 갈 수는 있지만, 그 벽은 문·창을 모두 담을 만큼의 길이는 남깁니다.
+  - 벽이 너무 짧아지는 위치는 무시하고 직전 위치에 둡니다.
+- 놓을 때(재분배): 드래그 시작 때 문·창이 있던 벽이 놓은 점에서 일반 벽과 만나고 지나간 문·창이 있으면, 두 벽이 새 벽 둘로 바뀝니다. 지나간 문·창은 일반 벽 쪽 벽으로 넘어갑니다.
+  - 이 규칙은 분할점이 아닌 끝을 끌어 놓을 때도 같습니다(편집기와 같음).
+- 동작 방식
+  - 드래그 제한·검증은 코어의 `SplitPointDragRules`가 정합니다.
+  - 분할과 재분배의 꼭짓점 id·분할 표시는 `OpeningContainerSplitPlanner.PlanSplit`·`TryPlanRepartition`이, 방 벽 id 교체는 `LhWorkStateRoomWallIds`가 정합니다.
+  - 편집기의 `HandleManager`·`WallOpeningPlacementManager`도 같은 코어 코드를 호출합니다.
+
 ### 편집기와 다른 점 (웹 3a)
 
 - 편집기는 꼭짓점 스냅 거리를 화면 픽셀로 잽니다. 웹은 월드 단위(10)로 잽니다.
 - 편집기는 벽을 더블클릭해 그리기를 시작합니다. 웹은 "벽 그리기" 도구를 고르면 바로 그립니다.
-- 분할점 드래그와, 분할점 끝을 끈 뒤 문·창이 있는 벽과 옆 일반 벽 사이의 재분배(`TryRepartitionContainerWithAdjacentWallAtSplit`)는 하지 않습니다.
 - 다중 선택은 없습니다(편집기도 편집 모드는 단일 선택).
+
+### 편집기와 다른 점 (웹 3b-2)
+
+- 재분배 뒤 방: 편집기는 방 그래프 전체를 다시 맞춥니다. 웹은 방 그래프가 없으므로, 분할과 같은 규칙(지운 벽 id를 겹치는 새 벽 id로)으로 방의 벽 id를 바꿉니다.
+- 분할 뒤 선택: 편집기는 문·창이 있는 벽을 나누면 분할점에 가장 가까운 보이는 조각을 선택합니다. 웹은 앞쪽 벽을 선택합니다.
+- 편집기는 "분할점 추가" 버튼을 누른 뒤 벽을 한 번 클릭합니다. 웹은 "분할점" 도구를 고른 동안 클릭할 때마다 만듭니다.
 
 ### 편집기와 다른 점 (웹 3b-1)
 
@@ -129,8 +156,8 @@
 | `web/LH.Web.Plan` | `.lhscene`(`LhWorkStateDto`)을 평면도 데이터(`FloorPlan`)로 바꾸는 .NET 라이브러리. 코어(`core/LH.Core`)를 참조하고, JSON은 System.Text.Json 소스 생성으로 씁니다 |
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
-| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`) |
+| `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
 | `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
@@ -165,11 +192,10 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`와 `OpeningEditRulesTests`(둘 다 양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **웹 3b-2: 분할점**: 분할점 만들기, 벽 선을 따라 드래그, 놓을 때 문·창이 있는 벽과 옆 벽 사이의 재분배. 계산은 이미 코어에 있고(`OpeningContainerSplitPlanner`, `LinearSplitChainPlanner.TryGetSplitPointDragSegment`, `OpeningContainerEndpointDrag`), 편집기 `HandleManager.Drag`·`WallOpeningPlacementManager.LayoutContainers`에 남은 흐름을 코어로 옮깁니다.
 - **웹 3c: 방과 가구**: 방 만들기·편집, 가구 배치.
