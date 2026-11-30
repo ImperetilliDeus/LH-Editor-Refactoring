@@ -7,6 +7,26 @@ import type { EditResult, FloorPlan, PlanOpeningType } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
+const PanelWidthKey = 'lh.sidePanelWidth';
+const MinPanelWidth = 200;
+const MaxPanelWidth = 600;
+// The plan always keeps at least this much room when the panel is widened.
+const MinPlanWidth = 240;
+
+function clampPanelWidth(width: number): number {
+  const max = Math.max(MinPanelWidth, Math.min(MaxPanelWidth, window.innerWidth - MinPlanWidth));
+  return Math.round(Math.min(Math.max(width, MinPanelWidth), max));
+}
+
+function readPanelWidth(): number {
+  try {
+    const stored = Number(window.localStorage.getItem(PanelWidthKey));
+    return clampPanelWidth(Number.isFinite(stored) && stored > 0 ? stored : 240);
+  } catch {
+    return 240;
+  }
+}
+
 // The editor writes .lhscene files as UTF-8 with a byte order mark.
 const ByteOrderMark = '﻿';
 
@@ -19,6 +39,7 @@ export function App() {
   const [tool, setTool] = useState<EditTool>('select');
   const [fitKey, setFitKey] = useState(0);
   const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
+  const [panelWidth, setPanelWidth] = useState(readPanelWidth);
   const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
 
   const core = coreState.status === 'ready' ? coreState.core : null;
@@ -100,6 +121,42 @@ export function App() {
     setFitKey((key) => key + 1);
   };
 
+  // Dragging the panel's left edge sets its width; the width is remembered in this browser.
+  const handleResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const target = event.currentTarget;
+    target.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = panelWidth;
+    let width = startWidth;
+    const move = (moveEvent: PointerEvent) => {
+      width = clampPanelWidth(startWidth + startX - moveEvent.clientX);
+      setPanelWidth(width);
+    };
+    const end = () => {
+      target.removeEventListener('pointermove', move);
+      target.removeEventListener('pointerup', end);
+      target.removeEventListener('pointercancel', end);
+      try {
+        window.localStorage.setItem(PanelWidthKey, String(width));
+      } catch {
+        // Not remembered when storage is unavailable.
+      }
+    };
+    target.addEventListener('pointermove', move);
+    target.addEventListener('pointerup', end);
+    target.addEventListener('pointercancel', end);
+  };
+
+  // Drawing is not selecting: the selected wall or opening, its highlight and its panel go away.
+  const startDrawing = () => {
+    if (editor && plan && plan.selectedWall >= 0) {
+      handleResult(editor.select(-1));
+    }
+
+    setTool('draw');
+  };
+
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
 
   const download = (text: string, name: string, type: string) => {
@@ -175,7 +232,7 @@ export function App() {
           <button type="button" className={`tool-button${tool === 'select' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('select')}>
             선택
           </button>
-          <button type="button" className={`tool-button${tool === 'draw' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('draw')}>
+          <button type="button" className={`tool-button${tool === 'draw' ? ' active' : ''}`} disabled={!editor} onClick={startDrawing}>
             벽 그리기
           </button>
         </div>
@@ -194,7 +251,8 @@ export function App() {
       </header>
       <main className="workspace">
         <PlanCanvas plan={plan} editor={editor} tool={tool} fitKey={fitKey} onResult={handleResult} />
-        <aside className="side-panel">
+        <div className="panel-resizer" role="separator" aria-orientation="vertical" aria-label="패널 폭 조절" onPointerDown={handleResizeStart} />
+        <aside className="side-panel" style={{ width: panelWidth }}>
           {fileName && <h2>{fileName}</h2>}
           {error && <p className="error">{error}</p>}
           {messages.length > 0 && (

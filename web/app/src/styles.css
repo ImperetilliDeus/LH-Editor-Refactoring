@@ -104,7 +104,24 @@ body,
   cursor: pointer;
 }
 
+.panel-resizer {
+  flex: 0 0 6px;
+  margin-right: -3px;
+  margin-left: -3px;
+  position: relative;
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.panel-resizer:hover,
+.panel-resizer:active {
+  background: rgba(74, 111, 216, 0.35);
+}
+
 .side-panel {
+  flex-shrink: 0;
+  box-sizing: border-box;
   width: 240px;
   padding: 12px 16px;
   overflow-y: auto;
