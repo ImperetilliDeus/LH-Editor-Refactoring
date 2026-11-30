@@ -726,7 +726,7 @@ public class RoomManager : MonoBehaviour
     {
         EnsureRoomRoot();
 
-        GameObject roomObject = new GameObject($"Room_{allRooms.Count}");
+        GameObject roomObject = new GameObject(WallNames.RoomObjectName(allRooms.Count));
         roomObject.transform.SetParent(roomRoot, false);
         LayerUtility.ApplyLayer(roomObject, LayerUtility.FloorLayerName, false);
 

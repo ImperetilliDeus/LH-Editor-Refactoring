@@ -3,7 +3,6 @@ using UnityEngine;
 
 public static class WallNamingUtility
 {
-    private const string WallNamePrefix = "wall";
     private const string ContainerSegmentName = "Segment";
     private static readonly List<Wall> CachedWalls = new List<Wall>();
     private static readonly List<Transform> CachedRoots = new List<Transform>();
@@ -38,11 +37,9 @@ public static class WallNamingUtility
             return;
         }
 
-        int digits = Mathf.Max(2, renamableCount.ToString().Length);
         for (int i = 0; i < CachedRoots.Count; i++)
         {
-            Transform root = CachedRoots[i];
-            root.name = $"{WallNamePrefix}{(i + 1).ToString().PadLeft(digits, '0')}";
+            CachedRoots[i].name = WallNames.RootName(i, renamableCount);
         }
     }
 
