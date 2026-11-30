@@ -201,10 +201,15 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
 
     const center = toScreen(averagePoint(room.outline));
     context.fillStyle = Colors.roomLabel;
-    context.fillText(room.name, center.x, center.y);
+    context.fillText(room.name, center.x, center.y - 8);
+    if (room.roomTypeKey && room.roomTypeKey !== room.name) {
+      context.fillText(`(${room.roomTypeKey})`, center.x, center.y + 8);
+    }
   }
 
-  context.textAlign = 'left';
+  // Furniture names sit below their dot so they do not cover the room names drawn at room centres.
+  context.textAlign = 'center';
+  context.textBaseline = 'top';
   for (const item of plan.furniture) {
     if (!item.isPlaced) {
       continue;
@@ -216,7 +221,7 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     context.fillStyle = Colors.furniture;
     context.fill();
     context.fillStyle = Colors.furnitureLabel;
-    context.fillText(item.name || item.catalogCode, position.x + 7, position.y);
+    context.fillText(item.name || item.catalogCode, position.x, position.y + 6);
   }
 }
 

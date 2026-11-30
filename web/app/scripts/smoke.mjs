@@ -36,6 +36,24 @@ for (const expected of expectations) {
   failed ||= !ok;
 }
 
+for (const expected of expectations) {
+  const text = readFileSync(join(goldenDir, expected.file), 'utf8');
+  for (const mode of ['legacy', 'extended']) {
+    const result = JSON.parse(core.ExportScene(text, mode));
+    let ok = result.ok;
+    let detail = result.ok ? `${result.json.length} chars` : `${result.error} ${result.errors.join(' ')}`;
+    if (ok) {
+      const scene = JSON.parse(result.json);
+      const walls = scene.wallData;
+      ok = Array.isArray(walls) && walls.length === expected.walls;
+      detail += `, ${Array.isArray(walls) ? walls.length : 0} walls`;
+    }
+
+    console.log(`${ok ? 'ok  ' : 'FAIL'} export ${mode} ${expected.file} ${detail}`);
+    failed ||= !ok;
+  }
+}
+
 const broken = JSON.parse(core.LoadPlan('{ not json'));
 console.log(`${broken.ok ? 'FAIL' : 'ok  '} unreadable text is reported: ${broken.error}`);
 failed ||= broken.ok;

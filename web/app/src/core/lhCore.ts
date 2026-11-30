@@ -1,9 +1,21 @@
 import type { PlanLoadResult } from '../plan/types';
 
+export type ExportMode = 'legacy' | 'extended';
+
+// web/LH.Web.Plan/SceneExporter.cs SceneExportResult.
+export interface SceneExportResult {
+  ok: boolean;
+  error: string;
+  json: string;
+  warnings: string[];
+  errors: string[];
+}
+
 // The [JSExport] methods of web/LH.Web.Interop/LhCoreExports.cs.
 interface LhCoreExports {
   CoreVersion(): string;
   LoadPlan(lhsceneText: string): string;
+  ExportScene(lhsceneText: string, mode: string): string;
 }
 
 interface DotnetRuntime {
@@ -14,6 +26,7 @@ interface DotnetRuntime {
 export interface LhCore {
   version: string;
   loadPlan(lhsceneText: string): PlanLoadResult;
+  exportScene(lhsceneText: string, mode: ExportMode): SceneExportResult;
 }
 
 let corePromise: Promise<LhCore> | null = null;
@@ -33,5 +46,6 @@ async function startCore(): Promise<LhCore> {
   return {
     version: core.CoreVersion(),
     loadPlan: (lhsceneText) => JSON.parse(core.LoadPlan(lhsceneText)) as PlanLoadResult,
+    exportScene: (lhsceneText, mode) => JSON.parse(core.ExportScene(lhsceneText, mode)) as SceneExportResult,
   };
 }

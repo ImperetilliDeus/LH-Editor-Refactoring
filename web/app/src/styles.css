@@ -191,3 +191,24 @@ body,
 .hint {
   color: #888;
 }
+
+.export-button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #6c7480;
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.export-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.export-messages {
+  padding-left: 18px;
+  color: #3d5a80;
+  word-break: break-word;
+}

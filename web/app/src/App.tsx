@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadCore, type LhCore } from './core/lhCore';
+import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas } from './plan/PlanCanvas';
 import type { FloorPlan } from './plan/types';
 
@@ -9,7 +9,9 @@ export function App() {
   const [coreState, setCoreState] = useState<CoreState>({ status: 'loading' });
   const [plan, setPlan] = useState<FloorPlan | null>(null);
   const [fileName, setFileName] = useState('');
+  const [fileText, setFileText] = useState('');
   const [error, setError] = useState('');
+  const [exportMessages, setExportMessages] = useState<string[]>([]);
 
   useEffect(() => {
     loadCore()
@@ -24,10 +26,36 @@ export function App() {
       return;
     }
 
-    const result = coreState.core.loadPlan(await file.text());
+    const text = await file.text();
+    const result = coreState.core.loadPlan(text);
     setFileName(file.name);
+    setFileText(result.ok ? text : '');
     setError(result.ok ? '' : result.error);
+    setExportMessages([]);
     setPlan(result.ok ? result.plan : null);
+  };
+
+  // Same JSON the editor's export writes; the file is offered as a download.
+  const handleExport = (mode: ExportMode) => {
+    if (coreState.status !== 'ready' || !fileText) {
+      return;
+    }
+
+    const result = coreState.core.exportScene(fileText, mode);
+    const messages = [...result.warnings, ...result.errors];
+    if (!result.ok) {
+      setExportMessages([`내보내기 실패: ${result.error}`, ...messages]);
+      return;
+    }
+
+    setExportMessages(messages.length > 0 ? messages : [`${mode} 형식으로 내보냈습니다.`]);
+    const baseName = fileName.replace(/\.[^.]+$/, '') || 'scene';
+    const url = URL.createObjectURL(new Blob([result.json], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${baseName}.${mode}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const openingCount = plan ? plan.walls.reduce((sum, wall) => sum + wall.openings.length, 0) : 0;
@@ -41,6 +69,12 @@ export function App() {
           .lhscene 열기
           <input type="file" accept=".lhscene,.json" onChange={handleFile} disabled={coreState.status !== 'ready'} />
         </label>
+        <button type="button" className="export-button" disabled={!plan} onClick={() => handleExport('legacy')}>
+          내보내기 (legacy)
+        </button>
+        <button type="button" className="export-button" disabled={!plan} onClick={() => handleExport('extended')}>
+          내보내기 (extended)
+        </button>
         <span className="core-status">
           {coreState.status === 'loading' && '코어 불러오는 중…'}
           {coreState.status === 'ready' && `코어 ${coreState.core.version}`}
@@ -52,6 +86,13 @@ export function App() {
         <aside className="side-panel">
           {fileName && <h2>{fileName}</h2>}
           {error && <p className="error">{error}</p>}
+          {exportMessages.length > 0 && (
+            <ul className="export-messages">
+              {exportMessages.map((message, index) => (
+                <li key={index}>{message}</li>
+              ))}
+            </ul>
+          )}
           {plan && (
             <>
               <dl className="summary">

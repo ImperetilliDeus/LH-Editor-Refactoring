@@ -21,5 +21,12 @@ namespace LH.Web.Interop
         {
             return FloorPlanJson.Serialize(FloorPlanBuilder.Load(lhsceneText));
         }
+
+        // mode is "legacy" or "extended". Never throws: { ok, error, json, warnings, errors }.
+        [JSExport]
+        public static string ExportScene(string lhsceneText, string mode)
+        {
+            return FloorPlanJson.Serialize(SceneExporter.Export(lhsceneText, mode));
+        }
     }
 }

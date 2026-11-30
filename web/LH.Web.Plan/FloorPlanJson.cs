@@ -6,6 +6,7 @@ namespace LH.Web.Plan
     // Source-generated, so the trimmed browser build keeps every property it writes.
     [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
     [JsonSerializable(typeof(PlanLoadResult))]
+    [JsonSerializable(typeof(SceneExportResult))]
     internal sealed partial class FloorPlanJsonContext : JsonSerializerContext
     {
     }
@@ -15,6 +16,11 @@ namespace LH.Web.Plan
         public static string Serialize(PlanLoadResult result)
         {
             return JsonSerializer.Serialize(result, FloorPlanJsonContext.Default.PlanLoadResult);
+        }
+
+        public static string Serialize(SceneExportResult result)
+        {
+            return JsonSerializer.Serialize(result, FloorPlanJsonContext.Default.SceneExportResult);
         }
     }
 }
