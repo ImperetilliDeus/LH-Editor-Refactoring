@@ -1,4 +1,4 @@
-import type { EditResult, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
+import type { EditResult, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -31,6 +31,19 @@ interface LhCoreExports {
   EditSetThickness(thickness: number): string;
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
+  EditFurnitureItems(): string;
+  EditBeginFurniturePlacement(itemCode: string, location: string): string;
+  EditPreviewFurniture(x: number, y: number): string;
+  EditCommitFurniture(): string;
+  EditCancelFurniturePlacement(): string;
+  EditFurnitureAt(x: number, y: number): string;
+  EditSelectFurniture(index: number): string;
+  EditBeginFurnitureMove(index: number, x: number, y: number): string;
+  EditMoveFurniture(x: number, y: number): string;
+  EditEndFurnitureMove(): string;
+  EditRotateFurniture(direction: number): string;
+  EditSetFurnitureLocation(location: string): string;
+  EditDeleteSelectedFurniture(): string;
   EditRoomTypes(): string;
   EditRoomAt(x: number, y: number): string;
   EditSnapRoomPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, draftJson: string, modifiers: number): string;
@@ -82,6 +95,19 @@ export interface LhEditor {
   setThickness(thickness: number): EditResult;
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
+  furnitureItems(): PlanFurnitureItem[];
+  beginFurniturePlacement(itemCode: string, location: string): EditResult;
+  previewFurniture(point: PlanPoint): EditResult;
+  commitFurniture(): EditResult;
+  cancelFurniturePlacement(): EditResult;
+  furnitureAt(point: PlanPoint): number;
+  selectFurniture(index: number): EditResult;
+  beginFurnitureMove(index: number, point: PlanPoint): EditResult;
+  moveFurniture(point: PlanPoint): EditResult;
+  endFurnitureMove(): EditResult;
+  rotateFurniture(direction: number): EditResult;
+  setFurnitureLocation(location: string): EditResult;
+  deleteSelectedFurniture(): EditResult;
   roomTypes(): string[];
   roomAt(point: PlanPoint): number;
   snapRoomPoint(point: PlanPoint, anchor: PlanPoint | null, draft: PlanPoint[], modifiers: number): PlanPoint;
@@ -166,6 +192,19 @@ function createEditor(core: LhCoreExports): LhEditor {
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
+    furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],
+    beginFurniturePlacement: (itemCode, location) => parse(core.EditBeginFurniturePlacement(itemCode, location)),
+    previewFurniture: (point) => parse(core.EditPreviewFurniture(point.x, point.y)),
+    commitFurniture: () => parse(core.EditCommitFurniture()),
+    cancelFurniturePlacement: () => parse(core.EditCancelFurniturePlacement()),
+    furnitureAt: (point) => parse(core.EditFurnitureAt(point.x, point.y)).index,
+    selectFurniture: (index) => parse(core.EditSelectFurniture(index)),
+    beginFurnitureMove: (index, point) => parse(core.EditBeginFurnitureMove(index, point.x, point.y)),
+    moveFurniture: (point) => parse(core.EditMoveFurniture(point.x, point.y)),
+    endFurnitureMove: () => parse(core.EditEndFurnitureMove()),
+    rotateFurniture: (direction) => parse(core.EditRotateFurniture(direction)),
+    setFurnitureLocation: (location) => parse(core.EditSetFurnitureLocation(location)),
+    deleteSelectedFurniture: () => parse(core.EditDeleteSelectedFurniture()),
     roomTypes: () => parse(core.EditRoomTypes()).roomTypes ?? [],
     roomAt: (point) => parse(core.EditRoomAt(point.x, point.y)).index,
     snapRoomPoint: (point, anchor, draft, modifiers) => {

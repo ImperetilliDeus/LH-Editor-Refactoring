@@ -10,7 +10,7 @@ interface View {
   offsetY: number;
 }
 
-export type EditTool = 'select' | 'draw' | 'split' | 'room';
+export type EditTool = 'select' | 'draw' | 'split' | 'room' | 'furniture';
 
 const FitPadding = 40;
 const MinWallPixels = 2;
@@ -48,6 +48,9 @@ const Colors = {
   door: '#8a5a2b',
   window: '#3a8fd6',
   furniture: '#c0392b',
+  furnitureFill: 'rgba(192, 57, 43, 0.14)',
+  furnitureValid: 'rgba(39, 174, 96, 0.35)',
+  furnitureInvalid: 'rgba(214, 69, 65, 0.35)',
   furnitureLabel: '#5a2a24',
   handle: '#ffffff',
   handleStroke: '#2b2b2b',
@@ -61,7 +64,10 @@ interface PlanCanvasProps {
   tool: EditTool;
   // Changes when a document is opened or created; the view then fits the plan.
   fitKey: number;
+  // A piece chosen in the furniture menu follows the pointer until it is placed or cancelled.
+  placingFurniture: boolean;
   onResult(result: EditResult): void;
+  onFurniturePlacementEnded(): void;
 }
 
 // What the left button is doing in the select tool.
@@ -70,9 +76,10 @@ type Gesture =
   | { kind: 'handle'; vertexId: number; startX: number; startY: number; dragging: boolean }
   | { kind: 'opening'; wallIndex: number; openingIndex: number; startX: number; startY: number; dragging: boolean }
   | { kind: 'room'; roomIndex: number; start: PlanPoint; startX: number; startY: number; dragging: boolean }
-  | { kind: 'roomVertex'; vertexIndex: number; startX: number; startY: number; dragging: boolean };
+  | { kind: 'roomVertex'; vertexIndex: number; startX: number; startY: number; dragging: boolean }
+  | { kind: 'furniture'; index: number; start: PlanPoint; startX: number; startY: number; dragging: boolean };
 
-export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasProps) {
+export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onResult, onFurniturePlacementEnded }: PlanCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
@@ -137,6 +144,10 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
       if (event.key === 'Escape') {
         setAnchor(null);
         setRoomDraft([]);
+        if (tool === 'furniture' && placingFurniture && editor) {
+          apply(editor.cancelFurniturePlacement());
+          onFurniturePlacementEnded();
+        }
       } else if (event.key === 'Enter' && tool === 'room' && editor && roomDraft.length >= 3) {
         if (apply(editor.addRoom(roomDraft)).ok) {
           setRoomDraft([]);
@@ -217,6 +228,27 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
     }
 
     const point = toPlan(event);
+    if (tool === 'furniture') {
+      if (!placingFurniture) {
+        return;
+      }
+
+      if (event.button === 2) {
+        apply(editor.cancelFurniturePlacement());
+        onFurniturePlacementEnded();
+        return;
+      }
+
+      if (event.button === 0) {
+        apply(editor.previewFurniture(point));
+        if (apply(editor.commitFurniture()).ok) {
+          onFurniturePlacementEnded();
+        }
+      }
+
+      return;
+    }
+
     if (tool === 'room') {
       if (event.button === 2) {
         setRoomDraft([]);
@@ -295,8 +327,9 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
     const handle = plan ? findHandle(plan, point, view.scale) : null;
     const roomVertex = plan && !handle ? findRoomVertex(plan, point, view.scale) : -1;
     const opening = plan && !handle && roomVertex < 0 ? findOpening(plan, point, view.scale) : null;
-    const onWall = plan && !handle && roomVertex < 0 && !opening ? findWall(plan, point, view.scale) >= 0 : false;
-    const roomIndex = plan && !handle && roomVertex < 0 && !opening && !onWall ? editor.roomAt(point) : -1;
+    const piece = plan && !handle && roomVertex < 0 && !opening ? editor.furnitureAt(point) : -1;
+    const onWall = plan && !handle && roomVertex < 0 && !opening && piece < 0 ? findWall(plan, point, view.scale) >= 0 : false;
+    const roomIndex = plan && !handle && roomVertex < 0 && !opening && piece < 0 && !onWall ? editor.roomAt(point) : -1;
     const start = { startX: event.clientX, startY: event.clientY, dragging: false };
     if (handle) {
       gestureRef.current = { kind: 'handle', vertexId: handle.vertexId, ...start };
@@ -304,6 +337,8 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
       gestureRef.current = { kind: 'roomVertex', vertexIndex: roomVertex, ...start };
     } else if (opening) {
       gestureRef.current = { kind: 'opening', ...opening, ...start };
+    } else if (piece >= 0) {
+      gestureRef.current = { kind: 'furniture', index: piece, start: point, ...start };
     } else if (roomIndex >= 0) {
       gestureRef.current = { kind: 'room', roomIndex, start: point, ...start };
     } else {
@@ -326,6 +361,10 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
     if (tool === 'room' && editor) {
       const last = roomDraft.length > 0 ? roomDraft[roomDraft.length - 1] : null;
       setCursor(editor.snapRoomPoint(toPlan(event), last, roomDraft, modifierBits(event)));
+    }
+
+    if (tool === 'furniture' && editor && placingFurniture) {
+      apply(editor.previewFurniture(toPlan(event)));
     }
 
     const gesture = gestureRef.current;
@@ -356,7 +395,9 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
             ? editor.beginOpeningDrag(gesture.wallIndex, gesture.openingIndex)
             : gesture.kind === 'room'
               ? editor.beginRoomDrag(gesture.roomIndex, gesture.start, modifierBits(event))
-              : editor.beginRoomVertexDrag(gesture.vertexIndex);
+              : gesture.kind === 'furniture'
+                ? editor.beginFurnitureMove(gesture.index, gesture.start)
+                : editor.beginRoomVertexDrag(gesture.vertexIndex);
       if (!apply(began).ok) {
         gestureRef.current = null;
         return;
@@ -371,6 +412,8 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
       apply(editor.dragOpening(toPlan(event)));
     } else if (gesture.kind === 'room') {
       apply(editor.dragRoom(toPlan(event), modifierBits(event)));
+    } else if (gesture.kind === 'furniture') {
+      apply(editor.moveFurniture(toPlan(event)));
     } else {
       apply(editor.dragRoomVertex(toPlan(event), modifierBits(event)));
     }
@@ -396,6 +439,11 @@ export function PlanCanvas({ plan, editor, tool, fitKey, onResult }: PlanCanvasP
 
     if (gesture.kind === 'room') {
       apply(gesture.dragging ? editor.endRoomDrag() : editor.selectRoom(gesture.roomIndex));
+      return;
+    }
+
+    if (gesture.kind === 'furniture') {
+      apply(gesture.dragging ? editor.endFurnitureMove() : editor.selectFurniture(gesture.index));
       return;
     }
 
@@ -471,6 +519,23 @@ function findWall(plan: FloorPlan, point: PlanPoint, scale: number): number {
   });
 
   return best;
+}
+
+function fillOutline(context: CanvasRenderingContext2D, points: PlanPoint[], fill: string, stroke: string, width: number) {
+  context.beginPath();
+  points.forEach((point, index) => {
+    if (index === 0) {
+      context.moveTo(point.x, point.y);
+    } else {
+      context.lineTo(point.x, point.y);
+    }
+  });
+  context.closePath();
+  context.fillStyle = fill;
+  context.fill();
+  context.strokeStyle = stroke;
+  context.lineWidth = width;
+  context.stroke();
 }
 
 // The corner of the selected room under the point, or -1.
@@ -744,12 +809,23 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     }
 
     const position = toScreen(item.position);
-    context.beginPath();
-    context.arc(position.x, position.y, 4, 0, Math.PI * 2);
-    context.fillStyle = Colors.furniture;
-    context.fill();
+    const selected = item.index === plan.selectedFurniture;
+    if (item.footprint.length >= 3) {
+      fillOutline(context, item.footprint.map(toScreen), Colors.furnitureFill, selected ? Colors.selectedRoom : Colors.furniture, selected ? 2.5 : 1);
+    } else {
+      context.beginPath();
+      context.arc(position.x, position.y, 4, 0, Math.PI * 2);
+      context.fillStyle = Colors.furniture;
+      context.fill();
+    }
+
     context.fillStyle = Colors.furnitureLabel;
-    context.fillText(item.name || item.catalogCode, position.x, position.y + 6);
+    context.fillText(item.displayName || item.name || item.catalogCode, position.x, position.y + 6);
+  }
+
+  if (plan.furniturePreview && plan.furniturePreview.footprint.length >= 3) {
+    const valid = plan.furniturePreview.valid;
+    fillOutline(context, plan.furniturePreview.footprint.map(toScreen), valid ? Colors.furnitureValid : Colors.furnitureInvalid, valid ? '#27ae60' : '#d64541', 2);
   }
 
   // Corners of the selected room, round to tell them from the square wall handles.

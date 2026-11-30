@@ -58,7 +58,13 @@ export interface PlanRoom {
 }
 
 export interface PlanFurniture {
+  // Index in the document's furniture.
+  index: number;
   name: string;
+  displayName: string;
+  locationCode: string;
+  // Floor outline when the catalog knows the piece; empty otherwise.
+  footprint: PlanPoint[];
   catalogCode: string;
   exportCode: string;
   position: PlanPoint;
@@ -89,6 +95,10 @@ export interface FloorPlan {
   selectedOpening: number;
   // Index into rooms, or -1.
   selectedRoom: number;
+  // Index of the selected piece (PlanFurniture.index), or -1.
+  selectedFurniture: number;
+  // The piece being placed, or null.
+  furniturePreview: { footprint: PlanPoint[]; valid: boolean } | null;
 }
 
 export interface PlanHandle {
@@ -106,7 +116,16 @@ export interface EditResult {
   text: string;
   openingTypes: PlanOpeningType[] | null;
   roomTypes: string[] | null;
+  furnitureItems: PlanFurnitureItem[] | null;
   index: number;
+  valid: boolean;
+}
+
+// A catalog piece the furniture menu offers (EditApi.cs PlanFurnitureItem).
+export interface PlanFurnitureItem {
+  code: string;
+  displayName: string;
+  location: string;
 }
 
 // A door or window model from the catalog (EditApi.cs PlanOpeningType).

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
+import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
 import { RoomPanel } from './plan/RoomPanel';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
-import type { EditResult, FloorPlan, PlanOpeningType } from './plan/types';
+import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
@@ -41,6 +42,9 @@ export function App() {
   const [fitKey, setFitKey] = useState(0);
   const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
+  const [furnitureItems, setFurnitureItems] = useState<PlanFurnitureItem[]>([]);
+  const [furnitureLocation, setFurnitureLocation] = useState('2');
+  const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
   const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
 
@@ -53,6 +57,7 @@ export function App() {
         setCoreState({ status: 'ready', core: loaded });
         setOpeningTypes(loaded.editor.openingTypes());
         setRoomTypes(loaded.editor.roomTypes());
+        setFurnitureItems(loaded.editor.furnitureItems());
       })
       .catch((reason: unknown) => setCoreState({ status: 'failed', message: String(reason) }));
   }, []);
@@ -82,7 +87,15 @@ export function App() {
         return;
       }
 
-      if (event.key === 'Delete' && editor && plan && plan.selectedRoom >= 0) {
+      // Q and E turn the piece being placed or the selected piece by the tool's step.
+      if ((event.key === 'q' || event.key === 'Q' || event.key === 'e' || event.key === 'E') && editor && plan && (placingCode !== '' || plan.selectedFurniture >= 0)) {
+        handleResult(editor.rotateFurniture(event.key === 'q' || event.key === 'Q' ? -1 : 1));
+        return;
+      }
+
+      if (event.key === 'Delete' && editor && plan && plan.selectedFurniture >= 0) {
+        handleResult(editor.deleteSelectedFurniture());
+      } else if (event.key === 'Delete' && editor && plan && plan.selectedRoom >= 0) {
         handleResult(editor.deleteSelectedRoom());
       } else if (event.key === 'Delete' && editor && plan && plan.selectedWall >= 0) {
         handleResult(plan.selectedOpening >= 0 ? editor.deleteSelectedOpening() : editor.deleteSelected());
@@ -155,11 +168,26 @@ export function App() {
 
   // Drawing and splitting are not selecting: the selected wall, opening or room, its highlight and its panel go away.
   const startTool = (next: EditTool) => {
-    if (next !== 'select' && editor && plan && (plan.selectedWall >= 0 || plan.selectedRoom >= 0)) {
+    if (placingCode !== '' && editor) {
+      handleResult(editor.cancelFurniturePlacement());
+      setPlacingCode('');
+    }
+
+    if (next !== 'select' && editor && plan && (plan.selectedWall >= 0 || plan.selectedRoom >= 0 || plan.selectedFurniture >= 0)) {
       handleResult(editor.select(-1));
     }
 
     setTool(next);
+  };
+
+  const pickFurniture = (item: PlanFurnitureItem) => {
+    if (!editor) {
+      return;
+    }
+
+    const result = editor.beginFurniturePlacement(item.code, furnitureLocation);
+    handleResult(result);
+    setPlacingCode(result.ok ? item.code : '');
   };
 
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
@@ -218,6 +246,7 @@ export function App() {
   const selectedWall = plan && plan.selectedWall >= 0 ? plan.walls[plan.selectedWall] : null;
   const selectedOpening = selectedWall && plan && plan.selectedOpening >= 0 ? selectedWall.openings[plan.selectedOpening] : null;
   const selectedRoom = plan && plan.selectedRoom >= 0 ? plan.rooms[plan.selectedRoom] : null;
+  const selectedFurniture = plan && plan.selectedFurniture >= 0 ? (plan.furniture.find((piece) => piece.index === plan.selectedFurniture) ?? null) : null;
 
   return (
     <div className="app">
@@ -247,6 +276,9 @@ export function App() {
           <button type="button" className={`tool-button${tool === 'room' ? ' active' : ''}`} disabled={!editor} onClick={() => startTool('room')}>
             방 그리기
           </button>
+          <button type="button" className={`tool-button${tool === 'furniture' ? ' active' : ''}`} disabled={!editor} onClick={() => startTool('furniture')}>
+            가구
+          </button>
         </div>
         <span className="toolbar-separator" />
         <button type="button" className="export-button" disabled={!editor} onClick={() => handleExport('legacy')}>
@@ -262,7 +294,15 @@ export function App() {
         </span>
       </header>
       <main className="workspace">
-        <PlanCanvas plan={plan} editor={editor} tool={tool} fitKey={fitKey} onResult={handleResult} />
+        <PlanCanvas
+          plan={plan}
+          editor={editor}
+          tool={tool}
+          fitKey={fitKey}
+          placingFurniture={placingCode !== ''}
+          onResult={handleResult}
+          onFurniturePlacementEnded={() => setPlacingCode('')}
+        />
         <div className="panel-resizer" role="separator" aria-orientation="vertical" aria-label="패널 폭 조절" onPointerDown={handleResizeStart} />
         <aside className="side-panel" style={{ width: panelWidth }}>
           {fileName && <h2>{fileName}</h2>}
@@ -273,6 +313,18 @@ export function App() {
                 <li key={index}>{message}</li>
               ))}
             </ul>
+          )}
+          {editor && tool === 'furniture' && (
+            <FurnitureMenu
+              items={furnitureItems}
+              location={furnitureLocation}
+              activeCode={placingCode}
+              onLocationChange={setFurnitureLocation}
+              onPick={pickFurniture}
+            />
+          )}
+          {editor && selectedFurniture && (
+            <FurniturePanel key={`furniture/${plan?.selectedFurniture}`} piece={selectedFurniture} editor={editor} onResult={handleResult} />
           )}
           {editor && selectedRoom && (
             <RoomPanel key={`room/${plan?.selectedRoom}`} room={selectedRoom} editor={editor} roomTypes={roomTypes} onResult={handleResult} />
@@ -337,6 +389,12 @@ export function App() {
                     <li>문·창 위에는 만들 수 없습니다. 분할점은 지울 수 없습니다(편집기와 같음).</li>
                   </>
                 )}
+                {tool === 'furniture' && (
+                  <>
+                    <li>오른쪽 목록에서 가구를 고르면 포인터를 따라다닙니다. 방 안의 빈 곳(초록)을 클릭해 놓습니다.</li>
+                    <li>Q/E: 15° 회전, Esc나 오른쪽 클릭: 취소</li>
+                  </>
+                )}
                 {tool === 'room' && (
                   <>
                     <li>클릭할 때마다 방의 꼭짓점이 늘어납니다. 첫 점 근처를 클릭하거나 Enter로 닫으면 방이 생깁니다.</li>
@@ -348,6 +406,7 @@ export function App() {
                     <li>네모 손잡이를 끌어 끝점을 옮깁니다. 빨간 손잡이(분할점)는 벽 선을 따라서만 움직이고, 놓을 때 지나간 문·창은 옆 벽으로 넘어갑니다.</li>
                     <li>벽을 클릭해 선택하고 Delete로 지웁니다. 선택한 벽에 문·창을 추가할 수 있습니다.</li>
                     <li>문·창을 클릭해 선택하고, 끌어서 벽을 따라 옮깁니다. 짧은 선이 앞면 쪽입니다.</li>
+                    <li>가구를 클릭해 선택하고 끌어서 옮깁니다. Q/E로 돌리고 Delete로 지웁니다.</li>
                     <li>방 안을 클릭해 선택하고 끌어서 옮깁니다. 선택한 방의 동그란 손잡이로 꼭짓점을 옮깁니다(Alt: 격자, Shift: 벽 면).</li>
                     <li>빈 곳을 끌어 이동, 휠로 확대·축소</li>
                   </>

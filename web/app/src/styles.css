@@ -328,6 +328,38 @@ body,
   margin-top: 4px;
 }
 
+.furniture-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.furniture-item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 8px;
+  border: 1px solid #d6d6d2;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.furniture-item.active {
+  border-color: #e67e22;
+  background: #fff3e6;
+}
+
+.furniture-code {
+  color: #888;
+}
+
 .danger-button {
   width: 100%;
   margin-top: 8px;
