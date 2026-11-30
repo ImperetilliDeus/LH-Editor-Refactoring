@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!-- The browser build of the core: a .NET wasm app whose [JSExport] methods the web page calls. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>LH.Web.Interop</AssemblyName>
+    <RootNamespace>LH.Web.Interop</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- LhJson's reflection (IL2067/IL2072/IL2075) only touches LH.Core types, which are rooted below; ACadSharp
+         (IL2104) is not used by the viewer. npm run smoke checks the trimmed build really reads a .lhscene. -->
+    <NoWarn>$(NoWarn);IL2067;IL2072;IL2075;IL2104</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LH.Web.Plan/LH.Web.Plan.csproj" />
+  </ItemGroup>
+
+  <!-- LhJson reads and writes DTO fields through reflection, so trimming must keep the core whole. -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="LH.Core" />
+    <TrimmerRootAssembly Include="LH.UnityShim" />
+  </ItemGroup>
+
+</Project>
