@@ -227,7 +227,9 @@ namespace LH.Export
             };
         }
 
-        // The legacy format places segments in units of the wall length minus one thickness, along X only.
+        // The legacy format places segments along X only, as fractions of the wall length: the viewer multiplies
+        // them by the wall's scale.x, which is that length. Exports before 2026-12 divided by length minus one
+        // thickness, so the viewer drew openings wider and solid segments past the wall ends.
         private static void BuildLegacySegmentTransform(
             OpeningContainerData container,
             LhExportOpeningSource attachedOpening,
@@ -239,16 +241,15 @@ namespace LH.Export
         {
             float wallLength = Mathf.Max(container.WallLength, 0.000001f);
             float wallThickness = Mathf.Max(container.WallThickness, 0.000001f);
-            float legacySpan = Mathf.Max(wallLength - wallThickness, 0.000001f);
             float halfLengthOffset = midpointDistance - wallLength * 0.5f;
             float depthRatio = attachedOpening != null
                 ? SafeDivide(attachedOpening.Data.depth, wallThickness)
                 : 1f;
 
             LhDtoFactory.FillTransform(
-                new Vector3(SafeDivide(halfLengthOffset, legacySpan), 0f, 0f),
+                new Vector3(SafeDivide(halfLengthOffset, wallLength), 0f, 0f),
                 Vector3.zero,
-                new Vector3(SafeDivide(segmentLength, legacySpan), 1f, depthRatio),
+                new Vector3(SafeDivide(segmentLength, wallLength), 1f, depthRatio),
                 out position,
                 out angle,
                 out scale);

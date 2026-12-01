@@ -844,10 +844,10 @@ public class LhSceneExportBehaviourTests
         AssertSegment(extendedSegments[0], false, 0f, 1f, 1f);
         Assert.That(GetFieldValue<object>(extendedSegments[0], "door"), Is.Null);
         Assert.That(GetFieldValue<object>(extendedSegments[0], "window"), Is.Null);
-        // Legacy ratios use span = length - thickness = 3.8.
+        // Legacy ratios are fractions of the wall length, so a solid wall is one whole segment.
         IList legacySegments = GetSegments(legacy);
         Assert.That(legacySegments, Has.Count.EqualTo(1));
-        AssertSegment(legacySegments[0], false, 0f, 4f / 3.8f, 1f);
+        AssertSegment(legacySegments[0], false, 0f, 1f, 1f);
     }
 
     [Test]
@@ -897,9 +897,9 @@ public class LhSceneExportBehaviourTests
         AssertSegment(extendedSegments[1], false, (2.5f - 2f) / 4f, 0.75f, 1f);
         IList legacySegments = GetSegments(legacy);
         Assert.That(legacySegments, Has.Count.EqualTo(2));
-        // Legacy: position.x = (mid - length / 2) / span, scale.x = segmentLength / span, scale.z = depth / thickness.
-        AssertSegment(legacySegments[0], true, -1.5f / 3.8f, 1f / 3.8f, 0.5f);
-        AssertSegment(legacySegments[1], false, 0.5f / 3.8f, 3f / 3.8f, 1f);
+        // Legacy: position.x = (mid - length / 2) / length, scale.x = segmentLength / length, scale.z = depth / thickness.
+        AssertSegment(legacySegments[0], true, -1.5f / 4f, 1f / 4f, 0.5f);
+        AssertSegment(legacySegments[1], false, 0.5f / 4f, 3f / 4f, 1f);
     }
 
     [Test]
@@ -925,10 +925,10 @@ public class LhSceneExportBehaviourTests
         Assert.That(GetFieldValue<object>(segments[2], "door"), Is.Null);
         IList legacySegments = GetSegments(legacy);
         Assert.That(legacySegments, Has.Count.EqualTo(4));
-        AssertSegment(legacySegments[0], false, -1.75f / 3.8f, 0.5f / 3.8f, 1f);
-        AssertSegment(legacySegments[1], true, -1f / 3.8f, 1f / 3.8f, 0.5f);
-        AssertSegment(legacySegments[2], true, -0.5f / 3.8f, 1f / 3.8f, 0.5f);
-        AssertSegment(legacySegments[3], false, 1f / 3.8f, 2f / 3.8f, 1f);
+        AssertSegment(legacySegments[0], false, -1.75f / 4f, 0.5f / 4f, 1f);
+        AssertSegment(legacySegments[1], true, -1f / 4f, 1f / 4f, 0.5f);
+        AssertSegment(legacySegments[2], true, -0.5f / 4f, 1f / 4f, 0.5f);
+        AssertSegment(legacySegments[3], false, 1f / 4f, 2f / 4f, 1f);
     }
 
     [Test]

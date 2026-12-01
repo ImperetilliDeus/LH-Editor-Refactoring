@@ -43,7 +43,12 @@ Each `wallData[]` item must contain:
 
 Each segment must contain:
 
-- `position`, `angle`, `scale`: local segment transform.
+- `position`, `angle`, `scale`: local segment transform. `position.x` and
+  `scale.x` are fractions of the wall root `scale.x` (the wall length), so the
+  segments of one wall cover exactly `-0.5..0.5`. Exports before 2026-12 used
+  wall length minus wall thickness as the unit, which the viewer drew as wider
+  openings and solid segments reaching about half a thickness past each wall
+  end; those files still load and look as they did.
 - `hasInterior`: true when the segment carries a door or window.
 - `door`: present when a door exists.
 - `window`: present when a window exists.

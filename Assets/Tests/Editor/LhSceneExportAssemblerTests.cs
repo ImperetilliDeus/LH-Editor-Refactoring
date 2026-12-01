@@ -586,24 +586,47 @@ public class LhSceneExportAssemblerTests
     }
 
     [Test]
-    public void BuildLegacy_Segments_UseSpanOfLengthMinusThicknessAndDepthRatio()
+    public void BuildLegacy_Segments_AreFractionsOfTheWallLengthWithDepthRatio()
     {
-        // Wall length 4, thickness 0.2: the legacy span is 3.8. The door is 1 wide with depth 0.1.
+        // Wall length 4, thickness 0.2. The door is 1 wide with depth 0.1.
         LhExportWallSource source = Container(4f, "Line", Door(1f, 1f, string.Empty, 0.1f));
 
         LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(new[] { source }), Rotations);
 
+        Assert.AreEqual(4f, scene.wallData[0].scale.x, 0.0001f);
         List<LhWallSegmentDto> segments = scene.wallData[0].segments;
         Assert.AreEqual(3, segments.Count);
-        AssertVector(segments[0].position, -1.75f / 3.8f, 0f, 0f);
-        AssertVector(segments[0].scale, 0.5f / 3.8f, 1f, 1f);
-        AssertVector(segments[1].position, -1f / 3.8f, 0f, 0f);
-        AssertVector(segments[1].scale, 1f / 3.8f, 1f, 0.5f);
-        AssertVector(segments[2].position, 0.75f / 3.8f, 0f, 0f);
-        AssertVector(segments[2].scale, 2.5f / 3.8f, 1f, 1f);
+        AssertVector(segments[0].position, -1.75f / 4f, 0f, 0f);
+        AssertVector(segments[0].scale, 0.5f / 4f, 1f, 1f);
+        AssertVector(segments[1].position, -1f / 4f, 0f, 0f);
+        AssertVector(segments[1].scale, 1f / 4f, 1f, 0.5f);
+        AssertVector(segments[2].position, 0.75f / 4f, 0f, 0f);
+        AssertVector(segments[2].scale, 2.5f / 4f, 1f, 1f);
         AssertVector(segments[1].angle, 0f, 0f, 0f);
         Assert.IsTrue(segments[1].hasInterior);
         Assert.IsNotNull(segments[1].door);
+    }
+
+    [Test]
+    public void BuildLegacy_Segments_TileTheWallFromEndToEnd()
+    {
+        // The viewer multiplies segment x by the wall's scale.x, so the segments must cover exactly -0.5..0.5:
+        // anything wider draws the door hole wider than the editor and solid wall past the wall ends.
+        LhExportWallSource source = Container(10f, "Line", Door(3f, 2f, string.Empty, 0.1f));
+
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(Snapshot(new[] { source }), Rotations);
+
+        List<LhWallSegmentDto> segments = scene.wallData[0].segments;
+        float expectedStart = -0.5f;
+        for (int i = 0; i < segments.Count; i++)
+        {
+            float halfWidth = segments[i].scale.x * 0.5f;
+            Assert.AreEqual(expectedStart, segments[i].position.x - halfWidth, 0.0001f, "segment " + i + " start");
+            expectedStart = segments[i].position.x + halfWidth;
+        }
+
+        Assert.AreEqual(0.5f, expectedStart, 0.0001f);
+        Assert.AreEqual(2f, segments[1].scale.x * scene.wallData[0].scale.x, 0.0001f);
     }
 
     // ---- 5. door and window DTOs ----
