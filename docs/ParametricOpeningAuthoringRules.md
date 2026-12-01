@@ -121,7 +121,10 @@ E003 모델링 규칙:
 - 도어락, 손잡이, 힌지, 클로저는 모두 `Fixed_`로 둔다.
 - 도어락과 손잡이는 opening 중심이 아니라 실제 문짝의 latch side 기준 inset으로 배치한다.
 - 힌지는 실제 문짝의 hinge side 기준 inset으로 배치한다.
-- 파트 배치는 `EntranceDoorOpeningLayout`(`Assets/Scripts/Core/Opening`)에서 정의한다. 모델 +Y가 실외 면이다. Blender 축 루트 회전(X −90°) 뒤에는 Unity −Z, 즉 자동 방향이 방 반대쪽으로 돌리는 앞면이 된다. 문짝 장식면, 도어락(넘버패드)·손잡이, 문패는 +Y 쪽에, 힌지·도어클로저·문턱 띠는 −Y(실내) 쪽에 둔다.
+- 파트 배치는 `EntranceDoorOpeningLayout`(`Assets/Scripts/Core/Opening`)에서 정의한다. 모델 +Y가 실외 면이다. Blender 축 루트 회전(X −90°) 뒤에는 Unity −Z, 즉 자동 방향이 방 반대쪽으로 돌리는 앞면이 된다. 문짝 장식면, 도어락(넘버패드)과 그 아래 세로 손잡이, 문패는 +Y 쪽에 둔다. 실내 도어락(검정 몸체)과 세로 손잡이(E004와 같은 모양), 도어클로저, 문턱 띠는 −Y(실내) 쪽에 둔다.
+- FBX의 레버(`Fixed_Handle_Lever`)와 허브(`Fixed_Handle_RoundHub`)는 돌아간 채 만들어져 있어 숨긴다. 힌지(`Fixed_Hinge_*`)도 숨긴다. 바깥 세로 손잡이(`Fixed_ExteriorHandle_Bar`), 실내 도어락(`Fixed_InnerLock_Body`), 실내 손잡이(`Fixed_InnerLock_Handle`)는 상자 파트다. Editor 메뉴 `LH/Generate/E003 Entrance Door Hardware`(`Assets/Editor/E003EntranceHardwarePrefabGenerator.cs`)가 이 파트를 E003 프리팹에 넣는다. 메쉬 크기는 `EntranceDoorOpeningPartSizes`가 정한 기준 크기를 따른다.
+- 문틀은 밝은 그레이-화이트(0.85, 0.85, 0.83)로 칠한다. 다른 현관문 프로필은 어두운 문틀을 유지한다.
+- 뷰어로 보낼 때는 `LH/Opening Models/Sync E003 To Viewer`를 쓴다. 이 메뉴는 프리팹·메쉬·재질만 복사한다. 뷰어의 `ParametricOpeningModel*.cs`는 코어 없이 손으로 맞춘 사본이므로, 같은 배치를 뷰어 사본에도 직접 반영한다.
 - 최소 폭 800mm에서도 도어락·손잡이·문패가 문짝 안에 들어온다.
 
 금지:

@@ -423,4 +423,98 @@ public class ParametricPartLayoutTests
         Assert.That(RailingBarLayout.ResolveBarX(-2.5f, 0.3f, 0.5f, 0), Is.EqualTo(-2.2f).Within(Tolerance));
         Assert.That(RailingBarLayout.ResolveBarX(-2.5f, 0.3f, 0.5f, 3), Is.EqualTo(-0.7f).Within(Tolerance));
     }
+
+    // Model +Y is the exterior (Unity -Z after the Blender-axes root rotation), which auto facing turns away from the room.
+    [TestCase(0.5f)]
+    [TestCase(1f)]
+    [TestCase(1.5f)]
+    public void SingleEntranceDoor_KeypadLockAndPlaqueAreOnTheExteriorAndCloserInside(float depth)
+    {
+        List<ParametricPartPlacement> output = new List<ParametricPartPlacement>();
+
+        EntranceDoorOpeningLayout.BuildSingleEntranceDoor(new Vector3(9.5f, depth, 21f), MinSize, output);
+
+        ParametricPartPlacement leaf = FindPlacement(output, "Stretch_DoorLeaf_Center");
+        float leafExteriorY = leaf.position.y + leaf.size.y * 0.5f;
+        Assert.That(leaf.position.y, Is.GreaterThan(0f));
+        foreach (string name in new[] { "Fixed_Lock_BackPlate", "Fixed_Lock_Keypad", "Fixed_Lock_LowerCover", "Fixed_ExteriorHandle_Bar", "Fixed_DoorPlaque_Upper" })
+        {
+            ParametricPartPlacement part = FindPlacement(output, name);
+            Assert.That(part.position.y - part.size.y * 0.5f, Is.GreaterThanOrEqualTo(leafExteriorY - Tolerance), name);
+        }
+
+        foreach (string name in new[] { "Fixed_TopCloser_RightBlock" })
+        {
+            Assert.That(FindPlacement(output, name).position.y, Is.LessThan(-depth * 0.5f), name);
+        }
+    }
+
+    [TestCase(8f)]
+    [TestCase(11f)]
+    public void SingleEntranceDoor_LockAndHandleStayOnTheLeaf(float width)
+    {
+        List<ParametricPartPlacement> output = new List<ParametricPartPlacement>();
+
+        EntranceDoorOpeningLayout.BuildSingleEntranceDoor(new Vector3(width, 1f, 21f), MinSize, output);
+
+        ParametricPartPlacement leaf = FindPlacement(output, "Stretch_DoorLeaf_Center");
+        float leafLeft = leaf.position.x - leaf.size.x * 0.5f;
+        float leafRight = leaf.position.x + leaf.size.x * 0.5f;
+        foreach (string name in new[] { "Fixed_Lock_BackPlate", "Fixed_ExteriorHandle_Bar", "Fixed_InnerLock_Body", "Fixed_InnerLock_Handle", "Fixed_DoorPlaque_Upper" })
+        {
+            ParametricPartPlacement part = FindPlacement(output, name);
+            Assert.That(part.position.x - part.size.x * 0.5f, Is.GreaterThan(leafLeft), name);
+            Assert.That(part.position.x + part.size.x * 0.5f, Is.LessThan(leafRight), name);
+        }
+    }
+
+    [Test]
+    public void SingleEntranceDoor_ExteriorHandleStandsUprightUnderTheKeypadAndFbxHandleAndHingesAreHidden()
+    {
+        List<ParametricPartPlacement> output = new List<ParametricPartPlacement>();
+
+        EntranceDoorOpeningLayout.BuildSingleEntranceDoor(new Vector3(9.5f, 1f, 21f), MinSize, output);
+
+        ParametricPartPlacement plate = FindPlacement(output, "Fixed_Lock_BackPlate");
+        ParametricPartPlacement keypad = FindPlacement(output, "Fixed_Lock_Keypad");
+        ParametricPartPlacement handle = FindPlacement(output, "Fixed_ExteriorHandle_Bar");
+        Assert.That(handle.position.x, Is.EqualTo(plate.position.x).Within(Tolerance), "centred on the lock plate");
+        Assert.That(handle.size.z, Is.GreaterThan(handle.size.x * 3f), "upright");
+        Assert.That(handle.position.z + handle.size.z * 0.5f, Is.LessThan(keypad.position.z - keypad.size.z * 0.5f), "below the keypad");
+        Assert.That(handle.position.z - handle.size.z * 0.5f, Is.GreaterThan(plate.position.z - plate.size.z * 0.5f), "on the plate");
+        Assert.That(handle.visibility, Is.EqualTo(ParametricPartVisibility.Show));
+        foreach (string name in new[] { "Fixed_Handle_RoundHub", "Fixed_Handle_Lever", "Fixed_Hinge_Cylinder_01", "Fixed_Hinge_Cylinder_03", "Fixed_Hinge_Cap_02" })
+        {
+            Assert.That(FindPlacement(output, name).visibility, Is.EqualTo(ParametricPartVisibility.Hide), name);
+        }
+    }
+
+    // As on E004: an inner lock body on the room side of the leaf with an upright handle in front of it, dropped a
+    // little, opposite the keypad.
+    [TestCase(0.5f)]
+    [TestCase(1.5f)]
+    public void SingleEntranceDoor_InnerLockAndUprightHandleAreOnTheRoomSide(float depth)
+    {
+        List<ParametricPartPlacement> output = new List<ParametricPartPlacement>();
+
+        EntranceDoorOpeningLayout.BuildSingleEntranceDoor(new Vector3(9.5f, depth, 21f), MinSize, output);
+
+        ParametricPartPlacement leaf = FindPlacement(output, "Stretch_DoorLeaf_Center");
+        float leafInteriorY = leaf.position.y - leaf.size.y * 0.5f;
+        ParametricPartPlacement body = FindPlacement(output, "Fixed_InnerLock_Body");
+        ParametricPartPlacement handle = FindPlacement(output, "Fixed_InnerLock_Handle");
+        ParametricPartPlacement keypadLock = FindPlacement(output, "Fixed_Lock_BackPlate");
+        Assert.That(body.position.y + body.size.y * 0.5f, Is.EqualTo(leafInteriorY).Within(Tolerance), "the body sits on the leaf's room face");
+        Assert.That(handle.position.y + handle.size.y * 0.5f, Is.EqualTo(body.position.y - body.size.y * 0.5f).Within(Tolerance), "the handle sits on the body");
+        Assert.That(handle.size.z, Is.GreaterThan(handle.size.x * 5f), "the handle is upright");
+        Assert.That(body.position.x, Is.EqualTo(keypadLock.position.x).Within(Tolerance));
+        Assert.That(handle.position.z, Is.LessThan(body.position.z));
+    }
+
+    private static ParametricPartPlacement FindPlacement(List<ParametricPartPlacement> output, string name)
+    {
+        int index = output.FindIndex(placement => placement.name == name);
+        Assert.That(index, Is.GreaterThanOrEqualTo(0), "Missing part " + name);
+        return output[index];
+    }
 }

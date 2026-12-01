@@ -61,6 +61,21 @@ public static class EntranceDoorOpeningPartSizes
             return new Vector3(1.05f, 0.08f, 0.42f);
         }
 
+        if (partName.Contains("ExteriorHandle_Bar"))
+        {
+            return new Vector3(0.18f, 0.2f, 0.8f);
+        }
+
+        if (partName.Contains("InnerLock_Body"))
+        {
+            return new Vector3(0.8f, 0.3f, 3.2f);
+        }
+
+        if (partName.Contains("InnerLock_Handle"))
+        {
+            return new Vector3(0.22f, 0.3f, 1.6f);
+        }
+
         if (partName.Contains("Lock_BackPlate"))
         {
             return new Vector3(lockWidth, lockDepth, lockHeight);

@@ -26,7 +26,7 @@ internal static class ParametricOpeningMaterialRules
         {
             return IsWhiteDoorProfile(activeProfileKey)
                 ? ResolveWhiteDoorMaterial(partName)
-                : ResolveEntranceDoorMaterial(partName);
+                : ResolveEntranceDoorMaterial(partName, activeProfileKey);
         }
 
         return null;
@@ -68,9 +68,15 @@ internal static class ParametricOpeningMaterialRules
         return GetProfileMaterial("WhiteDoor_Panel", new Color(0.86f, 0.85f, 0.79f, 1f), 0.0f, 0.42f);
     }
 
-    private static Material ResolveEntranceDoorMaterial(string partName)
+    private static Material ResolveEntranceDoorMaterial(string partName, string activeProfileKey)
     {
         if (ContainsAny(partName, "Keypad"))
+        {
+            return GetProfileMaterial("EntranceDoor_KeypadBlack", new Color(0.04f, 0.045f, 0.05f, 1f), 0.25f, 0.65f);
+        }
+
+        // The inner lock body is black like the keypad, as on E004; its handle is brushed metal.
+        if (ContainsAny(partName, "InnerLock_Body"))
         {
             return GetProfileMaterial("EntranceDoor_KeypadBlack", new Color(0.04f, 0.045f, 0.05f, 1f), 0.25f, 0.65f);
         }
@@ -88,6 +94,13 @@ internal static class ParametricOpeningMaterialRules
         if (ContainsAny(partName, "VerticalAccent_LeftPanel"))
         {
             return GetProfileMaterial("EntranceDoor_LightSidePanel", new Color(0.70f, 0.71f, 0.69f, 1f), 0.2f, 0.38f);
+        }
+
+        // E003 has a light grey-white frame; the other entrance doors keep the dark one.
+        if (ContainsAny(partName, "Frame") &&
+            string.Equals(activeProfileKey, ParametricOpeningProfileKeys.SingleEntranceDoor, StringComparison.Ordinal))
+        {
+            return GetProfileMaterial("EntranceDoor_GreyWhiteFrame", new Color(0.85f, 0.85f, 0.83f, 1f), 0.0f, 0.35f);
         }
 
         if (ContainsAny(partName, "Frame", "Seal", "VerticalTrim", "RecessLine"))
