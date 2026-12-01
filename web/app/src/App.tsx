@@ -4,6 +4,7 @@ import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
 import { RoomPanel } from './plan/RoomPanel';
+import type { RoomWallTab } from './plan/RoomWallList';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
 import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType } from './plan/types';
 
@@ -46,6 +47,9 @@ export function App() {
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
+  const [roomWallTab, setRoomWallTab] = useState<RoomWallTab>('walls');
+  const [pickingRoomWalls, setPickingRoomWalls] = useState(false);
+  const [hoveredWall, setHoveredWall] = useState(-1);
   const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
 
   const core = coreState.status === 'ready' ? coreState.core : null;
@@ -73,6 +77,13 @@ export function App() {
       setError(result.error);
     }
   };
+
+  // Picking walls ends with the room selection or another tool.
+  const selectedRoomIndex = plan ? plan.selectedRoom : -1;
+  useEffect(() => {
+    setPickingRoomWalls(false);
+    setHoveredWall(-1);
+  }, [selectedRoomIndex, tool]);
 
   // Delete removes the selected door or window, or else the selected wall; Alt alone would otherwise move the focus
   // to the browser menu.
@@ -301,6 +312,9 @@ export function App() {
           tool={tool}
           fitKey={fitKey}
           placingFurniture={placingCode !== ''}
+          roomWallTab={roomWallTab}
+          roomWallPicking={pickingRoomWalls}
+          hoveredWall={hoveredWall}
           onResult={handleResult}
           onFurniturePlacementEnded={() => setPlacingCode('')}
         />
@@ -328,8 +342,20 @@ export function App() {
           {editor && selectedFurniture && (
             <FurniturePanel key={`furniture/${plan?.selectedFurniture}`} piece={selectedFurniture} editor={editor} onResult={handleResult} />
           )}
-          {editor && selectedRoom && (
-            <RoomPanel key={`room/${plan?.selectedRoom}`} room={selectedRoom} editor={editor} roomTypes={roomTypes} onResult={handleResult} />
+          {editor && plan && selectedRoom && (
+            <RoomPanel
+              key={`room/${plan.selectedRoom}`}
+              plan={plan}
+              room={selectedRoom}
+              editor={editor}
+              roomTypes={roomTypes}
+              wallTab={roomWallTab}
+              pickingWalls={pickingRoomWalls}
+              onWallTabChange={setRoomWallTab}
+              onPickingWallsChange={setPickingRoomWalls}
+              onHoverWall={setHoveredWall}
+              onResult={handleResult}
+            />
           )}
           {editor && selectedWall && selectedOpening && (
             <OpeningPanel
