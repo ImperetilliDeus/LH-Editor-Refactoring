@@ -14,4 +14,5 @@ public static class ParametricOpeningProfileKeys
     public const string ElevationSplitWindow = "ELEVATION_SPLIT_WINDOW_V1";
     public const string PantryDoubleSwing = "PANTRY_DOUBLE_SWING_V1";
     public const string TripleSlidingPartition = "TRIPLE_SLIDING_PARTITION_V1";
+    public const string IvoryEntranceKeypad = "IVORY_ENTRANCE_KEYPAD_V1";
 }

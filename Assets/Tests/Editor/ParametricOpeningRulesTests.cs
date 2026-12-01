@@ -22,6 +22,7 @@ public class ParametricOpeningRulesTests
     [TestCase("CUSTOM_DOOR", true)]
     [TestCase(ParametricOpeningProfileKeys.PantryDoubleSwing, false)]
     [TestCase(ParametricOpeningProfileKeys.TripleSlidingPartition, false)]
+    [TestCase(ParametricOpeningProfileKeys.IvoryEntranceKeypad, false)]
     [TestCase(ParametricOpeningProfileKeys.WhiteTwoPanelWindow, false)]
     [TestCase("", false)]
     [TestCase(null, false)]
@@ -38,6 +39,7 @@ public class ParametricOpeningRulesTests
     [TestCase(ParametricOpeningProfileKeys.ElevationSplitWindow, true)]
     [TestCase(ParametricOpeningProfileKeys.PantryDoubleSwing, false)]
     [TestCase(ParametricOpeningProfileKeys.TripleSlidingPartition, false)]
+    [TestCase(ParametricOpeningProfileKeys.IvoryEntranceKeypad, false)]
     [TestCase(ParametricOpeningProfileKeys.SingleEntranceDoor, false)]
     [TestCase(null, false)]
     public void IsWindowProfile_MatchesWindowAndBalconyKeys(string profileKey, bool expected)
@@ -140,5 +142,19 @@ public class ParametricOpeningRulesTests
         Assert.That(TripleSlidingPartitionGeometry.PanelCenterX(30f, 0), Is.EqualTo(-9.566667f).Within(Tolerance));
         Assert.That(TripleSlidingPartitionGeometry.PanelCenterX(30f, 2), Is.EqualTo(9.566667f).Within(Tolerance));
         Assert.That(TripleSlidingPartitionGeometry.PanelCenterZ(3f, 0), Is.EqualTo(-1f).Within(Tolerance));
+    }
+
+    [Test]
+    public void IvoryEntranceGeometry_KeepsLockAtHandHeightNearTheLatchEdge()
+    {
+        Assert.That(IvoryEntranceGeometry.LeafWidth(9.5f), Is.EqualTo(8.44f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.LeafBottomY(21f), Is.EqualTo(-10.32f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.LeafTopY(21f), Is.EqualTo(9.97f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.LockCenterX(9.5f), Is.EqualTo(3.32f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.LockCenterY(20f) + 10f, Is.EqualTo(11f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.LockCenterY(22f) + 11f, Is.EqualTo(11f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.HingeY(21f, 0), Is.EqualTo(-8.32f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.HingeY(21f, 1), Is.EqualTo(-0.175f).Within(Tolerance));
+        Assert.That(IvoryEntranceGeometry.HingeY(21f, 2), Is.EqualTo(7.97f).Within(Tolerance));
     }
 }

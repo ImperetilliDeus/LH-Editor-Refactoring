@@ -333,6 +333,22 @@ public class OpeningPlacementRulesTests
     }
 
     [Test]
+    public void TryResolve_IvoryEntranceStartsAtItsReferenceSize()
+    {
+        OpeningSizeDefinition definition = MakeDefinition(
+            ParametricOpeningProfileKeys.IvoryEntranceKeypad, true, new Vector3(0.95f, 1.5f, 0.1f));
+
+        bool ok = OpeningNewSizeRules.TryResolve(
+            MakeContainer(), 1f, 2f, 0.1f, 0.1f, true, definition, 0.01f,
+            out float width, out float height, out float depth, out _);
+
+        Assert.That(ok, Is.True);
+        Assert.That(width, Is.EqualTo(0.95f).Within(Tolerance));
+        Assert.That(height, Is.EqualTo(1.5f).Within(Tolerance));
+        Assert.That(depth, Is.EqualTo(0.1f).Within(Tolerance));
+    }
+
+    [Test]
     public void TryResolve_NonReferenceProfileKeepsDefaultSizes()
     {
         OpeningSizeDefinition definition = MakeDefinition("SOME_OTHER_PROFILE", true, new Vector3(2.4f, 1.8f, 0.1f));

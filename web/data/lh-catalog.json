@@ -21,7 +21,7 @@
                 "z": 1.0
             },
             "minSize": {
-                "x": 9.0,
+                "x": 8.0,
                 "y": 20.0,
                 "z": 0.5
             },
@@ -444,6 +444,38 @@
             "maxSize": {
                 "x": 24.0,
                 "y": 24.0,
+                "z": 1.5
+            },
+            "useDefaultBottomOffset": true,
+            "defaultBottomOffset": 0.0
+        },
+        {
+            "openingType": "Door",
+            "typeKey": "E004",
+            "useParametricModel": true,
+            "parametricProfileKey": "IVORY_ENTRANCE_KEYPAD_V1",
+            "authoredSize": {
+                "x": 9.5,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "modelLayoutKind": "DoorLike",
+            "collisionPolicy": "BlockCharacter",
+            "selectable": true,
+            "displayName": "현관문(아이보리)",
+            "referenceSize": {
+                "x": 9.5,
+                "y": 21.0,
+                "z": 1.0
+            },
+            "minSize": {
+                "x": 8.0,
+                "y": 20.0,
+                "z": 0.5
+            },
+            "maxSize": {
+                "x": 11.0,
+                "y": 22.0,
                 "z": 1.5
             },
             "useDefaultBottomOffset": true,

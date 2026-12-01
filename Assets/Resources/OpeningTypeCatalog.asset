@@ -28,7 +28,7 @@ MonoBehaviour:
     parametricProfileKey: SINGLE_ENTRANCE_DOOR_V1
     authoredSize: {x: 9.5, y: 21, z: 1}
     usesBlenderLocalAxes: 1
-    minSize: {x: 9, y: 20, z: 0.5}
+    minSize: {x: 8, y: 20, z: 0.5}
     maxSize: {x: 11, y: 22, z: 1.5}
     modelLayoutKind: 1
     collisionPolicy: 2
@@ -318,6 +318,28 @@ MonoBehaviour:
     maxSize: {x: 24, y: 24, z: 1.5}
     modelLayoutKind: 1
     collisionPolicy: 1
+    selectable: 1
+    useDefaultBottomOffset: 1
+    defaultBottomOffset: 0
+  - openingType: 0
+    typeKey: E004
+    displayName: "\uD604\uAD00\uBB38(\uC544\uC774\uBCF4\uB9AC)"
+    modelPrefab: {fileID: 8426054090703486165, guid: 11deb0f872388ed45b36022047aba900, type: 3}
+    modelLocalPosition: {x: 0, y: 0, z: 0}
+    modelLocalEulerAngles: {x: 0, y: 0, z: 0}
+    modelScaleMultiplier: {x: 1, y: 1, z: 1}
+    referenceSize: {x: 9.5, y: 21, z: 1}
+    fitDepth: 0
+    fitHeight: 0
+    fitWidth: 0
+    useParametricModel: 1
+    parametricProfileKey: IVORY_ENTRANCE_KEYPAD_V1
+    authoredSize: {x: 9.5, y: 21, z: 1}
+    usesBlenderLocalAxes: 0
+    minSize: {x: 8, y: 20, z: 0.5}
+    maxSize: {x: 11, y: 22, z: 1.5}
+    modelLayoutKind: 1
+    collisionPolicy: 2
     selectable: 1
     useDefaultBottomOffset: 1
     defaultBottomOffset: 0

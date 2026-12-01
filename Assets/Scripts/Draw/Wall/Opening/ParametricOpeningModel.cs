@@ -19,6 +19,7 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
     public const string ElevationSplitWindowProfile = ParametricOpeningProfileKeys.ElevationSplitWindow;
     public const string PantryDoubleSwingProfile = ParametricOpeningProfileKeys.PantryDoubleSwing;
     public const string TripleSlidingPartitionProfile = ParametricOpeningProfileKeys.TripleSlidingPartition;
+    public const string IvoryEntranceKeypadProfile = ParametricOpeningProfileKeys.IvoryEntranceKeypad;
 
     private const float MinimumSize = 0.0001f;
     [SerializeField] private Vector3 authoredSize = new Vector3(1.8f, 2.1f, 0.14f);
@@ -148,6 +149,12 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
         if (string.Equals(profileKey, TripleSlidingPartitionProfile, StringComparison.Ordinal))
         {
             ApplyTripleSlidingPartitionLayout(safeTarget);
+            return;
+        }
+
+        if (string.Equals(profileKey, IvoryEntranceKeypadProfile, StringComparison.Ordinal))
+        {
+            ApplyIvoryEntranceLayout(safeTarget);
             return;
         }
 
