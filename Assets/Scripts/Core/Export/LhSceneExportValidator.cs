@@ -309,12 +309,9 @@ namespace LH.Export
         }
 
         // The mobile viewer (WallApplicator, WallTest.SnapNearCardinalEuler) turns walls within a degree of an axis
-        // onto it and merges wall ends that lie within 55% of the thinnest wall of each other, except ends that
-        // stand on another wall's body (viewer builds from 2026-12 on; older ones merge those too). An end it moves
-        // further than ViewerSnapWarningDistance leaves the wall away from the baseboards and floors that are
-        // exported where the editor drew them.
-        private const float ViewerCornerSnapMinimumTolerance = 0.05f;
-        private const float ViewerCornerSnapDepthRatio = 0.55f;
+        // onto it and joins wall ends at corners as ViewerWallJoinRules describes (viewer builds from 2026-12 on;
+        // older ones also join T joints near a split point). An end it moves further than ViewerSnapWarningDistance
+        // leaves the wall away from the baseboards and floors that are exported where the editor drew them.
         private const float ViewerCardinalSnapDegrees = 1f;
         // 5 mm: below that the gap is a sliver of the 12 mm board and hard to see on a phone screen.
         private const float ViewerSnapWarningDistance = 0.05f;
@@ -327,17 +324,13 @@ namespace LH.Export
                 return;
             }
 
-            float referenceDepth = 0f;
+            var thicknesses = new float[walls.Count];
             for (int i = 0; i < walls.Count; i++)
             {
-                float depth = Mathf.Abs(walls[i].scale.z);
-                if (depth > 0.0001f)
-                {
-                    referenceDepth = referenceDepth <= 0f ? depth : Mathf.Min(referenceDepth, depth);
-                }
+                thicknesses[i] = walls[i].scale.z;
             }
 
-            float tolerance = Mathf.Max(ViewerCornerSnapMinimumTolerance, referenceDepth * ViewerCornerSnapDepthRatio);
+            float tolerance = ViewerWallJoinRules.CornerTolerance(thicknesses);
             int count = walls.Count * 2;
             var drawn = new Vector3[count];
             var placed = new Vector3[count];
@@ -353,7 +346,7 @@ namespace LH.Export
                 placed[i * 2 + 1] = center + placedHalf;
             }
 
-            MergeViewerEndGroups(placed, tolerance, FindEndsStandingOnWallBodies(placed, walls));
+            MergeViewerEndGroups(placed, tolerance, ViewerWallJoinRules.FindEndsStandingOnWallBodies(placed, thicknesses, tolerance));
             for (int i = 0; i < walls.Count; i++)
             {
                 float moved = Mathf.Max(PlanarDistance(drawn[i * 2], placed[i * 2]), PlanarDistance(drawn[i * 2 + 1], placed[i * 2 + 1]));
@@ -368,84 +361,13 @@ namespace LH.Export
             }
         }
 
-        // An end standing on another wall's body (a T joint) is left where it is by the viewer: within that
-        // wall's thickness and more than the smallest corner tolerance from both of its ends.
-        private static bool[] FindEndsStandingOnWallBodies(Vector3[] ends, List<LhLegacyWallDto> walls)
-        {
-            var result = new bool[ends.Length];
-            for (int i = 0; i < ends.Length; i++)
-            {
-                for (int w = 0; w < walls.Count; w++)
-                {
-                    if (w == i / 2)
-                    {
-                        continue;
-                    }
-
-                    Vector3 a = ends[w * 2];
-                    float axisX = ends[w * 2 + 1].x - a.x;
-                    float axisZ = ends[w * 2 + 1].z - a.z;
-                    float length = PlanarDistance(a, ends[w * 2 + 1]);
-                    if (length <= ViewerCornerSnapMinimumTolerance * 2f)
-                    {
-                        continue;
-                    }
-
-                    axisX /= length;
-                    axisZ /= length;
-                    float offsetX = ends[i].x - a.x;
-                    float offsetZ = ends[i].z - a.z;
-                    float along = offsetX * axisX + offsetZ * axisZ;
-                    float across = Mathf.Abs(axisX * offsetZ - axisZ * offsetX);
-                    if (across <= Mathf.Abs(walls[w].scale.z) * 0.5f &&
-                        along >= ViewerCornerSnapMinimumTolerance &&
-                        along <= length - ViewerCornerSnapMinimumTolerance)
-                    {
-                        result[i] = true;
-                        break;
-                    }
-                }
-            }
-
-            return result;
-        }
-
-        // Ends reachable from each other through steps within tolerance (never between a wall's own two ends,
-        // never through a T joint end) move to their average, as the viewer does.
+        // Ends in one corner group move to their average, as the viewer does.
         private static void MergeViewerEndGroups(Vector3[] ends, float tolerance, bool[] standsOnWallBody)
         {
-            var visited = new bool[ends.Length];
-            var group = new List<int>();
-            var queue = new Queue<int>();
-            for (int i = 0; i < ends.Length; i++)
+            List<List<int>> groups = ViewerWallJoinRules.CornerGroups(ends, tolerance, standsOnWallBody);
+            for (int i = 0; i < groups.Count; i++)
             {
-                if (visited[i])
-                {
-                    continue;
-                }
-
-                group.Clear();
-                visited[i] = true;
-                if (standsOnWallBody[i])
-                {
-                    continue;
-                }
-
-                queue.Enqueue(i);
-                while (queue.Count > 0)
-                {
-                    int current = queue.Dequeue();
-                    group.Add(current);
-                    for (int j = 0; j < ends.Length; j++)
-                    {
-                        if (!visited[j] && !standsOnWallBody[j] && j / 2 != current / 2 && PlanarDistance(ends[current], ends[j]) <= tolerance)
-                        {
-                            visited[j] = true;
-                            queue.Enqueue(j);
-                        }
-                    }
-                }
-
+                List<int> group = groups[i];
                 if (group.Count <= 1)
                 {
                     continue;

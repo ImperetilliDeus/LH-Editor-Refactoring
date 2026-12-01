@@ -69,6 +69,20 @@ public class LhWorkStateWallStraightenerTests
     }
 
     [Test]
+    public void CornerDrawnALittleShort_IsJoinedAsTheViewerJoinsIt()
+    {
+        // The vertical wall stands 7.7 mm inside the horizontal wall's end with its own vertex.
+        LhWorkStateDto state = State(
+            Wall("horizontal", 0f, 0f, 10f, 0f, 1, 2),
+            Wall("vertical", 9.923f, 0f, 9.923f, 10f, 3, 4));
+
+        LhWorkStateWallStraightener.Straighten(state);
+
+        AssertSamePoint(state.walls[0].end, state.walls[1].start);
+        Assert.That(state.walls[1].start.x, Is.EqualTo(state.walls[1].end.x).Within(Tolerance));
+    }
+
+    [Test]
     public void Door_KeepsItsPlaceInTheWorld()
     {
         LhWorkWallDto wall = Wall("doorWall", 0f, 0f, 20f, 0.2f, 1, 2);

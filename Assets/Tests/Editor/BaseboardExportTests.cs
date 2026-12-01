@@ -128,6 +128,24 @@ public class BaseboardExportTests
         Assert.That(warnings, Is.Empty);
     }
 
+    [Test]
+    public void Validator_TreatsAnEndJustInsideAnotherWallsFreeEndAsACorner()
+    {
+        // WallB stands 12 mm inside WallA's end with nothing carrying WallA on: the viewer joins them as a corner,
+        // moving each end 6 mm.
+        var scene = new LhLegacySceneDto
+        {
+            wallData = new List<LhLegacyWallDto>
+            {
+                Wall("WallA", 1, new Vector3(2f, 1.5f, 0f), 0f, 4f),
+                Wall("WallB", 2, new Vector3(3.88f, 1.5f, 1.5f), -90f, 3f),
+            },
+            roomData = new List<LhLegacyRoomDto>(),
+        };
+
+        Assert.That(ViewerMoveWarnings(scene).Count, Is.EqualTo(2));
+    }
+
     // Two 1.5-thick walls meeting at a corner, the second pulled the given distance along +X off the first's end.
     // The viewer joins ends up to 55% of 1.5 apart, so both gaps are joined.
     private static List<string> SnapWarnings(float gap)
