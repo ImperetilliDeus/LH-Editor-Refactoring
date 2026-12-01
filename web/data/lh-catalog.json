@@ -34843,5 +34843,21 @@
         "snapToGrid": false,
         "gridSize": 10.0,
         "overlapPadding": 0.05000000074505806
+    },
+    "baseboardDefaults": {
+        "height": 0.800000011920929,
+        "thickness": 0.11999999731779099,
+        "doorCutMargin": 0.0,
+        "excludedRoomTypeKeywords": [
+            "욕실",
+            "UBR",
+            "발코니",
+            "실외기실",
+            "보일러실",
+            "세탁실",
+            "다용도실",
+            "대피소",
+            "현관"
+        ]
     }
 }
