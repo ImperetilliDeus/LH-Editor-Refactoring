@@ -112,14 +112,7 @@ public sealed class BaseboardManager : MonoBehaviour
             settings.DoorCutMargin,
             wallInputs,
             logicalIdsById);
-        runs.Clear();
-        BaseboardLayoutXZ.BuildRuns(room.BoundaryVertices, wallInputs, null, settings.Thickness, runs);
-        for (int i = 0; i < runs.Count; i++)
-        {
-            results.Add(runs[i].WallId);
-        }
-
-        runs.Clear();
+        BaseboardLayoutXZ.CollectCandidateWallIds(room.BoundaryVertices, wallInputs, settings.Thickness, results);
     }
 
     public void RebuildNow()

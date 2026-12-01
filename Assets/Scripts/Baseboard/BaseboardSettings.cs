@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -50,43 +49,12 @@ public class BaseboardSettings : ScriptableObject
 
     public static bool IsRoomEligible(BaseboardMode mode, string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
-        if (BaseboardMode.ForceOn == mode)
-        {
-            return true;
-        }
-
-        if (BaseboardMode.ForceOff == mode)
-        {
-            return false;
-        }
-
-        // A room whose type has not been chosen yet stays bare until someone types it.
-        if (string.IsNullOrWhiteSpace(roomTypeKey))
-        {
-            return false;
-        }
-
-        return FindExcludingKeyword(roomTypeKey, excludedKeywords) == null;
+        return BaseboardRules.IsRoomEligible(mode, roomTypeKey, excludedKeywords);
     }
 
     // Returns the first keyword the room type name contains, or null when none does.
     public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
-        if (string.IsNullOrWhiteSpace(roomTypeKey) || excludedKeywords == null)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < excludedKeywords.Count; i++)
-        {
-            string keyword = excludedKeywords[i];
-            if (!string.IsNullOrWhiteSpace(keyword)
-                && roomTypeKey.IndexOf(keyword.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return keyword.Trim();
-            }
-        }
-
-        return null;
+        return BaseboardRules.FindExcludingKeyword(roomTypeKey, excludedKeywords);
     }
 }

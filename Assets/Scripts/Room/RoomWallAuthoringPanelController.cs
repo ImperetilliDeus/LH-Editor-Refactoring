@@ -568,33 +568,18 @@ public partial class RoomWallAuthoringPanelController : MonoBehaviour
             return 0;
         }
 
-        int count = 0;
+        List<IReadOnlyList<string>> otherRoomsIds = new List<IReadOnlyList<string>>();
         List<Room> rooms = roomManager.GetAllRooms();
         for (int i = 0; i < rooms.Count; i++)
         {
             Room room = rooms[i];
-            if (room == null || room == ignoredRoom)
+            if (room != null && room != ignoredRoom)
             {
-                continue;
-            }
-
-            IReadOnlyList<string> effectiveIds = room.EffectiveWallIds;
-            if (effectiveIds == null || effectiveIds.Count == 0)
-            {
-                continue;
-            }
-
-            for (int j = 0; j < wallIds.Count; j++)
-            {
-                if (ContainsWallId(effectiveIds, wallIds[j]))
-                {
-                    count++;
-                    break;
-                }
+                otherRoomsIds.Add(room.EffectiveWallIds);
             }
         }
 
-        return count;
+        return RoomWallListRules.CountRoomsHolding(otherRoomsIds, wallIds);
     }
 
     private void HandleWallToggleChanged(WallListItem item, bool value)
@@ -610,23 +595,7 @@ public partial class RoomWallAuthoringPanelController : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < item.wallIds.Count; i++)
-        {
-            string wallId = item.wallIds[i];
-            if (string.IsNullOrWhiteSpace(wallId))
-            {
-                continue;
-            }
-
-            if (value)
-            {
-                selectedWallIds.Add(wallId);
-            }
-            else
-            {
-                selectedWallIds.Remove(wallId);
-            }
-        }
+        RoomWallListRules.ToggleMember(selectedWallIds, item.wallIds, value);
 
         if (currentRoom != null && roomManager != null)
         {
@@ -715,20 +684,7 @@ public partial class RoomWallAuthoringPanelController : MonoBehaviour
 
     private bool HasAnyIdSelected(List<string> wallIds)
     {
-        if (wallIds == null || wallIds.Count == 0)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < wallIds.Count; i++)
-        {
-            if (selectedWallIds.Contains(wallIds[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return RoomWallListRules.IsMember(selectedWallIds, wallIds);
     }
 
     private void UpdateHighlights()

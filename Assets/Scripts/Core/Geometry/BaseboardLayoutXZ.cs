@@ -86,6 +86,25 @@ public static class BaseboardLayoutXZ
         public bool TouchesEdgeEnd;
     }
 
+    // The ids of the walls whose face toward the room can carry a baseboard, ignoring any exclusions.
+    public static void CollectCandidateWallIds(
+        IReadOnlyList<Vector3> ccwPolygon,
+        IReadOnlyList<BaseboardWallInput> walls,
+        float boardThickness,
+        ICollection<string> results)
+    {
+        results.Clear();
+        var runs = new List<BaseboardRun>();
+        BuildRuns(ccwPolygon, walls, null, boardThickness, runs);
+        for (int i = 0; i < runs.Count; i++)
+        {
+            if (!results.Contains(runs[i].WallId))
+            {
+                results.Add(runs[i].WallId);
+            }
+        }
+    }
+
     // Appends the runs for one room to results. The polygon must be counter-clockwise in XZ, as RoomData keeps it.
     public static void BuildRuns(
         IReadOnlyList<Vector3> ccwPolygon,

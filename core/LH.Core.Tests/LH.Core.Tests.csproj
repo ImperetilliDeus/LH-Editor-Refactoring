@@ -36,6 +36,7 @@
     <Compile Include="../../Assets/Tests/Editor/RoomEditRulesTests.cs" Link="Editor/RoomEditRulesTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/FurniturePlacementRulesTests.cs" Link="Editor/FurniturePlacementRulesTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/FurnitureDefectRulesTests.cs" Link="Editor/FurnitureDefectRulesTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/RoomWallListRulesTests.cs" Link="Editor/RoomWallListRulesTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhSceneExportAssemblerTests.cs" Link="Editor/LhSceneExportAssemblerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/CadWallParserTests.cs" Link="Editor/CadWallParserTests.cs" />
   </ItemGroup>
