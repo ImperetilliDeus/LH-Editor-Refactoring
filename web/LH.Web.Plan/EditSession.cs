@@ -16,7 +16,7 @@ namespace LH.Web.Plan
     // wall, its openings sorted along it), and every decision goes through the core rules the editor uses:
     // WallSnapRules, WallVertexGraph, LinearSplitChainPlanner, OpeningContainerEndpointDrag, OpeningSpanChange,
     // WallPropertyRules, OpeningEditRules and OpeningLayoutService.
-    public sealed class EditSession
+    public sealed partial class EditSession
     {
         public const float WallThickness = 1.5f;
         public const float WallHeight = 22f;
@@ -1418,6 +1418,7 @@ namespace LH.Web.Plan
             plan.SelectedOpening = SelectedOpening;
             plan.SelectedRoom = SelectedRoom;
             plan.SelectedFurniture = SelectedFurniture;
+            AddRoomWallLists(plan);
             foreach (PlanFurniture planPiece in plan.Furniture)
             {
                 LhWorkFurnitureDto? piece = planPiece.Index >= 0 && planPiece.Index < document.furniture.Count ? document.furniture[planPiece.Index] : null;

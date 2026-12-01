@@ -166,6 +166,21 @@ namespace LH.Web.Interop
         public static string EditSetRoomBaseboardMode(int mode) => EditApi.SetRoomBaseboardMode(mode);
 
         [JSExport]
+        public static string EditRoomWallRows() => EditApi.RoomWallRows();
+
+        [JSExport]
+        public static string EditSetRoomWall(int wallIndex, bool inRoom) => EditApi.SetRoomWall(wallIndex, inRoom);
+
+        [JSExport]
+        public static string EditFindRoomPerimeterWalls() => EditApi.FindRoomPerimeterWalls();
+
+        [JSExport]
+        public static string EditUseAutomaticRoomWalls() => EditApi.UseAutomaticRoomWalls();
+
+        [JSExport]
+        public static string EditSetRoomWallBaseboard(int wallIndex, bool hasBaseboard) => EditApi.SetRoomWallBaseboard(wallIndex, hasBaseboard);
+
+        [JSExport]
         public static string EditDeleteSelectedRoom() => EditApi.DeleteSelectedRoom();
 
         [JSExport]
