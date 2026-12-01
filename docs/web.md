@@ -2,9 +2,9 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 3c-2 (가구)
+## 현재 단계: 웹 3c (방·가구)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집을 더했습니다. 방의 벽 목록 편집은 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집을 더했습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -122,11 +122,32 @@
   - 종류: `RoomType.asset`의 이름 목록입니다. 고르면 그 종류의 코드가 방 코드를 덮어씁니다(편집기와 같음).
   - 걸레받이: 자동, 항상 설치, 설치 안 함
   - 넓이(m²)는 읽기 전용입니다.
+  - 벽 목록: 아래 "방의 벽 목록"을 봅니다.
   - 삭제: "방 삭제" 버튼이나 Delete 키
 - 동작 방식
   - 다각형 정리·검증, 같은 모양 찾기, 그리기 닫기, 가장 작은 방 고르기, 이동, 꼭짓점 검증, 종류 → 코드, 메타데이터, 벽 면 스냅은 코어의 `RoomEditRules`에 있습니다.
   - 편집기의 `RoomManager`, `RoomCreateManager`, `RoomHandleManager`, `RoomAuthoringPanelManager`도 같은 것을 호출합니다.
   - 그리기 설정값은 카탈로그의 `roomDefaults`(SampleScene 값)에서 읽습니다.
+
+### 방의 벽 목록
+
+방 패널 아래쪽에 두 개의 탭이 있습니다. 방을 선택하면 평면도에서 지금 탭의 벽이 노란색으로 보입니다.
+
+- "방 벽" 탭: 방이 쓰는 벽입니다. export의 방 벽 목록(`walls`)과 천장 높이(가장 높은 벽)가 이것으로 정해집니다.
+  - 모든 벽이 이름순으로 나옵니다. 줄마다 길이, 문·창 수, 이 벽을 쓰는 다른 방 수를 보여 줍니다.
+  - 벽을 켜거나 끄면 그 순간 방의 벽 목록이 "직접 고른 벽"(`manualWallSelectionEnabled`, `manualWallIds`)으로 저장됩니다. 시작은 지금 방이 쓰는 벽입니다.
+  - "둘레 벽 찾기"(웹에만 있음): 방 모양을 따라가는 벽을 한 번에 고릅니다. 걸레받이 후보와 같은 계산입니다. 따라가는 벽이 없으면 바꾸지 않습니다.
+  - "자동으로": 직접 고른 목록을 지우고 방의 자동 벽(`wallIds`)으로 돌아갑니다. 웹에서 그린 방은 자동 벽이 없습니다.
+- "걸레받이" 탭: 방의 걸레받이가 지나갈 수 있는 벽만 나옵니다.
+  - 후보: 방의 변과 평행하고(약 10° 안) 가까운(벽 두께의 절반 + 0.2 안) 벽 면입니다. 문 구간과 바닥에 닿는 창 구간은 걸레받이가 없으므로, 문이 벽 전체를 덮으면 후보에서 빠집니다.
+  - 끄면 그 벽이 방의 걸레받이 제외 목록(`baseboardExcludedWallIds`)에 들어가고, 켜면 빠집니다.
+  - 방의 걸레받이 설정이나 방 종류(욕실·현관 등 카탈로그의 제외 단어) 때문에 걸레받이가 없으면 이유를 보여 줍니다.
+- "평면도에서 벽 클릭으로 켜고 끄기"를 켜 두면 "선택" 도구에서 벽 클릭이 지금 탭의 켜고 끄기가 됩니다. 방 선택을 풀거나 도구를 바꾸면 꺼집니다.
+- 목록 줄에 마우스를 올리면 평면도에서 그 벽이 파란색으로 보입니다.
+- 동작 방식
+  - 줄의 켜짐 판정, 켜고 끌 때의 목록 변경, 다른 방 수는 코어의 `RoomWallListRules`에 있습니다. 편집기의 `RoomWallAuthoringPanelController`도 같은 것을 호출합니다.
+  - 걸레받이 후보는 `BaseboardLayoutXZ.CollectCandidateWallIds`, 방 자격과 문·창 구간은 `BaseboardRules`로 계산합니다. 편집기의 `BaseboardManager`·`BaseboardInputCollector`·`BaseboardSettings`도 같은 것을 호출합니다.
+  - 걸레받이 높이·두께·문 여유·제외 단어는 카탈로그의 `baseboardDefaults`(`BaseboardSettings` 에셋 값)에서 읽습니다.
 
 ### 가구 (웹 3c-2)
 
@@ -181,7 +202,11 @@
 
 - 방 삭제는 웹에만 있습니다. 편집기는 방을 직접 지우지 못하고, 벽을 지울 때만 그 벽의 방이 함께 지워집니다.
 - 편집기는 방 만들기 모드에서 빈 곳을 더블클릭해 그리기를 시작합니다. 웹은 "방 그리기" 도구를 고르면 바로 그립니다.
-- 수동 벽 선택(방에 속한 벽 고르기), 걸레받이 제외 벽 목록, 걸레받이 "자동"의 판정 표시는 아직 없습니다.
+- 벽 목록
+  - 편집기의 "Auto Assign"은 자동 벽 목록을 복사합니다. 손으로 그린 방은 그 목록이 비어 있어 아무 벽도 고르지 않습니다. 웹은 대신 "둘레 벽 찾기"를 둡니다.
+  - 편집기의 "Apply"는 웹에 없습니다. 편집기도 켜고 끌 때마다 저장하므로 같은 결과입니다.
+  - 웹의 줄은 저장된 벽 하나(문·창이 있는 벽도 하나)입니다. 편집기도 문·창 벽 묶음을 한 줄로 보여 줍니다.
+  - 편집기처럼 방을 옮기거나 벽을 지워도 직접 고른 목록과 제외 목록은 그대로 둡니다. 없는 벽의 id는 저장할 때 빠집니다.
 - 편집기는 이름을 한 글자 입력할 때마다 반영합니다. 웹은 Enter를 누르거나 칸을 벗어날 때 반영합니다.
 
 ### 편집기와 다른 점 (웹 3b-2)
@@ -218,6 +243,7 @@
   - 가구 카탈로그와 프리팹 렌더러 범위
   - 방 종류 코드
   - SampleScene의 기본 텍스처·벽 높이·자동 방 설정
+  - 걸레받이 설정(`BaseboardSettings`)
 
 ### 편집기 export와 다른 점
 - 회전은 관리 코드(`LhExportRotationMath`)로 계산하므로 숫자 끝자리가 다를 수 있습니다. golden 기준 상대 오차는 1e-3 이내입니다.
@@ -236,7 +262,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 
 ## 카탈로그 데이터 다시 뽑기
 
-문·창·가구 카탈로그, `RoomType.asset`, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
+문·창·가구 카탈로그, `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
 
 1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다.
 2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다.
@@ -252,7 +278,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
-| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`) |
+| `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`, `RoomWallListEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
 | `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
@@ -287,10 +313,10 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`(모두 양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- **방 벽 목록**: 수동 벽 선택과 걸레받이 제외 벽 목록(걸레받이 후보 벽 계산을 코어로 옮겨야 함).
+- 웹 3단계(편집기 기능 옮기기)의 계획된 범위는 모두 끝났습니다. 남은 차이는 각 "편집기와 다른 점" 절에 있습니다.
