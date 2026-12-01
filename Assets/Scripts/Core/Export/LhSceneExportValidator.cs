@@ -362,7 +362,8 @@ namespace LH.Export
                     string wallLabel = string.IsNullOrWhiteSpace(walls[i].name) ? walls[i].id.ToString() : walls[i].name;
                     warnings.Add(
                         $"wallData[{i}] '{wallLabel}': the viewer moves an end of this wall by {moved * MillimetersPerUnit:0.#} mm "
-                        + "when it joins wall corners, so baseboards and floors may not meet it there. Join the wall ends in the editor.");
+                        + "when it joins wall corners, so baseboards and floors may not meet it there. Join the wall ends in the editor, or straighten walls "
+                        + "that lean less than a degree (Straighten walls).");
                 }
             }
         }

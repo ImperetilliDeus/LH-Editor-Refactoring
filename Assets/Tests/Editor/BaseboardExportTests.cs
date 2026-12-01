@@ -89,6 +89,25 @@ public class BaseboardExportTests
     }
 
     [Test]
+    public void StraightenedRealPlan_HasNoWallTheViewerMoves()
+    {
+        LhWorkStateDto state = LoadState("real-0805");
+        LhLegacySceneDto before = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(state), LhExportRotationMath.Instance);
+        Assume.That(ViewerMoveWarnings(before), Is.Not.Empty, "the plan has walls the viewer moves");
+
+        LhWallStraightenResult result = LhWorkStateWallStraightener.Straighten(state);
+        LhLegacySceneDto after = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(state), LhExportRotationMath.Instance);
+
+        Assert.That(result.Success, Is.True, result.Message);
+        Assert.That(ViewerMoveWarnings(after), Is.Empty);
+    }
+
+    private static List<string> ViewerMoveWarnings(LhLegacySceneDto scene)
+    {
+        return LhSceneExportValidator.ValidateLegacy(scene).Warnings.FindAll(warning => warning.Contains("viewer moves"));
+    }
+
+    [Test]
     public void Validator_DoesNotWarnAboutATJointNearASplitPoint()
     {
         // A straight wall split at x = 4 and a cross wall standing on it 37.5 mm before the split point: the viewer
