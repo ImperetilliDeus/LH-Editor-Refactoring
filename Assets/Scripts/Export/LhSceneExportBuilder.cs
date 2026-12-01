@@ -59,6 +59,8 @@ namespace LH.Export
                 snapshot.DefaultWallTopY = drawManager.DefaultWallTopY;
             }
 
+            snapshot.Baseboard = ReadBaseboardSettings();
+
             RoomManager roomManager = RoomManager.Instance;
             if (roomManager != null)
             {
@@ -74,6 +76,36 @@ namespace LH.Export
         }
 
         // A wall line with openings exports as one root holding its segment walls; other walls are their own root.
+        // The rules the scene's baseboard view uses, so the export carries the boards the editor shows.
+        private static LhExportBaseboardSettings ReadBaseboardSettings()
+        {
+            BaseboardManager manager = Object.FindFirstObjectByType<BaseboardManager>();
+            bool created = false;
+            BaseboardSettings settings = manager != null && manager.Settings != null
+                ? manager.Settings
+                : BaseboardSettings.LoadOrCreateDefault(out created);
+            var result = new LhExportBaseboardSettings
+            {
+                Height = settings.Height,
+                Thickness = settings.Thickness,
+                DoorCutMargin = settings.DoorCutMargin,
+            };
+            result.ExcludedRoomTypeKeywords.AddRange(settings.ExcludedRoomTypeKeywords);
+            if (created)
+            {
+                if (Application.isPlaying)
+                {
+                    Object.Destroy(settings);
+                }
+                else
+                {
+                    Object.DestroyImmediate(settings);
+                }
+            }
+
+            return result;
+        }
+
         private static List<Transform> CollectExportRoots(IEnumerable<Wall> walls)
         {
             var roots = new List<Transform>();

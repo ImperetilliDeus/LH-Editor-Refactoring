@@ -196,6 +196,7 @@
 - `nativeCode`는 RN 앱으로 넘길 공용 room code다.
 - `walls`는 room에 속하는 wall geometry root id 목록이다.
 - `floor`, `ceil`은 항상 명시적이어야 한다.
+- `baseboard`(걸레받이)는 선택 필드다. v1 export에 이미 들어가 있으며, `floor`와 같은 surface 형태다. 없거나 메쉬가 비어 있으면 걸레받이가 없는 방이다. v2에서 선택 대상으로 다루면 `elements`의 `FIXTURE` 후보다.
 - `elementIds`는 room 안의 selectable business target 목록이다.
 
 ### `elements`

@@ -65,6 +65,17 @@ Each `roomData[]` item must contain:
 - `ceil`: ceiling surface.
 - `furnish`: list of furniture. Use an empty list when the room has none.
 
+Each item may also contain:
+
+- `baseboard`: the room's baseboard moldings as one surface. Optional: the first
+  viewer release ignores it, and JSON exported before baseboards existed has no
+  such field, so a viewer must treat a missing `baseboard`, a `meshType` of 0, or
+  an empty `mesh.vertices` list as "no baseboard" rather than as an error.
+  When present, `meshType` is 1, `position` and `angle` are zero, `scale` is one,
+  and `mesh` holds the boards with vertices relative to the room `position`,
+  already standing on the exported floor (`y` 0.01 in legacy output). `texture`
+  is empty: the viewer picks the baseboard material.
+
 Surface data must contain `position`, `angle`, `scale`, `meshType`, `mesh`, and
 `texture`. If `meshType` is non-zero, `mesh.vertices`, `mesh.triangles`,
 `mesh.normals`, and `mesh.uvs` must be present and internally consistent.
@@ -90,5 +101,11 @@ Each defect tuple must contain:
 - `JsonUtility` ignores unknown fields and silently defaults missing fields, so
   export validation must catch required-field and geometry problems before the
   JSON reaches the viewer.
+- New fields are added as optional fields beside the existing ones (as
+  `roomData[].baseboard` was), never by changing or removing an existing field.
+- The viewer moves wall ends it finds within 55% of the thinnest wall of each
+  other to their average, and turns walls within 1 degree of an axis onto it.
+  Floors and baseboards are exported where the editor drew them, so legacy
+  validation warns about every wall end the viewer would move more than 5 mm.
 - Layer names, not layer indices, should be used in tests. The editor and viewer
   can assign different numeric indices to the same named layer.

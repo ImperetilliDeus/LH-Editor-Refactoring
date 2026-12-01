@@ -205,6 +205,8 @@ Rules:
 - `nativeCode` is the room code passed to the React Native host app.
 - `walls` defines the wall geometry roots that belong to the room.
 - `floor` and `ceil` are always explicit room-owned surfaces.
+- `baseboard` is an optional room-owned surface already exported in v1, shaped like `floor`. A missing one or an
+  empty mesh means the room has no baseboards. If v2 makes baseboards selectable, they are `FIXTURE` candidates.
 - `elementIds` defines all selectable business targets under the room.
 - `code` must continue to map to the legacy viewer's `mntnSpceCd`.
 

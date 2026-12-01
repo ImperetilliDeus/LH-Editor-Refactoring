@@ -1,0 +1,171 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
+using LH.Export;
+using LH.Schema;
+using NUnit.Framework;
+using UnityEngine;
+
+// The viewer export's room baseboards, built from data as the web version does. The same file also runs in
+// core/LH.Core.Tests. synthetic-current forces the first room's baseboards on with its shared wall excluded and
+// forces the second room's off.
+public class BaseboardExportTests
+{
+    private const float LegacyFloorY = 0.01f;
+    private const float ExtendedFloorY = 0.1f;
+    private const float Tolerance = 0.0001f;
+
+    [Test]
+    public void Legacy_GivesForcedOnRoomABaseboardAndForcedOffRoomNone()
+    {
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(LoadState("synthetic-current")), LhExportRotationMath.Instance);
+
+        LhSurfaceDto living = scene.roomData[0].baseboard;
+        Assert.That(living.meshType, Is.EqualTo(1));
+        Assert.That(living.mesh.vertices, Is.Not.Empty);
+        Assert.That(living.mesh.normals.Count, Is.EqualTo(living.mesh.vertices.Count));
+        Assert.That(living.mesh.uvs.Count, Is.EqualTo(living.mesh.vertices.Count));
+        Assert.That(living.mesh.triangles.Count % 3, Is.EqualTo(0));
+        AssertEmpty(scene.roomData[1].baseboard);
+        Assert.That(LhSceneExportValidator.ValidateLegacy(scene).Errors, Is.Empty);
+    }
+
+    [Test]
+    public void Baseboards_StandOnTheFloorEachFormatExports()
+    {
+        LhSceneExportSnapshot snapshot = BuildSnapshot(LoadState("synthetic-current"));
+        LhLegacySceneDto legacy = LhSceneExportAssembler.BuildLegacy(snapshot, LhExportRotationMath.Instance);
+        LhSceneDto extended = LhSceneExportAssembler.Build(snapshot, LhExportRotationMath.Instance);
+        float height = LoadCatalog().baseboardDefaults.height;
+
+        AssertWorldHeights(legacy.roomData[0].position, legacy.roomData[0].baseboard, LegacyFloorY, LegacyFloorY + height);
+        AssertWorldHeights(extended.roomData[0].position, extended.roomData[0].baseboard, ExtendedFloorY, ExtendedFloorY + height);
+    }
+
+    [Test]
+    public void ExcludedWall_LeavesOutItsBoard()
+    {
+        LhWorkStateDto state = LoadState("synthetic-current");
+        int withExclusion = BuildLegacyRoomVertexCount(state, 0);
+
+        state.rooms[0].baseboardExcludedWallIds.Clear();
+        int withoutExclusion = BuildLegacyRoomVertexCount(state, 0);
+
+        Assert.That(withoutExclusion, Is.GreaterThan(withExclusion));
+    }
+
+    [Test]
+    public void SnapshotWithoutBaseboardRules_ExportsEveryRoomEmptyAndValid()
+    {
+        LhSceneExportSnapshot snapshot = BuildSnapshot(LoadState("synthetic-current"));
+        snapshot.Baseboard = null;
+
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(snapshot, LhExportRotationMath.Instance);
+
+        for (int i = 0; i < scene.roomData.Count; i++)
+        {
+            AssertEmpty(scene.roomData[i].baseboard);
+        }
+
+        Assert.That(LhSceneExportValidator.ValidateLegacy(scene).Errors, Is.Empty);
+    }
+
+    [Test]
+    public void WorkStateSavedBeforeBaseboards_ExportsWithoutBaseboardErrors()
+    {
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(LoadState("real-0805")), LhExportRotationMath.Instance);
+
+        List<string> errors = LhSceneExportValidator.ValidateLegacy(scene).Errors;
+
+        Assert.That(errors.FindAll(error => error.Contains("baseboard")), Is.Empty);
+    }
+
+    [Test]
+    public void Validator_WarnsOnlyWhenTheViewerWouldMoveAWallEndMoreThanFiveMillimeters()
+    {
+        Assert.That(SnapWarnings(gap: 0f), Is.Empty, "Joined ends do not move.");
+        Assert.That(SnapWarnings(gap: 0.08f), Is.Empty, "Each end moves half the gap: 4 mm.");
+        Assert.That(SnapWarnings(gap: 0.12f).Count, Is.EqualTo(2), "Each end moves 6 mm.");
+    }
+
+    // Two 1.5-thick walls meeting at a corner, the second pulled the given distance along +X off the first's end.
+    // The viewer joins ends up to 55% of 1.5 apart, so both gaps are joined.
+    private static List<string> SnapWarnings(float gap)
+    {
+        var scene = new LhLegacySceneDto
+        {
+            wallData = new List<LhLegacyWallDto>
+            {
+                Wall("WallA", 1, new Vector3(2f, 1.5f, 0f), 0f, 4f),
+                Wall("WallB", 2, new Vector3(4f + gap, 1.5f, 1.5f), -90f, 3f),
+            },
+            roomData = new List<LhLegacyRoomDto>(),
+        };
+
+        return LhSceneExportValidator.ValidateLegacy(scene).Warnings.FindAll(warning => warning.Contains("viewer moves"));
+    }
+
+    private static LhLegacyWallDto Wall(string name, int id, Vector3 center, float yaw, float length)
+    {
+        return new LhLegacyWallDto
+        {
+            name = name,
+            id = id,
+            position = LhVector3Dto.FromVector3(center),
+            angle = LhVector3Dto.FromVector3(new Vector3(0f, yaw, 0f)),
+            scale = LhVector3Dto.FromVector3(new Vector3(length, 3f, 1.5f)),
+            texture = string.Empty,
+            segments = new List<LhWallSegmentDto> { new LhWallSegmentDto { scale = LhVector3Dto.FromVector3(Vector3.one) } },
+        };
+    }
+
+    private static int BuildLegacyRoomVertexCount(LhWorkStateDto state, int roomIndex)
+    {
+        LhLegacySceneDto scene = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(state), LhExportRotationMath.Instance);
+        return scene.roomData[roomIndex].baseboard.mesh.vertices.Count;
+    }
+
+    private static void AssertEmpty(LhSurfaceDto baseboard)
+    {
+        Assert.That(baseboard.meshType, Is.EqualTo(0));
+        Assert.That(baseboard.mesh.vertices, Is.Empty);
+        Assert.That(baseboard.mesh.triangles, Is.Empty);
+    }
+
+    private static void AssertWorldHeights(LhVector3Dto roomPosition, LhSurfaceDto baseboard, float bottom, float top)
+    {
+        float minY = float.MaxValue;
+        float maxY = float.MinValue;
+        for (int i = 0; i < baseboard.mesh.vertices.Count; i++)
+        {
+            float y = roomPosition.y + baseboard.position.y + baseboard.mesh.vertices[i].y;
+            minY = Mathf.Min(minY, y);
+            maxY = Mathf.Max(maxY, y);
+        }
+
+        Assert.That(minY, Is.EqualTo(bottom).Within(Tolerance));
+        Assert.That(maxY, Is.EqualTo(top).Within(Tolerance));
+    }
+
+    private static LhSceneExportSnapshot BuildSnapshot(LhWorkStateDto state)
+    {
+        LhWorkStateExportResult result = LhWorkStateExportSnapshotBuilder.Build(state, LoadCatalog(), false);
+        Assert.That(result.Ok, Is.True, result.Error);
+        return result.Snapshot;
+    }
+
+    private static LhWorkStateDto LoadState(string fixtureName)
+    {
+        return LhWorkStateJson.FromJson(File.ReadAllText(Path.Combine(RepositoryRoot(), "Assets", "Tests", "Editor", "Fixtures", "Golden", fixtureName + ".lhscene")));
+    }
+
+    private static LhWebCatalogData LoadCatalog()
+    {
+        return LhJson.FromJson<LhWebCatalogData>(File.ReadAllText(Path.Combine(RepositoryRoot(), "web", "data", "lh-catalog.json")));
+    }
+
+    private static string RepositoryRoot([CallerFilePath] string sourcePath = "")
+    {
+        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(sourcePath), "..", "..", ".."));
+    }
+}
