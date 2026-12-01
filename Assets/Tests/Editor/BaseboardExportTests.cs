@@ -88,6 +88,27 @@ public class BaseboardExportTests
         Assert.That(SnapWarnings(gap: 0.12f).Count, Is.EqualTo(2), "Each end moves 6 mm.");
     }
 
+    [Test]
+    public void Validator_DoesNotWarnAboutATJointNearASplitPoint()
+    {
+        // A straight wall split at x = 4 and a cross wall standing on it 37.5 mm before the split point: the viewer
+        // leaves an end on another wall's body alone, so nothing moves.
+        var scene = new LhLegacySceneDto
+        {
+            wallData = new List<LhLegacyWallDto>
+            {
+                Wall("WallA", 1, new Vector3(2f, 1.5f, 0f), 0f, 4f),
+                Wall("WallC", 2, new Vector3(6f, 1.5f, 0f), 0f, 4f),
+                Wall("WallB", 3, new Vector3(3.625f, 1.5f, 1.5f), -90f, 3f),
+            },
+            roomData = new List<LhLegacyRoomDto>(),
+        };
+
+        List<string> warnings = LhSceneExportValidator.ValidateLegacy(scene).Warnings.FindAll(warning => warning.Contains("viewer moves"));
+
+        Assert.That(warnings, Is.Empty);
+    }
+
     // Two 1.5-thick walls meeting at a corner, the second pulled the given distance along +X off the first's end.
     // The viewer joins ends up to 55% of 1.5 apart, so both gaps are joined.
     private static List<string> SnapWarnings(float gap)

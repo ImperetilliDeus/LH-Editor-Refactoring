@@ -110,7 +110,9 @@ Each defect tuple must contain:
   `roomData[].baseboard` was), never by changing or removing an existing field.
 - The viewer moves wall ends it finds within 55% of the thinnest wall of each
   other to their average, and turns walls within 1 degree of an axis onto it.
-  Floors and baseboards are exported where the editor drew them, so legacy
+  Viewer builds from 2026-12 on leave an end that stands on another wall's
+  body (a T joint) where it is, and give every wall end, joined or not, a cap
+  of at least half its thickness, as the editor draws it. Floors and baseboards are exported where the editor drew them, so legacy
   validation warns about every wall end the viewer would move more than 5 mm.
 - Layer names, not layer indices, should be used in tests. The editor and viewer
   can assign different numeric indices to the same named layer.
