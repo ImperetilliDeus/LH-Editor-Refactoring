@@ -224,4 +224,22 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Textures: paint a wall with the last catalog wall material, save, and open the saved text again.
+{
+  const textures = JSON.parse(core.EditSurfaceTextures());
+  const walls = textures.ok ? textures.surfaceTextures.filter((texture) => texture.category === 'Wall') : [];
+  const code = walls.length > 0 ? walls[walls.length - 1].code : '';
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 30, 0));
+  JSON.parse(core.EditSelect(0));
+  const painted = code ? JSON.parse(core.EditSetWallTexture(code)) : { ok: false, error: 'no wall materials in the catalog' };
+  let ok = painted.ok && painted.plan.walls[0].textureCode === code;
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls[0].textureCode === code;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: paint a wall, save and reopen ${painted.ok ? '' : painted.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

@@ -177,7 +177,7 @@ namespace LH.Web.Plan
                 thickness = WallThickness,
                 height = WallHeight,
                 centerY = PlaneY + WallHeight * 0.5f + WallSurfaceOffset,
-                textureCode = string.Empty,
+                textureCode = newWallTextureCode,
                 openings = new List<LhWorkOpeningDto>(),
             };
             AssignVertexIds(wall);

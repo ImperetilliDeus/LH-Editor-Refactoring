@@ -17,6 +17,7 @@ namespace LH.Web.Plan
         public List<PlanOpeningType>? OpeningTypes { get; set; }
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
+        public List<PlanSurfaceTexture>? SurfaceTextures { get; set; }
         public List<PlanDefectOption>? DefectOptions { get; set; }
         public List<PlanRoomWallRow>? RoomWallRows { get; set; }
         // Why the selected room gets no baseboard: the room type keyword that keeps it off, or empty.
@@ -33,6 +34,18 @@ namespace LH.Web.Plan
         public string DisplayName { get; set; } = string.Empty;
         // The location the menu starts at for it.
         public string Location { get; set; } = string.Empty;
+        // The picture path below the page's public folder, or empty.
+        public string Thumbnail { get; set; } = string.Empty;
+    }
+
+    // A wall, floor or ceiling material the material pickers offer, from the catalog.
+    public sealed class PlanSurfaceTexture
+    {
+        // "Wall", "Floor" or "Ceiling".
+        public string Category { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        // The picture path below the page's public folder, or empty.
+        public string Image { get; set; } = string.Empty;
     }
 
     // A door or window model the page offers, from the catalog.
@@ -160,6 +173,30 @@ namespace LH.Web.Plan
             return Run(() => Session.SetThickness((float)thickness) ? WithPlan() : Fail("두께를 바꿀 수 없습니다."));
         }
 
+        // The selected wall takes the material's code; walls drawn afterwards start with it.
+        public static string SetWallTexture(string code)
+        {
+            return Run(() => Session.SetWallTexture(code) ? WithPlan() : Fail("벽 텍스처를 바꿀 수 없습니다."));
+        }
+
+        // Every wall, floor and ceiling material, in the editor's material panel order.
+        public static string SurfaceTextures()
+        {
+            return Run(() =>
+            {
+                var textures = new List<PlanSurfaceTexture>();
+                foreach (LhWebSurfaceTexture texture in Session.SurfaceTextures)
+                {
+                    if (texture != null && !string.IsNullOrEmpty(texture.code))
+                    {
+                        textures.Add(new PlanSurfaceTexture { Category = texture.category, Code = texture.code, Image = texture.image ?? string.Empty });
+                    }
+                }
+
+                return new EditResult { Ok = true, SurfaceTextures = textures };
+            });
+        }
+
         // Every door and window model in the catalog, in catalog order, as the editor's dropdowns list them.
         public static string OpeningTypes()
         {
@@ -192,6 +229,7 @@ namespace LH.Web.Plan
                             Code = item.code,
                             DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName,
                             Location = Session.PendingLocation(item.code),
+                            Thumbnail = item.thumbnail ?? string.Empty,
                         });
                     }
                 }

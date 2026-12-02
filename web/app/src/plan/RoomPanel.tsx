@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import type { LhEditor } from '../core/lhCore';
 import { RoomWallList, type RoomWallTab } from './RoomWallList';
-import type { EditResult, FloorPlan, PlanRoom } from './types';
+import { TexturePicker } from './TexturePicker';
+import type { EditResult, FloorPlan, PlanRoom, PlanSurfaceTexture } from './types';
 
 interface RoomPanelProps {
   plan: FloorPlan;
   room: PlanRoom;
   editor: LhEditor;
   roomTypes: string[];
+  surfaceTextures: PlanSurfaceTexture[];
   wallTab: RoomWallTab;
   pickingWalls: boolean;
   onWallTabChange(tab: RoomWallTab): void;
@@ -30,6 +32,7 @@ export function RoomPanel({
   room,
   editor,
   roomTypes,
+  surfaceTextures,
   wallTab,
   pickingWalls,
   onWallTabChange,
@@ -60,8 +63,18 @@ export function RoomPanel({
       </label>
       <TextField label="방 코드" value={room.roomCode} onCommit={(roomCode) => setMetadata({ roomCode })} />
       <TextField label="고유 코드" value={room.nativeCode} onCommit={(nativeCode) => setMetadata({ nativeCode })} />
-      <TextField label="바닥 텍스처" value={room.floorTextureCode} onCommit={(floorTextureCode) => setMetadata({ floorTextureCode })} />
-      <TextField label="천장 텍스처" value={room.ceilingTextureCode} onCommit={(ceilingTextureCode) => setMetadata({ ceilingTextureCode })} />
+      <TexturePicker
+        label="바닥 텍스처"
+        textures={surfaceTextures.filter((texture) => texture.category === 'Floor')}
+        value={room.floorTextureCode}
+        onPick={(floorTextureCode) => setMetadata({ floorTextureCode })}
+      />
+      <TexturePicker
+        label="천장 텍스처"
+        textures={surfaceTextures.filter((texture) => texture.category === 'Ceiling')}
+        value={room.ceilingTextureCode}
+        onPick={(ceilingTextureCode) => setMetadata({ ceilingTextureCode })}
+      />
       <label className="field">
         <span>걸레받이</span>
         <select value={room.baseboardMode} onChange={(event) => onResult(editor.setRoomBaseboardMode(Number(event.target.value)))}>

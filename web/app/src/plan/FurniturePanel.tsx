@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { LhEditor } from '../core/lhCore';
+import { catalogImageUrl } from './TexturePicker';
 import type { EditResult, PlanDefectOption, PlanFurniture, PlanFurnitureItem } from './types';
 
 // FurniturePlacementRules.LocationOptions: the install locations the editor's defect panel offers, in its order.
@@ -59,7 +60,8 @@ export function FurnitureMenu({ items, editor, menuCode, placing, onPick, onResu
               className={`furniture-item${candidate.code === menuCode ? ' active' : ''}`}
               onClick={() => onPick({ ...candidate, location: location[candidate.code] ?? candidate.location })}
             >
-              {candidate.displayName || candidate.code}
+              {candidate.thumbnail && <img className="furniture-thumbnail" src={catalogImageUrl(candidate.thumbnail)} alt="" loading="lazy" />}
+              <span className="furniture-name">{candidate.displayName || candidate.code}</span>
               <span className="furniture-code">{candidate.code}</span>
             </button>
           </li>

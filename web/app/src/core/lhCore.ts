@@ -1,4 +1,4 @@
-import type { EditResult, PlanDefectOption, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint } from '../plan/types';
+import type { EditResult, PlanDefectOption, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint, PlanSurfaceTexture } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -29,6 +29,8 @@ interface LhCoreExports {
   EditSetLength(millimetres: number, keepsStartFixed: boolean): string;
   EditSetHeight(height: number): string;
   EditSetThickness(thickness: number): string;
+  EditSetWallTexture(code: string): string;
+  EditSurfaceTextures(): string;
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
   EditFurnitureItems(): string;
@@ -102,6 +104,8 @@ export interface LhEditor {
   setLength(millimetres: number, keepsStartFixed: boolean): EditResult;
   setHeight(height: number): EditResult;
   setThickness(thickness: number): EditResult;
+  setWallTexture(code: string): EditResult;
+  surfaceTextures(): PlanSurfaceTexture[];
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
   furnitureItems(): PlanFurnitureItem[];
@@ -211,6 +215,8 @@ function createEditor(core: LhCoreExports): LhEditor {
     setLength: (millimetres, keepsStartFixed) => parse(core.EditSetLength(millimetres, keepsStartFixed)),
     setHeight: (height) => parse(core.EditSetHeight(height)),
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
+    setWallTexture: (code) => parse(core.EditSetWallTexture(code)),
+    surfaceTextures: () => parse(core.EditSurfaceTextures()).surfaceTextures ?? [],
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
     furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],

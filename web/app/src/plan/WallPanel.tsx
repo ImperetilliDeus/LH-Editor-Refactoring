@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { LhEditor } from '../core/lhCore';
-import type { EditResult, PlanOpeningType, PlanWall } from './types';
+import { TexturePicker } from './TexturePicker';
+import type { EditResult, PlanOpeningType, PlanSurfaceTexture, PlanWall } from './types';
 
 export type OpeningKind = 'Door' | 'Window';
 
@@ -8,15 +9,17 @@ interface WallPanelProps {
   wall: PlanWall;
   editor: LhEditor;
   openingTypes: PlanOpeningType[];
+  wallTextures: PlanSurfaceTexture[];
   // The model the Add buttons use for each kind; it stays chosen from one wall to the next.
   newOpeningKeys: Record<OpeningKind, string>;
   onNewOpeningKeyChange(kind: OpeningKind, key: string): void;
   onResult(result: EditResult): void;
 }
 
-// The selected wall's length (mm), height and thickness, as the editor's wall property panel edits them, and the
-// door and window Add buttons of its detail panel. A value is applied with Enter or when the field loses focus.
-export function WallPanel({ wall, editor, openingTypes, newOpeningKeys, onNewOpeningKeyChange, onResult }: WallPanelProps) {
+// The selected wall's length (mm), height and thickness, as the editor's wall property panel edits them, its
+// texture as the material panel paints it, and the door and window Add buttons of its detail panel. A value is
+// applied with Enter or when the field loses focus.
+export function WallPanel({ wall, editor, openingTypes, wallTextures, newOpeningKeys, onNewOpeningKeyChange, onResult }: WallPanelProps) {
   const [keepsStartFixed, setKeepsStartFixed] = useState(true);
 
   return (
@@ -36,6 +39,7 @@ export function WallPanel({ wall, editor, openingTypes, newOpeningKeys, onNewOpe
       </label>
       <NumberField label="높이" value={round(wall.height)} onCommit={(value) => onResult(editor.setHeight(value))} />
       <NumberField label="두께" value={round(wall.thickness)} onCommit={(value) => onResult(editor.setThickness(value))} />
+      <TexturePicker label="벽 텍스처" textures={wallTextures} value={wall.textureCode} onPick={(code) => onResult(editor.setWallTexture(code))} />
       {(['Door', 'Window'] as const).map((kind) => (
         <AddOpeningRow
           key={kind}

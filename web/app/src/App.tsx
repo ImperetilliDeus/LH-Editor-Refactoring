@@ -6,7 +6,7 @@ import { OpeningPanel } from './plan/OpeningPanel';
 import { RoomPanel } from './plan/RoomPanel';
 import type { RoomWallTab } from './plan/RoomWallList';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
-import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType } from './plan/types';
+import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType, PlanSurfaceTexture } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
@@ -44,6 +44,7 @@ export function App() {
   const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
   const [furnitureItems, setFurnitureItems] = useState<PlanFurnitureItem[]>([]);
+  const [surfaceTextures, setSurfaceTextures] = useState<PlanSurfaceTexture[]>([]);
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
@@ -62,6 +63,7 @@ export function App() {
         setOpeningTypes(loaded.editor.openingTypes());
         setRoomTypes(loaded.editor.roomTypes());
         setFurnitureItems(loaded.editor.furnitureItems());
+        setSurfaceTextures(loaded.editor.surfaceTextures());
       })
       .catch((reason: unknown) => setCoreState({ status: 'failed', message: String(reason) }));
   }, []);
@@ -371,6 +373,7 @@ export function App() {
               room={selectedRoom}
               editor={editor}
               roomTypes={roomTypes}
+              surfaceTextures={surfaceTextures}
               wallTab={roomWallTab}
               pickingWalls={pickingRoomWalls}
               onWallTabChange={setRoomWallTab}
@@ -395,6 +398,7 @@ export function App() {
               wall={selectedWall}
               editor={editor}
               openingTypes={openingTypes}
+              wallTextures={surfaceTextures.filter((texture) => texture.category === 'Wall')}
               newOpeningKeys={newOpeningKeys}
               onNewOpeningKeyChange={(kind, key) => setNewOpeningKeys((keys) => ({ ...keys, [kind]: key }))}
               onResult={handleResult}

@@ -71,6 +71,12 @@ namespace LH.Web.Interop
         public static string EditSetThickness(double thickness) => EditApi.SetThickness(thickness);
 
         [JSExport]
+        public static string EditSetWallTexture(string code) => EditApi.SetWallTexture(code);
+
+        [JSExport]
+        public static string EditSurfaceTextures() => EditApi.SurfaceTextures();
+
+        [JSExport]
         public static string EditSave() => EditApi.Save();
 
         [JSExport]

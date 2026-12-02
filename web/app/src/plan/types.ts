@@ -139,12 +139,20 @@ export interface EditResult {
   roomTypes: string[] | null;
   furnitureItems: PlanFurnitureItem[] | null;
   defectOptions: PlanDefectOption[] | null;
+  surfaceTextures: PlanSurfaceTexture[] | null;
   roomWallRows: PlanRoomWallRow[] | null;
   // What the command did, for commands that report it (straightening walls).
   message: string;
   baseboardExcludingKeyword: string;
   index: number;
   valid: boolean;
+}
+
+// A wall, floor or ceiling material the pickers offer (EditApi.cs PlanSurfaceTexture); image is below public/.
+export interface PlanSurfaceTexture {
+  category: 'Wall' | 'Floor' | 'Ceiling';
+  code: string;
+  image: string;
 }
 
 // A defect entry offered for an install location (EditSession.cs PlanDefectOption).
@@ -159,6 +167,8 @@ export interface PlanFurnitureItem {
   code: string;
   displayName: string;
   location: string;
+  // The menu picture below public/, or empty.
+  thumbnail: string;
 }
 
 // A door or window model from the catalog (EditApi.cs PlanOpeningType).
