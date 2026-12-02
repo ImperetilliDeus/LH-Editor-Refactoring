@@ -125,10 +125,17 @@ namespace LH.Export
                 Height = defaults.height,
                 Thickness = defaults.thickness,
                 DoorCutMargin = defaults.doorCutMargin,
+                ThresholdWidth = defaults.thresholdWidth,
+                ThresholdHeight = defaults.thresholdHeight,
             };
             if (defaults.excludedRoomTypeKeywords != null)
             {
                 settings.ExcludedRoomTypeKeywords.AddRange(defaults.excludedRoomTypeKeywords);
+            }
+
+            if (defaults.entranceRoomTypeKeywords != null)
+            {
+                settings.EntranceRoomTypeKeywords.AddRange(defaults.entranceRoomTypeKeywords);
             }
 
             return settings;

@@ -188,6 +188,11 @@ namespace LH.Export
                 {
                     ValidateSurface(room.baseboard, $"{path}.baseboard", errors);
                 }
+
+                if (room.threshold.meshType != 0)
+                {
+                    ValidateSurface(room.threshold, $"{path}.threshold", errors);
+                }
                 ValidateLegacyFurniture(room.furnish, path, errors);
             }
 

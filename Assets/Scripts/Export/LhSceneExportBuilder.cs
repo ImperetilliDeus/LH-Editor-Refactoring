@@ -89,8 +89,11 @@ namespace LH.Export
                 Height = settings.Height,
                 Thickness = settings.Thickness,
                 DoorCutMargin = settings.DoorCutMargin,
+                ThresholdWidth = settings.ThresholdWidth,
+                ThresholdHeight = settings.ThresholdHeight,
             };
             result.ExcludedRoomTypeKeywords.AddRange(settings.ExcludedRoomTypeKeywords);
+            result.EntranceRoomTypeKeywords.AddRange(settings.EntranceRoomTypeKeywords);
             if (created)
             {
                 if (Application.isPlaying)

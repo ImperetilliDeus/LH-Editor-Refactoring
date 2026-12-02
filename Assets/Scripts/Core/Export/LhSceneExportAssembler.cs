@@ -25,6 +25,7 @@ namespace LH.Export
             public bool legacyExact;
             public LhExportBaseboardSettings baseboardSettings;
             public BaseboardWalls baseboardWalls;
+            public List<LhExportRoomSource> rooms;
         }
 
         public static LhSceneDto Build(LhSceneExportSnapshot snapshot, ILhExportRotationMath rotations)
@@ -166,6 +167,7 @@ namespace LH.Export
                 legacyExact = legacyExact,
                 baseboardSettings = snapshot.Baseboard,
                 baseboardWalls = CollectBaseboardWalls(snapshot),
+                rooms = snapshot.Rooms,
             };
         }
 

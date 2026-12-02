@@ -65,9 +65,37 @@ public class BaseboardExportTests
         for (int i = 0; i < scene.roomData.Count; i++)
         {
             AssertEmpty(scene.roomData[i].baseboard);
+            AssertEmpty(scene.roomData[i].threshold);
         }
 
         Assert.That(LhSceneExportValidator.ValidateLegacy(scene).Errors, Is.Empty);
+    }
+
+    [Test]
+    public void Entrance_GetsAThresholdStoneOnTheFloorAndOtherRoomsNone()
+    {
+        LhLegacySceneDto legacy = LhSceneExportAssembler.BuildLegacy(BuildSnapshot(LoadState("real-0805")), LhExportRotationMath.Instance);
+        float stoneHeight = LoadCatalog().baseboardDefaults.thresholdHeight;
+
+        int entrances = 0;
+        for (int i = 0; i < legacy.roomData.Count; i++)
+        {
+            LhLegacyRoomDto room = legacy.roomData[i];
+            // The entrance storage (현관창고) also counts as an entrance but opens onto no room, so it gets none.
+            if (room.name == "현관")
+            {
+                entrances++;
+                Assert.That(room.threshold.meshType, Is.EqualTo(1), room.name);
+                AssertWorldHeights(room.position, room.threshold, LegacyFloorY, LegacyFloorY + stoneHeight);
+            }
+            else
+            {
+                AssertEmpty(room.threshold);
+            }
+        }
+
+        Assert.That(entrances, Is.GreaterThan(0), "the plan has an entrance");
+        Assert.That(LhSceneExportValidator.ValidateLegacy(legacy).Errors, Is.Empty);
     }
 
     [Test]

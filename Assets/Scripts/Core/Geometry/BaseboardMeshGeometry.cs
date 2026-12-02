@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // The mesh of a room's baseboards: a box per run with its back against the wall and its bottom on the floor.
-// Only the front, top and end faces are emitted because the back and bottom are never visible.
+// Only the front, top and end faces are emitted because the back and bottom are never visible. Entrance
+// threshold stones use the same boxes lying flat, with their back face too since no wall hides it.
 // The editor view and the viewer export both build from here, so they show the same boards.
 public static class BaseboardMeshGeometry
 {
@@ -19,7 +20,8 @@ public static class BaseboardMeshGeometry
         List<Vector3> vertices,
         List<Vector3> normals,
         List<Vector2> uvs,
-        List<int> triangles)
+        List<int> triangles,
+        bool includeBackFace = false)
     {
         if (runs == null || height <= 0f || thickness <= 0f)
         {
@@ -28,7 +30,7 @@ public static class BaseboardMeshGeometry
 
         for (int i = 0; i < runs.Count; i++)
         {
-            AppendRun(runs[i], height, thickness, minimumBottomY, origin, vertices, normals, uvs, triangles);
+            AppendRun(runs[i], height, thickness, minimumBottomY, origin, vertices, normals, uvs, triangles, includeBackFace);
         }
     }
 
@@ -41,7 +43,8 @@ public static class BaseboardMeshGeometry
         List<Vector3> vertices,
         List<Vector3> normals,
         List<Vector2> uvs,
-        List<int> triangles)
+        List<int> triangles,
+        bool includeBackFace)
     {
         Vector3 along = run.End - run.Start;
         along.y = 0f;
@@ -70,6 +73,10 @@ public static class BaseboardMeshGeometry
         AppendQuad(backStart + up, backEnd + up, frontEnd + up, frontStart + up, Vector3.up, u, w, vertices, normals, uvs, triangles);
         AppendQuad(backStart + down, frontStart + down, frontStart + up, backStart + up, -direction, w, v, vertices, normals, uvs, triangles);
         AppendQuad(frontEnd + down, backEnd + down, backEnd + up, frontEnd + up, direction, w, v, vertices, normals, uvs, triangles);
+        if (includeBackFace)
+        {
+            AppendQuad(backEnd + down, backStart + down, backStart + up, backEnd + up, -inward, u, v, vertices, normals, uvs, triangles);
+        }
     }
 
     // Corners go around the quad; the winding is flipped when needed so the face is visible from the normal side.

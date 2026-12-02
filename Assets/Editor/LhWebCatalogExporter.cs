@@ -211,6 +211,9 @@ public static class LhWebCatalogExporter
             defaults.thickness = settings.Thickness;
             defaults.doorCutMargin = settings.DoorCutMargin;
             defaults.excludedRoomTypeKeywords = new List<string>(settings.ExcludedRoomTypeKeywords);
+            defaults.thresholdWidth = settings.ThresholdWidth;
+            defaults.thresholdHeight = settings.ThresholdHeight;
+            defaults.entranceRoomTypeKeywords = new List<string>(settings.EntranceRoomTypeKeywords);
         }
         finally
         {

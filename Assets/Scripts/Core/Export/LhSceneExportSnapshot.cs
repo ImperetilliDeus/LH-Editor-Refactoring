@@ -26,6 +26,12 @@ namespace LH.Export
         public float Thickness;
         public float DoorCutMargin;
         public readonly List<string> ExcludedRoomTypeKeywords = new List<string>();
+
+        // Entrance threshold stones: strip width into the entrance and height above the floor, and the room type
+        // words that mark an entrance.
+        public float ThresholdWidth;
+        public float ThresholdHeight;
+        public readonly List<string> EntranceRoomTypeKeywords = new List<string>();
     }
 
     public sealed class LhExportTextureDefaults

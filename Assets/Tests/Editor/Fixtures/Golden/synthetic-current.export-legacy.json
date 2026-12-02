@@ -2618,6 +2618,31 @@
                 },
                 "texture": ""
             },
+            "threshold": {
+                "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 0,
+                "mesh": {
+                    "vertices": [],
+                    "triangles": [],
+                    "normals": [],
+                    "uvs": []
+                },
+                "texture": ""
+            },
             "furnish": [
                 {
                     "code": "T001",
@@ -2853,6 +2878,31 @@
                 "texture": "C001"
             },
             "baseboard": {
+                "position": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "angle": {
+                    "x": 0.0,
+                    "y": 0.0,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "meshType": 0,
+                "mesh": {
+                    "vertices": [],
+                    "triangles": [],
+                    "normals": [],
+                    "uvs": []
+                },
+                "texture": ""
+            },
+            "threshold": {
                 "position": {
                     "x": 0.0,
                     "y": 0.0,

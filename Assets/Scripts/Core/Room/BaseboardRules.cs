@@ -28,6 +28,13 @@ public static class BaseboardRules
     }
 
     // Returns the first keyword the room type name contains, or null when none does.
+    // An entrance gets threshold stones. The room type decides; a room with no type yet is judged by its name.
+    public static bool IsEntrance(string roomTypeKey, string roomName, IReadOnlyList<string> entranceKeywords)
+    {
+        string label = string.IsNullOrWhiteSpace(roomTypeKey) ? roomName : roomTypeKey;
+        return FindExcludingKeyword(label, entranceKeywords) != null;
+    }
+
     public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
         if (string.IsNullOrWhiteSpace(roomTypeKey) || excludedKeywords == null)

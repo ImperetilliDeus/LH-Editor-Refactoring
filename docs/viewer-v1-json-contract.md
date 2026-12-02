@@ -80,6 +80,11 @@ Each item may also contain:
   and `mesh` holds the boards with vertices relative to the room `position`,
   already standing on the exported floor (`y` 0.01 in legacy output). `texture`
   is empty: the viewer picks the baseboard material.
+- `threshold`: an entrance's threshold stones (a flat strip along its open
+  boundary with other rooms) as one surface, shaped exactly like `baseboard`
+  and optional in the same way: a missing field, `meshType` 0 or an empty mesh
+  means none. Only entrance rooms carry a mesh. `texture` is empty: the viewer
+  picks the stone material.
 
 Surface data must contain `position`, `angle`, `scale`, `meshType`, `mesh`, and
 `texture`. If `meshType` is non-zero, `mesh.vertices`, `mesh.triangles`,

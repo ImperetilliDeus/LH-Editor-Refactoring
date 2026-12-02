@@ -92,6 +92,11 @@ public class LhWebBaseboardDefaults
     public float thickness = 0.12f;
     public float doorCutMargin;
     public List<string> excludedRoomTypeKeywords = new List<string>();
+
+    // Entrance threshold stones; the defaults apply to catalog files written before they existed.
+    public float thresholdWidth = 2f;
+    public float thresholdHeight = 0.1f;
+    public List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
 }
 
 // The editor's room drawing and corner editing settings, in world units.

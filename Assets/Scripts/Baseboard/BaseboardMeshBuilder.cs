@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Fills a Unity mesh with the baseboard geometry the core builds for the viewer export as well.
+// Fills a Unity mesh with the baseboard (or threshold stone) geometry the core builds for the viewer export as well.
 public static class BaseboardMeshBuilder
 {
     public static bool Build(
@@ -11,7 +11,8 @@ public static class BaseboardMeshBuilder
         float thickness,
         float minimumBottomY,
         Vector3 origin,
-        Mesh mesh)
+        Mesh mesh,
+        bool includeBackFace = false)
     {
         if (mesh == null)
         {
@@ -28,7 +29,7 @@ public static class BaseboardMeshBuilder
         List<Vector3> normals = new List<Vector3>(runs.Count * 16);
         List<Vector2> uvs = new List<Vector2>(runs.Count * 16);
         List<int> triangles = new List<int>(runs.Count * 24);
-        BaseboardMeshGeometry.AppendRuns(runs, height, thickness, minimumBottomY, origin, vertices, normals, uvs, triangles);
+        BaseboardMeshGeometry.AppendRuns(runs, height, thickness, minimumBottomY, origin, vertices, normals, uvs, triangles, includeBackFace);
         if (vertices.Count == 0)
         {
             return false;

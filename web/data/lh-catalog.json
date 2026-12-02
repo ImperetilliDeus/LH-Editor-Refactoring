@@ -34890,6 +34890,11 @@
             "다용도실",
             "대피소",
             "현관"
+        ],
+        "thresholdWidth": 2.0,
+        "thresholdHeight": 0.10000000149011612,
+        "entranceRoomTypeKeywords": [
+            "현관"
         ]
     }
 }

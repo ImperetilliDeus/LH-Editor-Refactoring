@@ -27,11 +27,22 @@ public class BaseboardSettings : ScriptableObject
     [Tooltip("Rooms whose type name contains any of these words get no baseboard unless the room forces it on.")]
     [SerializeField] private List<string> excludedRoomTypeKeywords = new List<string>(DefaultExcludedRoomTypeKeywords);
 
+    [Header("Entrance threshold stones")]
+    [Tooltip("Width of the stone strip from the open boundary into the entrance, in millimeters.")]
+    [SerializeField, Min(1f)] private float thresholdWidthMm = 200f;
+    [Tooltip("Height of the stone strip above the floor, in millimeters.")]
+    [SerializeField, Min(1f)] private float thresholdHeightMm = 10f;
+    [Tooltip("Rooms whose type name contains any of these words get threshold stones where they open onto another room.")]
+    [SerializeField] private List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
+
     public float Height => MeasurementUnits.MillimetersToUnits(heightMm);
     public float Thickness => MeasurementUnits.MillimetersToUnits(thicknessMm);
     public float DoorCutMargin => MeasurementUnits.MillimetersToUnits(doorCutMarginMm);
     public Material Material => material;
     public IReadOnlyList<string> ExcludedRoomTypeKeywords => excludedRoomTypeKeywords;
+    public float ThresholdWidth => MeasurementUnits.MillimetersToUnits(thresholdWidthMm);
+    public float ThresholdHeight => MeasurementUnits.MillimetersToUnits(thresholdHeightMm);
+    public IReadOnlyList<string> EntranceRoomTypeKeywords => entranceRoomTypeKeywords;
 
     // Falls back to an in-memory instance with default values so baseboards still appear without the asset.
     // The caller owns and should destroy the instance when created is true.

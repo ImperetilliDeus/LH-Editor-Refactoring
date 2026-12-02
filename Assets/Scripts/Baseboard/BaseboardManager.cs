@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Keeps one baseboard mesh per eligible room in step with rooms, walls and openings.
+// Keeps one baseboard mesh per eligible room, and one threshold stone mesh per entrance that opens onto another
+// room, in step with rooms, walls and openings.
 // Pieces live under this object rather than under rooms because automatic rooms are destroyed and recreated.
 public sealed class BaseboardManager : MonoBehaviour
 {
     private const string PiecesRootName = "Baseboards";
     private static readonly Color FallbackColor = new Color(0.95f, 0.95f, 0.93f, 1f);
+    private static readonly Color ThresholdStoneColor = new Color(0.86f, 0.85f, 0.82f, 1f);
 
     [SerializeField] private RoomManager roomManager;
     [SerializeField] private Transform wallRoot;
@@ -19,8 +21,10 @@ public sealed class BaseboardManager : MonoBehaviour
     private readonly HashSet<string> excludedIds = new HashSet<string>();
     private readonly List<BaseboardRun> runs = new List<BaseboardRun>();
     private readonly List<MeshFilter> pieces = new List<MeshFilter>();
+    private readonly List<IReadOnlyList<Vector3>> otherRoomOutlines = new List<IReadOnlyList<Vector3>>();
     private Transform piecesRoot;
     private Material fallbackMaterial;
+    private Material thresholdMaterial;
     private bool ownsSettings;
     private bool isDirty = true;
 
@@ -57,6 +61,11 @@ public sealed class BaseboardManager : MonoBehaviour
         if (fallbackMaterial != null)
         {
             Destroy(fallbackMaterial);
+        }
+
+        if (thresholdMaterial != null)
+        {
+            Destroy(thresholdMaterial);
         }
 
         if (ownsSettings && settings != null)
@@ -157,6 +166,7 @@ public sealed class BaseboardManager : MonoBehaviour
                 usedPieces++;
             }
 
+            usedPieces = BuildThresholdStones(usedPieces);
             rooms.Clear();
             runs.Clear();
         }
@@ -171,6 +181,76 @@ public sealed class BaseboardManager : MonoBehaviour
             pieces[i].sharedMesh.Clear();
             pieces[i].gameObject.SetActive(false);
         }
+    }
+
+    // The stones run along each entrance's open boundary with other rooms (EntranceThresholdLayoutXZ), the same
+    // strips the viewer export carries.
+    private int BuildThresholdStones(int usedPieces)
+    {
+        if (settings.ThresholdWidth <= 0f || settings.ThresholdHeight <= 0f)
+        {
+            return usedPieces;
+        }
+
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            Room room = rooms[i];
+            if (room == null || room.Data == null || !BaseboardRules.IsEntrance(room.Data.RoomTypeKey, room.RoomName, settings.EntranceRoomTypeKeywords))
+            {
+                continue;
+            }
+
+            otherRoomOutlines.Clear();
+            for (int j = 0; j < rooms.Count; j++)
+            {
+                if (j != i && rooms[j] != null)
+                {
+                    otherRoomOutlines.Add(rooms[j].BoundaryVertices);
+                }
+            }
+
+            runs.Clear();
+            EntranceThresholdLayoutXZ.BuildStrips(room.BoundaryVertices, otherRoomOutlines, wallInputs, runs);
+            MeshFilter piece = GetOrCreatePiece(usedPieces);
+            if (!BaseboardMeshBuilder.Build(
+                    runs,
+                    settings.ThresholdHeight,
+                    settings.ThresholdWidth,
+                    RoomVisualizer.FloorWorldY,
+                    Vector3.zero,
+                    piece.sharedMesh,
+                    includeBackFace: true))
+            {
+                continue;
+            }
+
+            piece.gameObject.name = $"Threshold_{room.RoomName}";
+            piece.GetComponent<MeshRenderer>().sharedMaterial = ResolveThresholdMaterial();
+            piece.gameObject.SetActive(true);
+            usedPieces++;
+        }
+
+        otherRoomOutlines.Clear();
+        return usedPieces;
+    }
+
+    private Material ResolveThresholdMaterial()
+    {
+        if (thresholdMaterial == null)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null)
+            {
+                shader = Shader.Find("Standard");
+            }
+
+            if (shader != null)
+            {
+                thresholdMaterial = new Material(shader) { name = "ThresholdStone", color = ThresholdStoneColor };
+            }
+        }
+
+        return thresholdMaterial;
     }
 
     private void ResolveReferences()
