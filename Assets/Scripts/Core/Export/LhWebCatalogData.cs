@@ -32,6 +32,8 @@ public class LhWebCatalogData
     // The wall, floor and ceiling materials the editor's material panel offers (RoomManager lists in SampleScene), in
     // its order, with a small picture the export writes under web/app/public.
     public List<LhWebSurfaceTexture> surfaceTextures = new List<LhWebSurfaceTexture>();
+    // DwgWallImporter values in SampleScene, for DWG/DXF drawings imported in the web version.
+    public LhWebCadImportDefaults cadImportDefaults = new LhWebCadImportDefaults();
 
     // The catalog piece a saved or placed piece names, matched as the editor matches catalog codes.
     public LhWebFurnitureItem FindFurniture(string code)
@@ -99,6 +101,42 @@ public class LhWebSurfaceTexture
     public string code = string.Empty;
     // Path below web/app/public, or empty when the editor shows no picture either.
     public string image = string.Empty;
+}
+
+// The editor's DWG/DXF import settings (DwgWallImporter), in world units except the CAD unit scale.
+[Serializable]
+public class LhWebCadImportDefaults
+{
+    public float cadUnitToWorldScale = 0.01f;
+    public bool invertCadY;
+    public float drawingPlaneY;
+    public LhWorkVector3Dto importOffset;
+    public float minimumWallLength = 0.01f;
+    public bool autoCenterImportAtOrigin = true;
+    public bool includeInvisibleEntities;
+    public bool deduplicateSegments = true;
+    public float deduplicateTolerance = 0.001f;
+    public string targetLayerKeyword = "WALL";
+
+    // The parser settings the editor builds (DwgWallImportExecutionBuilder.CreateImportSettings), with the scale
+    // the user typed and the layers they ticked.
+    public CadWallImportSettings ToSettings(float cadUnitToWorldScale, string[] includedLayers)
+    {
+        return new CadWallImportSettings
+        {
+            CadUnitToWorldScale = cadUnitToWorldScale,
+            InvertCadY = invertCadY,
+            DrawingPlaneY = drawingPlaneY,
+            ImportOffset = importOffset.ToVector3(),
+            MinimumWallLength = minimumWallLength,
+            IncludeInvisibleEntities = includeInvisibleEntities,
+            DeduplicateSegments = deduplicateSegments,
+            DeduplicateTolerance = deduplicateTolerance,
+            IncludedLayers = includedLayers ?? Array.Empty<string>(),
+            ExcludedLayers = Array.Empty<string>(),
+            TargetLayerKeyword = targetLayerKeyword ?? string.Empty,
+        };
+    }
 }
 
 // The editor's baseboard settings, in world units.

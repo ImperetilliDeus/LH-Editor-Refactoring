@@ -41534,5 +41534,21 @@
             "code": "C001",
             "image": "catalog/textures/ceiling/C001.png"
         }
-    ]
+    ],
+    "cadImportDefaults": {
+        "cadUnitToWorldScale": 100.0,
+        "invertCadY": false,
+        "drawingPlaneY": 0.0,
+        "importOffset": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "minimumWallLength": 0.009999999776482582,
+        "autoCenterImportAtOrigin": true,
+        "includeInvisibleEntities": false,
+        "deduplicateSegments": true,
+        "deduplicateTolerance": 0.0010000000474974514,
+        "targetLayerKeyword": "Wall"
+    }
 }

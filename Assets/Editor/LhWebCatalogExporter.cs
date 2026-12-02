@@ -305,6 +305,20 @@ public static class LhWebCatalogExporter
         }
     }
 
+    private static void ReadCadImportDefaults(SerializedObject serialized, LhWebCadImportDefaults defaults)
+    {
+        defaults.cadUnitToWorldScale = serialized.FindProperty("cadUnitToWorldScale").floatValue;
+        defaults.invertCadY = serialized.FindProperty("invertCadY").boolValue;
+        defaults.drawingPlaneY = serialized.FindProperty("drawingPlaneY").floatValue;
+        defaults.importOffset = LhWorkVector3Dto.FromVector3(serialized.FindProperty("importOffset").vector3Value);
+        defaults.minimumWallLength = serialized.FindProperty("minimumWallLength").floatValue;
+        defaults.autoCenterImportAtOrigin = serialized.FindProperty("autoCenterImportAtOrigin").boolValue;
+        defaults.includeInvisibleEntities = serialized.FindProperty("includeInvisibleEntities").boolValue;
+        defaults.deduplicateSegments = serialized.FindProperty("deduplicateSegments").boolValue;
+        defaults.deduplicateTolerance = serialized.FindProperty("deduplicateTolerance").floatValue;
+        defaults.targetLayerKeyword = serialized.FindProperty("targetLayerKeyword").stringValue ?? string.Empty;
+    }
+
     // BaseboardManager falls back to the Resources asset when its scene field is empty.
     private static void ReadBaseboardDefaults(BaseboardSettings settings, LhWebBaseboardDefaults defaults)
     {
@@ -382,6 +396,12 @@ public static class LhWebCatalogExporter
                     data.furnitureDefaults.snapToGrid = serialized.FindProperty("snapToGrid").boolValue;
                     data.furnitureDefaults.gridSize = serialized.FindProperty("gridSize").floatValue;
                     data.furnitureDefaults.overlapPadding = serialized.FindProperty("overlapPadding").floatValue;
+                }
+
+                DwgWallImporter cadImporter = root.GetComponentInChildren<DwgWallImporter>(true);
+                if (cadImporter != null)
+                {
+                    ReadCadImportDefaults(new SerializedObject(cadImporter), data.cadImportDefaults);
                 }
 
                 BaseboardManager baseboardManager = root.GetComponentInChildren<BaseboardManager>(true);
