@@ -22,6 +22,12 @@ namespace LH.Web.Plan
         public int SelectedFurniture { get; set; } = -1;
         // The piece being placed, or null.
         public PlanFurniturePreview? FurniturePreview { get; set; }
+        // The selected room's wall lists, as indices in Walls: the walls it uses, the walls its baseboard can follow
+        // and those of them whose baseboard is on, and whether the room gets baseboards at all.
+        public List<int> RoomWallIndices { get; set; } = new List<int>();
+        public List<int> RoomBaseboardCandidateIndices { get; set; } = new List<int>();
+        public List<int> RoomBaseboardWallIndices { get; set; } = new List<int>();
+        public bool RoomBaseboardEligible { get; set; }
     }
 
     public sealed class PlanHandle
@@ -83,6 +89,8 @@ namespace LH.Web.Plan
         public string FloorTextureCode { get; set; } = string.Empty;
         public string CeilingTextureCode { get; set; } = string.Empty;
         public bool IsManual { get; set; }
+        // Whether the room's walls were picked by hand rather than taken from its wall loop (editing only).
+        public bool ManualWallSelection { get; set; }
         // 0 Auto, 1 ForceOn, 2 ForceOff (BaseboardMode).
         public int BaseboardMode { get; set; }
         // Floor area in square metres, as the room panel shows it.

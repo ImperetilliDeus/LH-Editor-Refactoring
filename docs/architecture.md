@@ -228,6 +228,7 @@ LhSceneExporter
 | 웹 3c-1 | 방 편집: 그리기·선택·이동·꼭짓점·메타데이터 규칙을 코어로(`RoomEditRules`, 편집기 `RoomManager`·`RoomCreateManager`·`RoomHandleManager`·`RoomAuthoringPanelManager`는 이것을 호출), 웹 카탈로그에 방 도구 값(`roomDefaults`), 웹 세션·"방 그리기" 도구·방 패널, 웹 전용 방 삭제 | 완료 |
 | 웹 3c-2 | 가구 편집: 배치 규칙을 코어로(`FurniturePlacementRules`, 편집기 `FurniturePlacementManager`·`FurnitureDefectPanelController`는 이것을 호출), 카탈로그 렌더러 상자로 바운드·바닥 사각형·겹침(`LhWebFurnitureGeometry`), 웹 카탈로그에 가구 배치 값(`displayName`, `placementOffset`, `rootScale`, `scaleMultiplier`, `furnitureDefaults`), 웹 세션·"가구" 도구·가구 패널 | 완료 |
 | 웹 가구 하자 | 하자 패널 규칙을 코어로(`FurnitureDefectRules`, 편집기 `FurnitureDefectPanelController`는 이것을 호출), LH 서버 하자 목록 스냅샷(`npm run fetch:defects` → `web/data/lh-defect-codes.json`, 서버가 브라우저 요청을 막음), 놓기 전·후 하자 체크 목록 | 완료 |
+| 웹 방 벽 목록 | 벽 목록 규칙을 코어로(`RoomWallListRules`, 편집기 `RoomWallAuthoringPanelController`는 이것을 호출), 걸레받이 후보·방 자격·문 구간을 코어로(`BaseboardLayoutXZ.CollectCandidateWallIds`, `BaseboardRules`, 편집기 `BaseboardManager`·`BaseboardInputCollector`·`BaseboardSettings`는 이것을 호출), 카탈로그 `baseboardDefaults`, 방 패널의 "방 벽"·"걸레받이" 탭과 평면도 클릭, 웹 전용 "둘레 벽 찾기" | 완료 |
 
 ### 프론트와 백엔드
 

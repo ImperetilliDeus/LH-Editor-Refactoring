@@ -120,7 +120,7 @@ public class BaseboardGenerationTests
     {
         return GetAssemblyType("BaseboardMeshBuilder")
             .GetMethod("Build")
-            .Invoke(null, new object[] { runs, height, thickness, floorY, Vector3.zero, mesh });
+            .Invoke(null, new object[] { runs, height, thickness, floorY, Vector3.zero, mesh, false });
     }
 
     private static void AssertTrianglesFaceTheirNormals(Mesh mesh)

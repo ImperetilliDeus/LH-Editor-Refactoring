@@ -187,4 +187,41 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Room walls: draw four walls and a room inside them, find the walls around it, switch one baseboard off, save, and
+// open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 30, 0));
+  JSON.parse(core.EditAddWall(30, 0, 30, 30));
+  JSON.parse(core.EditAddWall(30, 30, 0, 30));
+  JSON.parse(core.EditAddWall(0, 30, 0, 0));
+  JSON.parse(core.EditAddRoom('[0,0,30,0,30,30,0,30]'));
+  const found = JSON.parse(core.EditFindRoomPerimeterWalls());
+  const off = found.ok ? JSON.parse(core.EditSetRoomWallBaseboard(found.plan.roomWallIndices[0], false)) : { ok: false };
+  let ok = found.ok && found.plan.roomWallIndices.length === 4 && off.ok && off.plan.roomBaseboardWallIndices.length === 3;
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  const reselected = reopened.ok ? JSON.parse(core.EditSelectRoom(0)) : { ok: false };
+  ok &&= reselected.ok && reselected.plan.roomWallIndices.length === 4 && reselected.plan.roomBaseboardWallIndices.length === 3;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: find a room's walls, switch a baseboard off, save and reopen ${found.ok ? '' : found.error}`);
+  failed ||= !ok;
+}
+
+// Straightening: draw a wall half a degree off the axis, straighten it, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 30, 0.3));
+  const straightened = JSON.parse(core.EditStraightenWalls());
+  const segment = straightened.ok ? straightened.plan.walls[0].segments[0] : null;
+  let ok = segment !== null && Math.abs(segment.start.y - segment.end.y) < 1e-4 && straightened.message.length > 0;
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  const reopenedSegment = reopened.ok ? reopened.plan.walls[0].segments[0] : null;
+  ok &&= reopenedSegment !== null && Math.abs(reopenedSegment.start.y - reopenedSegment.end.y) < 1e-4;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: straighten a leaning wall, save and reopen ${straightened.ok ? '' : straightened.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

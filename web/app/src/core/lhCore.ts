@@ -61,6 +61,12 @@ interface LhCoreExports {
   EditSetRoomType(typeKey: string): string;
   EditSetRoomBaseboardMode(mode: number): string;
   EditDeleteSelectedRoom(): string;
+  EditStraightenWalls(): string;
+  EditRoomWallRows(): string;
+  EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
+  EditFindRoomPerimeterWalls(): string;
+  EditUseAutomaticRoomWalls(): string;
+  EditSetRoomWallBaseboard(wallIndex: number, hasBaseboard: boolean): string;
   EditOpeningTypes(): string;
   EditSelectOpening(wallIndex: number, openingIndex: number): string;
   EditAddOpening(type: string, typeKey: string): string;
@@ -129,6 +135,14 @@ export interface LhEditor {
   setRoomType(typeKey: string): EditResult;
   setRoomBaseboardMode(mode: number): EditResult;
   deleteSelectedRoom(): EditResult;
+  // Turns walls within a degree of an axis onto it; message says what changed.
+  straightenWalls(): EditResult;
+  // The selected room's wall list; every change below returns the rows again.
+  roomWallRows(): EditResult;
+  setRoomWall(wallIndex: number, inRoom: boolean): EditResult;
+  findRoomPerimeterWalls(): EditResult;
+  useAutomaticRoomWalls(): EditResult;
+  setRoomWallBaseboard(wallIndex: number, hasBaseboard: boolean): EditResult;
   openingTypes(): PlanOpeningType[];
   selectOpening(wallIndex: number, openingIndex: number): EditResult;
   addOpening(type: 'Door' | 'Window', typeKey: string): EditResult;
@@ -232,6 +246,12 @@ function createEditor(core: LhCoreExports): LhEditor {
     setRoomType: (typeKey) => parse(core.EditSetRoomType(typeKey)),
     setRoomBaseboardMode: (mode) => parse(core.EditSetRoomBaseboardMode(mode)),
     deleteSelectedRoom: () => parse(core.EditDeleteSelectedRoom()),
+    straightenWalls: () => parse(core.EditStraightenWalls()),
+    roomWallRows: () => parse(core.EditRoomWallRows()),
+    setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
+    findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),
+    useAutomaticRoomWalls: () => parse(core.EditUseAutomaticRoomWalls()),
+    setRoomWallBaseboard: (wallIndex, hasBaseboard) => parse(core.EditSetRoomWallBaseboard(wallIndex, hasBaseboard)),
     openingTypes: () => parse(core.EditOpeningTypes()).openingTypes ?? [],
     selectOpening: (wallIndex, openingIndex) => parse(core.EditSelectOpening(wallIndex, openingIndex)),
     addOpening: (type, typeKey) => parse(core.EditAddOpening(type, typeKey)),

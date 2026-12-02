@@ -61,6 +61,7 @@ public static class OpeningNewSizeRules
                string.Equals(profileKey, ParametricOpeningProfileKeys.ApartmentVentWindowSplit, StringComparison.Ordinal) ||
                string.Equals(profileKey, ParametricOpeningProfileKeys.ElevationSplitWindow, StringComparison.Ordinal) ||
                string.Equals(profileKey, ParametricOpeningProfileKeys.PantryDoubleSwing, StringComparison.Ordinal) ||
-               string.Equals(profileKey, ParametricOpeningProfileKeys.TripleSlidingPartition, StringComparison.Ordinal);
+               string.Equals(profileKey, ParametricOpeningProfileKeys.TripleSlidingPartition, StringComparison.Ordinal) ||
+               string.Equals(profileKey, ParametricOpeningProfileKeys.IvoryEntranceKeypad, StringComparison.Ordinal);
     }
 }

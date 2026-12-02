@@ -87,7 +87,7 @@ Blender local Z = height
 
 ```text
 profileKey = SINGLE_ENTRANCE_DOOR_V1
-권장 폭 = 900mm ~ 1100mm
+권장 폭 = 800mm ~ 1100mm
 권장 높이 = 2000mm ~ 2200mm
 권장 깊이 = 50mm ~ 150mm
 ```
@@ -108,7 +108,7 @@ fitDepth = false
 useParametricModel = true
 parametricProfileKey = SINGLE_ENTRANCE_DOOR_V1
 usesBlenderLocalAxes = true
-minSize = (9, 20, 0.5)
+minSize = (8, 20, 0.5)
 maxSize = (11, 22, 1.5)
 ```
 
@@ -121,6 +121,11 @@ E003 모델링 규칙:
 - 도어락, 손잡이, 힌지, 클로저는 모두 `Fixed_`로 둔다.
 - 도어락과 손잡이는 opening 중심이 아니라 실제 문짝의 latch side 기준 inset으로 배치한다.
 - 힌지는 실제 문짝의 hinge side 기준 inset으로 배치한다.
+- 파트 배치는 `EntranceDoorOpeningLayout`(`Assets/Scripts/Core/Opening`)에서 정의한다. 모델 +Y가 실외 면이다. Blender 축 루트 회전(X −90°) 뒤에는 Unity −Z, 즉 자동 방향이 방 반대쪽으로 돌리는 앞면이 된다. 문짝 장식면, 도어락(넘버패드)과 그 아래 세로 손잡이, 문패는 +Y 쪽에 둔다. 실내 도어락(검정 몸체)과 세로 손잡이(E004와 같은 모양), 도어클로저, 문턱 띠는 −Y(실내) 쪽에 둔다.
+- FBX의 레버(`Fixed_Handle_Lever`)와 허브(`Fixed_Handle_RoundHub`)는 돌아간 채 만들어져 있어 숨긴다. 힌지(`Fixed_Hinge_*`)도 숨긴다. 바깥 세로 손잡이(`Fixed_ExteriorHandle_Bar`), 실내 도어락(`Fixed_InnerLock_Body`), 실내 손잡이(`Fixed_InnerLock_Handle`)는 상자 파트다. Editor 메뉴 `LH/Generate/E003 Entrance Door Hardware`(`Assets/Editor/E003EntranceHardwarePrefabGenerator.cs`)가 이 파트를 E003 프리팹에 넣는다. 메쉬 크기는 `EntranceDoorOpeningPartSizes`가 정한 기준 크기를 따른다.
+- 문틀은 밝은 그레이-화이트(0.85, 0.85, 0.83)로 칠한다. 다른 현관문 프로필은 어두운 문틀을 유지한다.
+- 뷰어로 보낼 때는 `LH/Opening Models/Sync E003 To Viewer`를 쓴다. 이 메뉴는 프리팹·메쉬·재질만 복사한다. 뷰어의 `ParametricOpeningModel*.cs`는 코어 없이 손으로 맞춘 사본이므로, 같은 배치를 뷰어 사본에도 직접 반영한다.
+- 최소 폭 800mm에서도 도어락·손잡이·문패가 문짝 안에 들어온다.
 
 금지:
 
@@ -144,7 +149,7 @@ profileKey = ENTRANCE_DOOR_SIDE_PANEL_V1
 
 ```text
 openingType = Door
-typeKey = E004
+typeKey = E005
 displayName = 현관문(측면패널)
 referenceSize = (18, 21, 1)
 authoredSize = (18, 21, 1)
@@ -375,6 +380,57 @@ Stretch_TriplePanel{n}_Bar_01 .. Bar_08
 - 새로 놓거나 종류를 S005로 바꾸면 180×210×10cm, 바닥 0mm로 시작한다.
 - F003과 같이 모든 재질을 반투명(URP/Lit Transparent, 일반 알파 블렌드)으로 만들고 그림자를 드리우지 않는다. 문틀·테·살·레일은 알파 0.35, 유리는 0.2다.
 
+### 4.7 E004: 현관문(아이보리)
+
+아이보리 톤의 평판 현관문이다. 실외 쪽에 도어락 넘버패드, 실내 쪽에 손잡이형 도어락·도어클로저·힌지가 있다. 닫힌 상태로 모델링하고, 크기 옵션은 E003과 같다.
+Editor 생성기 `Assets/Editor/E004IvoryEntrancePrefabGenerator.cs`로 만든다.
+메뉴는 `LH/Generate/E004 Ivory Entrance Door Prefab`이다.
+
+```text
+openingType = Door
+typeKey = E004
+displayName = 현관문(아이보리)
+parametricProfileKey = IVORY_ENTRANCE_KEYPAD_V1
+referenceSize = (9.5, 21, 1)
+authoredSize = (9.5, 21, 1)
+fitWidth = false
+fitHeight = false
+fitDepth = false
+useParametricModel = true
+usesBlenderLocalAxes = false
+minSize = (8, 20, 0.5)
+maxSize = (11, 22, 1.5)
+modelLayoutKind = DoorLike
+collisionPolicy = BlockCharacter
+useDefaultBottomOffset = true
+defaultBottomOffset = 0
+```
+
+파트 이름:
+
+```text
+Fixed_IvoryFrame_Left / Fixed_IvoryFrame_Right
+Stretch_IvoryFrame_Top
+Stretch_IvoryThreshold
+Stretch_IvoryLeaf
+Fixed_IvoryKeypad_Body / Fixed_IvoryKeypad_Screen
+Fixed_IvoryInnerLock_Body / Fixed_IvoryInnerLock_Handle
+Fixed_IvoryHinge_01 .. 03
+Fixed_IvoryCloser_Body / Fixed_IvoryCloser_Arm
+```
+
+규칙:
+
+- 치수는 `IvoryEntranceGeometry`, 파트 배치는 `IvoryEntranceOpeningLayout`(둘 다 `Assets/Scripts/Core/Opening`)에서 정의한다. 생성기는 같은 레이아웃을 기준 크기로 실행해 파트를 만들므로, 기준 크기로 되돌리면 모양이 그대로다.
+- 프로필 키에 `DOOR`와 `WINDOW`를 넣지 않는다. `DOOR`가 들어가면 `PartState`가 현관문 lockset 파트 치수를, `ParametricOpeningMaterialRules`가 회색 현관문 재질을 덮어써서 아이보리 재질과 메시 크기 기준 스케일이 깨진다.
+- 앞면(−Z)이 실외다. 문 앞면은 opening +X로 가고, 자동 방향은 앞면을 방 반대쪽으로 돌리므로 넘버패드가 방 밖에 보인다. 손잡이형 도어락, 힌지 3개, 도어클로저는 실내 면(+Z)에 붙는다. 힌지 쪽은 −X, 도어락 쪽은 +X다.
+- 문틀(폭 0.5)은 좌·우·상부에 있고 깊이는 opening 깊이를 채운다. 바닥에는 높이 0.15의 스테인리스 문턱이 있다. 문짝(두께 0.45)은 깊이 가운데에 있고 문틀·문턱과 0.03 틈을 둔다.
+- 넘버패드와 실내 도어락 중심은 바닥에서 11.0(110cm), 문짝 도어락 쪽 끝에서 0.9 안쪽에 고정한다. 문 높이·폭이 바뀌어도 손 닿는 위치를 유지한다.
+- 힌지는 문짝 아래·위 끝에서 2.0 안쪽과 문짝 높이 가운데에 둔다. 도어클로저 본체는 문짝 위 끝 아래, 힌지 쪽 끝에서 1.0 안쪽이고 팔은 상부 문틀 실내 면에 있다.
+- 재질은 불투명 URP/Lit이다. 문짝 (0.93, 0.91, 0.85), 문틀·클로저 본체 (0.90, 0.88, 0.82)의 매트한 아이보리, 검정 도어락 본체, 짙은 회색 넘버패드 면, 새틴 은색 손잡이·힌지·클로저 팔, 스테인리스 문턱.
+- 박스 메시는 면마다 정점 4개와 면 법선을 따로 둔다(5.2절 S004와 같은 이유).
+- 새로 놓거나 종류를 E004로 바꾸면 95×210×10cm, 바닥 0mm로 시작한다.
+
 ## 5. Window 규약
 
 창문은 door와 별도 profile로 관리한다.
@@ -492,7 +548,7 @@ Stretch_ElevGlass_Upper_01~03 / Stretch_ElevGlass_Lower_01~03
 - 가로대 중심은 창 아래 끝에서 11.0(110cm) 위에 고정한다. 창 높이가 바뀌면 위 칸 유리만 늘어난다. 위·아래 칸이 최소 높이(1.0)보다 작아지면 그 범위 안으로 제한한다.
 - prefab은 기준 크기(3칸)로 만들어져 있어 모든 파트가 미리 들어 있다. 런타임에서 파트를 복제하지 않는다.
 - 새로 놓거나 종류를 S004로 바꾸면 `referenceSize`(폭 120cm, 높이 210cm, 깊이 10cm)와 바닥에서 50mm 높이로 시작한다. 크기 조정 기준은 `authoredSize`이므로 `referenceSize`를 바꿔도 레이아웃 계산은 달라지지 않는다.
-- 창틀 재질(`S004_WhiteFrame`)은 S003 창틀(`WhiteWindow_Frame`)과 같은 따뜻한 미색(0.88, 0.86, 0.78)과 smoothness 0.38을 쓴다. 중성 흰색으로 두면 뷰어에서 하늘의 푸른 ambient 빛을 받아 창틀이 푸르게 번들거려 보인다.
+- 창틀 재질(`S004_WhiteFrame`)은 회색이 살짝 감도는 흰색(0.84, 0.84, 0.82)과 smoothness 0.38을 쓴다. 파랑을 조금 낮춰 둔다. 완전한 중성 흰색으로 두면 뷰어에서 하늘의 푸른 ambient 빛을 받아 창틀이 푸르게 번들거려 보인다.
 - 박스 메시는 면마다 정점 4개(총 24개)와 면 법선을 따로 둔다. 정점 8개를 공유하고 `RecalculateNormals()`를 쓰면 모서리 법선이 평균되어 가는 창틀·가로대가 둥근 막대처럼 그라데이션으로 보인다.
 
 카탈로그 항목의 `useDefaultBottomOffset`/`defaultBottomOffset`(모델 단위, 벽 바닥 기준)은 이 종류만의 기본 바닥 높이다. 꺼져 있으면 `WallOpeningPlacementManager`의 문·창 공통 기본값을 쓴다.

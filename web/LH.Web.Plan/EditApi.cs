@@ -12,10 +12,15 @@ namespace LH.Web.Plan
         public FloorPlan? Plan { get; set; }
         public PlanPoint? Point { get; set; }
         public string Text { get; set; } = string.Empty;
+        // What a command did, for the page to show (straightening walls).
+        public string Message { get; set; } = string.Empty;
         public List<PlanOpeningType>? OpeningTypes { get; set; }
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
         public List<PlanDefectOption>? DefectOptions { get; set; }
+        public List<PlanRoomWallRow>? RoomWallRows { get; set; }
+        // Why the selected room gets no baseboard: the room type keyword that keeps it off, or empty.
+        public string BaseboardExcludingKeyword { get; set; } = string.Empty;
         public bool Valid { get; set; }
         public int Index { get; set; } = -1;
     }
@@ -423,6 +428,41 @@ namespace LH.Web.Plan
             return Run(() => Session.SetRoomBaseboardMode(mode) ? WithPlan() : Fail("걸레받이 설정을 바꿀 수 없습니다."));
         }
 
+        // The selected room's wall list rows.
+        public static string RoomWallRows()
+        {
+            return Run(() => Session.SelectedRoom < 0 ? Fail("선택한 방이 없습니다.") : WithRoomWallRows());
+        }
+
+        public static string SetRoomWall(int wallIndex, bool inRoom)
+        {
+            return Run(() => Session.SetRoomWall(wallIndex, inRoom) ? WithRoomWallRows() : Fail("방 벽을 바꿀 수 없습니다."));
+        }
+
+        public static string FindRoomPerimeterWalls()
+        {
+            return Run(() =>
+            {
+                int found = Session.FindRoomPerimeterWalls();
+                if (found < 0)
+                {
+                    return Fail("선택한 방이 없습니다.");
+                }
+
+                return found == 0 ? Fail("방 둘레를 따라가는 벽이 없습니다.") : WithRoomWallRows();
+            });
+        }
+
+        public static string UseAutomaticRoomWalls()
+        {
+            return Run(() => Session.UseAutomaticRoomWalls() ? WithRoomWallRows() : Fail("선택한 방이 없습니다."));
+        }
+
+        public static string SetRoomWallBaseboard(int wallIndex, bool hasBaseboard)
+        {
+            return Run(() => Session.SetRoomWallBaseboard(wallIndex, hasBaseboard) ? WithRoomWallRows() : Fail("이 벽에는 방의 걸레받이가 지나가지 않습니다."));
+        }
+
         public static string DeleteSelectedRoom()
         {
             return Run(() => Session.DeleteSelectedRoom() ? WithPlan() : Fail("선택한 방이 없습니다."));
@@ -520,6 +560,25 @@ namespace LH.Web.Plan
             });
         }
 
+        // Turns walls within a degree of an axis onto it; nothing changes when no wall leans or one would vanish.
+        public static string StraightenWalls()
+        {
+            return Run(() =>
+            {
+                LhWallStraightenResult result = Session.StraightenWalls();
+                if (!result.Success)
+                {
+                    return Fail("벽을 곧게 펴면 길이가 0이 되는 벽이 있어 아무것도 바꾸지 않았습니다.");
+                }
+
+                EditResult done = WithPlan();
+                done.Message = result.ChangedWallCount == 0
+                    ? "1° 안으로 기운 벽이 없어 바꾼 것이 없습니다."
+                    : $"벽 {result.ChangedWallCount}개를 곧게 폈습니다. 가장 많이 움직인 끝은 {result.MaxMoveMillimeters:0.#} mm입니다.";
+                return done;
+            });
+        }
+
         // The .lhscene text without the byte order mark; the page adds it when it writes the file.
         public static string Save()
         {
@@ -548,6 +607,14 @@ namespace LH.Web.Plan
         private static EditResult WithPlan()
         {
             return new EditResult { Ok = true, Plan = Session.BuildPlan() };
+        }
+
+        private static EditResult WithRoomWallRows()
+        {
+            EditResult result = WithPlan();
+            result.RoomWallRows = Session.RoomWallRows();
+            result.BaseboardExcludingKeyword = Session.RoomBaseboardExcludingKeyword(Session.SelectedRoom);
+            return result;
         }
 
         private static EditResult Fail(string error)

@@ -95,7 +95,7 @@ public partial class RoomWallAuthoringPanelController
     {
         if (isBaseboardListMode)
         {
-            wallItems.RemoveAll(item => !ContainsAnyId(baseboardCandidateIds, item.wallIds));
+            wallItems.RemoveAll(item => !RoomWallListRules.IsMember(baseboardCandidateIds, item.wallIds));
         }
     }
 
@@ -108,7 +108,7 @@ public partial class RoomWallAuthoringPanelController
         }
 
         return isBaseboardListMode
-            ? !ContainsAnyId(baseboardExcludedIds, item.wallIds)
+            ? RoomWallListRules.HasBaseboard(baseboardExcludedIds, item.wallIds)
             : HasAnyIdSelected(item.wallIds);
     }
 
@@ -119,22 +119,7 @@ public partial class RoomWallAuthoringPanelController
             return;
         }
 
-        List<string> nextExcludedIds = new List<string>();
-        IReadOnlyList<string> excludedIds = currentRoom.BaseboardExcludedWallIds;
-        for (int i = 0; i < excludedIds.Count; i++)
-        {
-            if (!item.wallIds.Contains(excludedIds[i]))
-            {
-                nextExcludedIds.Add(excludedIds[i]);
-            }
-        }
-
-        // The first id of a row is the container's persistent id or the standalone wall's id, which stays stable
-        // when an opening rebuilds the container's segments.
-        if (!hasBaseboard)
-        {
-            nextExcludedIds.Add(item.wallIds[0]);
-        }
+        List<string> nextExcludedIds = RoomWallListRules.ToggledExclusions(currentRoom.BaseboardExcludedWallIds, item.wallIds, hasBaseboard);
 
         // RoomsChanged rebuilds the list, the highlights and the baseboard meshes.
         roomManager.UpdateRoomBaseboard(currentRoom, currentRoom.BaseboardMode, nextExcludedIds);
@@ -166,23 +151,5 @@ public partial class RoomWallAuthoringPanelController
         return baseboardManager.IsRoomEligible(currentRoom)
             ? status
             : status + " This room gets no baseboard; check its baseboard mode or room type.";
-    }
-
-    private static bool ContainsAnyId(HashSet<string> ids, List<string> candidates)
-    {
-        if (ids == null || ids.Count == 0 || candidates == null)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < candidates.Count; i++)
-        {
-            if (ids.Contains(candidates[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

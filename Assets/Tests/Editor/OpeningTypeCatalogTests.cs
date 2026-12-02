@@ -223,6 +223,45 @@ public class OpeningTypeCatalogTests
     }
 
     [Test]
+    public void Catalog_E003_AllowsAnEightHundredMillimetreWideDoor()
+    {
+        object e003 = FindItem("E003");
+
+        Assert.That(GetVectorAxis(GetProperty<object>(e003, "MinSize"), "x"), Is.EqualTo(8f));
+        Assert.That(GetVectorAxis(GetProperty<object>(e003, "MaxSize"), "x"), Is.EqualTo(11f));
+    }
+
+    [Test]
+    public void Catalog_E004_IsIvoryEntranceDoorThatBlocksCharacter()
+    {
+        object e004 = FindItem("E004");
+
+        Assert.That(GetProperty<object>(e004, "OpeningType").ToString(), Is.EqualTo("Door"));
+        Assert.That(GetProperty<object>(e004, "ModelLayoutKind").ToString(), Is.EqualTo("DoorLike"));
+        Assert.That(GetProperty<object>(e004, "CollisionPolicy").ToString(), Is.EqualTo("BlockCharacter"));
+        Assert.That(GetProperty<string>(e004, "ParametricProfileKey"), Is.EqualTo(GetProfileKey("IvoryEntranceKeypad")));
+        Assert.That(GetProperty<object>(e004, "ModelPrefab"), Is.Not.Null);
+
+        // Same size options as E003; 800mm is the narrowest entrance door.
+        object referenceSize = GetProperty<object>(e004, "ReferenceSize");
+        object minSize = GetProperty<object>(e004, "MinSize");
+        object maxSize = GetProperty<object>(e004, "MaxSize");
+        Assert.That(GetVectorAxis(referenceSize, "x"), Is.EqualTo(9.5f));
+        Assert.That(GetVectorAxis(referenceSize, "y"), Is.EqualTo(21f));
+        Assert.That(GetVectorAxis(referenceSize, "z"), Is.EqualTo(1f));
+        Assert.That(GetVectorAxis(minSize, "x"), Is.EqualTo(8f));
+        Assert.That(GetVectorAxis(maxSize, "x"), Is.EqualTo(11f));
+        Assert.That(GetVectorAxis(minSize, "y"), Is.EqualTo(20f));
+        Assert.That(GetVectorAxis(maxSize, "y"), Is.EqualTo(22f));
+        Assert.That(GetVectorAxis(minSize, "z"), Is.EqualTo(0.5f));
+        Assert.That(GetVectorAxis(maxSize, "z"), Is.EqualTo(1.5f));
+
+        Assert.That(GetProperty<bool>(e004, "UseDefaultBottomOffset"), Is.True);
+        MethodInfo resolveBottomOffset = e004.GetType().GetMethod("ResolveBottomOffset", BindingFlags.Public | BindingFlags.Instance);
+        Assert.That((float)resolveBottomOffset.Invoke(e004, new object[] { 0.5f }), Is.EqualTo(0f));
+    }
+
+    [Test]
     public void CatalogItem_WithoutDefaultBottomOffset_UsesFallback()
     {
         object item = Activator.CreateInstance(GetAssemblyType("OpeningTypeCatalogItem"));

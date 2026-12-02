@@ -29,7 +29,7 @@ public static class S004ElevationSplitWindowPrefabGenerator
 
         // Same warm off-white and smoothness as the S003 frame (WhiteWindow_Frame): a neutral white frame
         // picks up the sky's blue ambient light in the viewer and reads as a tinted, glossy frame.
-        Material frameMaterial = EnsureMaterial("S004_WhiteFrame", new Color(0.88f, 0.86f, 0.78f, 1f), false, 0f, 0.38f);
+        Material frameMaterial = EnsureMaterial("S004_WhiteFrame", new Color(0.84f, 0.84f, 0.82f, 1f), false, 0f, 0.38f);
         Material glassMaterial = EnsureMaterial("S004_ClearGlass", new Color(0.72f, 0.86f, 0.95f, 0.28f), true, 0f, 0.85f);
 
         GameObject root = new GameObject(Code);

@@ -23,6 +23,9 @@ namespace LH.Export
             public float defaultWallTopY;
             public ILhExportRotationMath rotations;
             public bool legacyExact;
+            public LhExportBaseboardSettings baseboardSettings;
+            public BaseboardWalls baseboardWalls;
+            public List<LhExportRoomSource> rooms;
         }
 
         public static LhSceneDto Build(LhSceneExportSnapshot snapshot, ILhExportRotationMath rotations)
@@ -162,6 +165,9 @@ namespace LH.Export
                 defaultWallTopY = snapshot.DefaultWallTopY,
                 rotations = rotations ?? LhExportRotationMath.Instance,
                 legacyExact = legacyExact,
+                baseboardSettings = snapshot.Baseboard,
+                baseboardWalls = CollectBaseboardWalls(snapshot),
+                rooms = snapshot.Rooms,
             };
         }
 

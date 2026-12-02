@@ -1,11 +1,18 @@
 import { useState } from 'react';
 import type { LhEditor } from '../core/lhCore';
-import type { EditResult, PlanRoom } from './types';
+import { RoomWallList, type RoomWallTab } from './RoomWallList';
+import type { EditResult, FloorPlan, PlanRoom } from './types';
 
 interface RoomPanelProps {
+  plan: FloorPlan;
   room: PlanRoom;
   editor: LhEditor;
   roomTypes: string[];
+  wallTab: RoomWallTab;
+  pickingWalls: boolean;
+  onWallTabChange(tab: RoomWallTab): void;
+  onPickingWallsChange(picking: boolean): void;
+  onHoverWall(wallIndex: number): void;
   onResult(result: EditResult): void;
 }
 
@@ -16,9 +23,20 @@ const BaseboardModes = [
 ];
 
 // The selected room, as the editor's room panel edits it: name, type (which writes its code), codes, floor and
-// ceiling texture codes and the baseboard mode. Blank texture codes fall back to the defaults. Text is applied with
-// Enter or when the field loses focus.
-export function RoomPanel({ room, editor, roomTypes, onResult }: RoomPanelProps) {
+// ceiling texture codes, the baseboard mode and the room's wall lists. Blank texture codes fall back to the defaults.
+// Text is applied with Enter or when the field loses focus.
+export function RoomPanel({
+  plan,
+  room,
+  editor,
+  roomTypes,
+  wallTab,
+  pickingWalls,
+  onWallTabChange,
+  onPickingWallsChange,
+  onHoverWall,
+  onResult,
+}: RoomPanelProps) {
   const knownType = roomTypes.includes(room.roomTypeKey);
   const setMetadata = (changes: Partial<Pick<PlanRoom, 'name' | 'roomCode' | 'nativeCode' | 'floorTextureCode' | 'ceilingTextureCode'>>) => {
     const next = { ...room, ...changes };
@@ -55,6 +73,17 @@ export function RoomPanel({ room, editor, roomTypes, onResult }: RoomPanelProps)
         </select>
       </label>
       <p className="hint">넓이 {room.area.toFixed(2)} m²</p>
+      <RoomWallList
+        plan={plan}
+        room={room}
+        editor={editor}
+        tab={wallTab}
+        picking={pickingWalls}
+        onTabChange={onWallTabChange}
+        onPickingChange={onPickingWallsChange}
+        onHover={onHoverWall}
+        onResult={onResult}
+      />
       <button type="button" className="danger-button" onClick={() => onResult(editor.deleteSelectedRoom())}>
         방 삭제 (Delete)
       </button>

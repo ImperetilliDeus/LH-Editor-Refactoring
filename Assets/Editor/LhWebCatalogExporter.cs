@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -195,6 +196,34 @@ public static class LhWebCatalogExporter
         defaults.minimumSideWallMillimeters = serialized.FindProperty("minimumSideWallMillimeters").floatValue;
     }
 
+    // BaseboardManager falls back to the Resources asset when its scene field is empty.
+    private static void ReadBaseboardDefaults(BaseboardSettings settings, LhWebBaseboardDefaults defaults)
+    {
+        bool created = false;
+        if (settings == null)
+        {
+            settings = BaseboardSettings.LoadOrCreateDefault(out created);
+        }
+
+        try
+        {
+            defaults.height = settings.Height;
+            defaults.thickness = settings.Thickness;
+            defaults.doorCutMargin = settings.DoorCutMargin;
+            defaults.excludedRoomTypeKeywords = new List<string>(settings.ExcludedRoomTypeKeywords);
+            defaults.thresholdWidth = settings.ThresholdWidth;
+            defaults.thresholdHeight = settings.ThresholdHeight;
+            defaults.entranceRoomTypeKeywords = new List<string>(settings.EntranceRoomTypeKeywords);
+        }
+        finally
+        {
+            if (created)
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+    }
+
     // Reads the serialized RoomManager, DrawManager and WallOpeningPlacementManager values of the editor scene, opening it additively when it is
     // not already open.
     private static void ReadSceneDefaults(LhWebCatalogData data)
@@ -243,6 +272,13 @@ public static class LhWebCatalogExporter
                     data.furnitureDefaults.snapToGrid = serialized.FindProperty("snapToGrid").boolValue;
                     data.furnitureDefaults.gridSize = serialized.FindProperty("gridSize").floatValue;
                     data.furnitureDefaults.overlapPadding = serialized.FindProperty("overlapPadding").floatValue;
+                }
+
+                BaseboardManager baseboardManager = root.GetComponentInChildren<BaseboardManager>(true);
+                if (baseboardManager != null)
+                {
+                    var settings = new SerializedObject(baseboardManager).FindProperty("settings").objectReferenceValue as BaseboardSettings;
+                    ReadBaseboardDefaults(settings, data.baseboardDefaults);
                 }
             }
         }

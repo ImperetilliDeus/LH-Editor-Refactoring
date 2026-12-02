@@ -30,8 +30,20 @@ public class SceneExporterTests
         SceneExportResult result = SceneExporter.Export(ReadFixture("real-0805.lhscene"), "legacy");
 
         Assert.That(result.Ok, Is.True, result.Error);
-        Assert.That(result.Json, Does.Not.Contain("\"texture\":\"\""));
         Assert.That(result.Json, Does.Contain(SceneExporter.Catalog.defaultFloorTextureCode));
+
+        // Baseboards have no texture code, so only the wall, floor and ceiling textures the defaults fill are checked.
+        using JsonDocument document = JsonDocument.Parse(result.Json);
+        foreach (JsonElement wall in document.RootElement.GetProperty("wallData").EnumerateArray())
+        {
+            Assert.That(wall.GetProperty("texture").GetString(), Is.Not.Empty, "wallData texture");
+        }
+
+        foreach (JsonElement room in document.RootElement.GetProperty("roomData").EnumerateArray())
+        {
+            Assert.That(room.GetProperty("floor").GetProperty("texture").GetString(), Is.Not.Empty, "floor texture");
+            Assert.That(room.GetProperty("ceil").GetProperty("texture").GetString(), Is.Not.Empty, "ceil texture");
+        }
     }
 
     [Test]

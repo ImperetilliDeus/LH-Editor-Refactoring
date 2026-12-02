@@ -70,6 +70,10 @@ namespace LH.Schema
         public List<int> walls;
         public LhSurfaceDto floor;
         public LhSurfaceDto ceil;
+        public LhSurfaceDto baseboard;
+
+        // Optional: entrance threshold stones; an empty mesh means none.
+        public LhSurfaceDto threshold;
         public List<LhFurnitureDto> furnish;
     }
 
@@ -84,6 +88,12 @@ namespace LH.Schema
         public List<int> walls;
         public LhSurfaceDto floor;
         public LhSurfaceDto ceil;
+
+        // Optional: added after the first viewer release, which ignores it. An empty mesh means no baseboard.
+        public LhSurfaceDto baseboard;
+
+        // Optional: added with the entrance threshold stones; viewers before them ignore it. An empty mesh means none.
+        public LhSurfaceDto threshold;
         public List<LhLegacyFurnitureDto> furnish;
     }
 

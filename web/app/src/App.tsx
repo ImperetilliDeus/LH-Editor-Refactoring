@@ -4,6 +4,7 @@ import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
 import { RoomPanel } from './plan/RoomPanel';
+import type { RoomWallTab } from './plan/RoomWallList';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
 import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType } from './plan/types';
 
@@ -46,6 +47,9 @@ export function App() {
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
+  const [roomWallTab, setRoomWallTab] = useState<RoomWallTab>('walls');
+  const [pickingRoomWalls, setPickingRoomWalls] = useState(false);
+  const [hoveredWall, setHoveredWall] = useState(-1);
   const [newOpeningKeys, setNewOpeningKeys] = useState<Record<OpeningKind, string>>({ Door: '', Window: '' });
 
   const core = coreState.status === 'ready' ? coreState.core : null;
@@ -73,6 +77,13 @@ export function App() {
       setError(result.error);
     }
   };
+
+  // Picking walls ends with the room selection or another tool.
+  const selectedRoomIndex = plan ? plan.selectedRoom : -1;
+  useEffect(() => {
+    setPickingRoomWalls(false);
+    setHoveredWall(-1);
+  }, [selectedRoomIndex, tool]);
 
   // Delete removes the selected door or window, or else the selected wall; Alt alone would otherwise move the focus
   // to the browser menu.
@@ -191,6 +202,19 @@ export function App() {
     setPlacingCode(result.ok ? item.code : '');
   };
 
+  // Straightening changes the document in place; the result says how much moved.
+  const handleStraighten = () => {
+    if (!editor) {
+      return;
+    }
+
+    const result = editor.straightenWalls();
+    handleResult(result);
+    if (result.ok) {
+      setMessages([result.message]);
+    }
+  };
+
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
 
   const download = (text: string, name: string, type: string) => {
@@ -263,6 +287,15 @@ export function App() {
         <button type="button" className="export-button" disabled={!editor} onClick={handleSave}>
           저장
         </button>
+        <button
+          type="button"
+          className="export-button"
+          disabled={!editor}
+          title="축에서 1° 안으로 기운 벽을 수평·수직으로 맞춥니다. 모바일 뷰어도 이런 벽을 곧게 세워 그립니다."
+          onClick={handleStraighten}
+        >
+          벽 곧게 펴기
+        </button>
         <span className="toolbar-separator" />
         <div className="tool-group" role="group" aria-label="도구">
           <button type="button" className={`tool-button${tool === 'select' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('select')}>
@@ -301,6 +334,9 @@ export function App() {
           tool={tool}
           fitKey={fitKey}
           placingFurniture={placingCode !== ''}
+          roomWallTab={roomWallTab}
+          roomWallPicking={pickingRoomWalls}
+          hoveredWall={hoveredWall}
           onResult={handleResult}
           onFurniturePlacementEnded={() => setPlacingCode('')}
         />
@@ -328,8 +364,20 @@ export function App() {
           {editor && selectedFurniture && (
             <FurniturePanel key={`furniture/${plan?.selectedFurniture}`} piece={selectedFurniture} editor={editor} onResult={handleResult} />
           )}
-          {editor && selectedRoom && (
-            <RoomPanel key={`room/${plan?.selectedRoom}`} room={selectedRoom} editor={editor} roomTypes={roomTypes} onResult={handleResult} />
+          {editor && plan && selectedRoom && (
+            <RoomPanel
+              key={`room/${plan.selectedRoom}`}
+              plan={plan}
+              room={selectedRoom}
+              editor={editor}
+              roomTypes={roomTypes}
+              wallTab={roomWallTab}
+              pickingWalls={pickingRoomWalls}
+              onWallTabChange={setRoomWallTab}
+              onPickingWallsChange={setPickingRoomWalls}
+              onHoverWall={setHoveredWall}
+              onResult={handleResult}
+            />
           )}
           {editor && selectedWall && selectedOpening && (
             <OpeningPanel

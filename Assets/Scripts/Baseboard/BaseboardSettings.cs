@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -28,11 +27,22 @@ public class BaseboardSettings : ScriptableObject
     [Tooltip("Rooms whose type name contains any of these words get no baseboard unless the room forces it on.")]
     [SerializeField] private List<string> excludedRoomTypeKeywords = new List<string>(DefaultExcludedRoomTypeKeywords);
 
+    [Header("Entrance threshold stones")]
+    [Tooltip("Width of the stone strip from the open boundary into the entrance, in millimeters.")]
+    [SerializeField, Min(1f)] private float thresholdWidthMm = 200f;
+    [Tooltip("Height of the stone strip above the floor, in millimeters.")]
+    [SerializeField, Min(1f)] private float thresholdHeightMm = 10f;
+    [Tooltip("Rooms whose type name contains any of these words get threshold stones where they open onto another room.")]
+    [SerializeField] private List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
+
     public float Height => MeasurementUnits.MillimetersToUnits(heightMm);
     public float Thickness => MeasurementUnits.MillimetersToUnits(thicknessMm);
     public float DoorCutMargin => MeasurementUnits.MillimetersToUnits(doorCutMarginMm);
     public Material Material => material;
     public IReadOnlyList<string> ExcludedRoomTypeKeywords => excludedRoomTypeKeywords;
+    public float ThresholdWidth => MeasurementUnits.MillimetersToUnits(thresholdWidthMm);
+    public float ThresholdHeight => MeasurementUnits.MillimetersToUnits(thresholdHeightMm);
+    public IReadOnlyList<string> EntranceRoomTypeKeywords => entranceRoomTypeKeywords;
 
     // Falls back to an in-memory instance with default values so baseboards still appear without the asset.
     // The caller owns and should destroy the instance when created is true.
@@ -50,43 +60,12 @@ public class BaseboardSettings : ScriptableObject
 
     public static bool IsRoomEligible(BaseboardMode mode, string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
-        if (BaseboardMode.ForceOn == mode)
-        {
-            return true;
-        }
-
-        if (BaseboardMode.ForceOff == mode)
-        {
-            return false;
-        }
-
-        // A room whose type has not been chosen yet stays bare until someone types it.
-        if (string.IsNullOrWhiteSpace(roomTypeKey))
-        {
-            return false;
-        }
-
-        return FindExcludingKeyword(roomTypeKey, excludedKeywords) == null;
+        return BaseboardRules.IsRoomEligible(mode, roomTypeKey, excludedKeywords);
     }
 
     // Returns the first keyword the room type name contains, or null when none does.
     public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
-        if (string.IsNullOrWhiteSpace(roomTypeKey) || excludedKeywords == null)
-        {
-            return null;
-        }
-
-        for (int i = 0; i < excludedKeywords.Count; i++)
-        {
-            string keyword = excludedKeywords[i];
-            if (!string.IsNullOrWhiteSpace(keyword)
-                && roomTypeKey.IndexOf(keyword.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return keyword.Trim();
-            }
-        }
-
-        return null;
+        return BaseboardRules.FindExcludingKeyword(roomTypeKey, excludedKeywords);
     }
 }

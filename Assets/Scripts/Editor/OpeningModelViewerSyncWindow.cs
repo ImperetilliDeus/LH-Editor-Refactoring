@@ -35,7 +35,9 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
 
     [SerializeField] private string viewerProjectPath = DefaultViewerProjectPath;
     [SerializeField] private string typeKey = "B001";
-    [SerializeField] private bool syncRuntimeScript = true;
+    // Off by default: the editor's ParametricOpeningModel partials now call LH.Core types the viewer does not have,
+    // so copying them breaks the viewer build. The viewer keeps its own adapted copies, updated by hand.
+    [SerializeField] private bool syncRuntimeScript;
     [SerializeField] private bool syncAllParametricModels;
 
     [MenuItem("LH/Opening Models/Sync Opening Models To Viewer")]
@@ -49,7 +51,7 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
     {
         OpeningModelViewerSyncWindow window = CreateInstance<OpeningModelViewerSyncWindow>();
         window.viewerProjectPath = DefaultViewerProjectPath;
-        window.syncRuntimeScript = true;
+        window.syncRuntimeScript = false;
         window.syncAllParametricModels = true;
         window.Sync();
         DestroyImmediate(window);
@@ -60,7 +62,7 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
     {
         OpeningModelViewerSyncWindow window = CreateInstance<OpeningModelViewerSyncWindow>();
         window.viewerProjectPath = DefaultViewerProjectPath;
-        window.syncRuntimeScript = true;
+        window.syncRuntimeScript = false;
         window.syncAllParametricModels = false;
         window.typeKey = "B001";
         window.Sync();
@@ -72,7 +74,7 @@ public sealed class OpeningModelViewerSyncWindow : EditorWindow
     {
         OpeningModelViewerSyncWindow window = CreateInstance<OpeningModelViewerSyncWindow>();
         window.viewerProjectPath = DefaultViewerProjectPath;
-        window.syncRuntimeScript = true;
+        window.syncRuntimeScript = false;
         window.syncAllParametricModels = false;
         window.typeKey = "E003";
         window.Sync();

@@ -16,6 +16,22 @@ namespace LH.Export
         public LhExportTextureDefaults TextureDefaults;
         // Height of a default wall's top above the floor, used for the ceiling of a room whose walls are unknown.
         public float DefaultWallTopY = RoomCeiling.DefaultWallTopY;
+        // The baseboard rules the editor uses, or null to export every room's baseboard empty.
+        public LhExportBaseboardSettings Baseboard;
+    }
+
+    public sealed class LhExportBaseboardSettings
+    {
+        public float Height;
+        public float Thickness;
+        public float DoorCutMargin;
+        public readonly List<string> ExcludedRoomTypeKeywords = new List<string>();
+
+        // Entrance threshold stones: strip width into the entrance and height above the floor, and the room type
+        // words that mark an entrance.
+        public float ThresholdWidth;
+        public float ThresholdHeight;
+        public readonly List<string> EntranceRoomTypeKeywords = new List<string>();
     }
 
     public sealed class LhExportTextureDefaults

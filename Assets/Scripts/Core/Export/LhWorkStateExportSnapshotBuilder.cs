@@ -32,7 +32,8 @@ namespace LH.Export
                 return new LhWorkStateExportResult { Ok = false, Error = error };
             }
 
-            var snapshot = new LhSceneExportSnapshot { StartPoint = Vector3.zero };
+            // Baseboards follow the project's rules, not a scene default, so they are exported either way.
+            var snapshot = new LhSceneExportSnapshot { StartPoint = Vector3.zero, Baseboard = ToBaseboardSettings(catalog.baseboardDefaults) };
             if (useSceneDefaults)
             {
                 snapshot.DefaultWallTopY = catalog.defaultWallTopY;
@@ -114,6 +115,30 @@ namespace LH.Export
             }
 
             return source;
+        }
+
+        private static LhExportBaseboardSettings ToBaseboardSettings(LhWebBaseboardDefaults defaults)
+        {
+            defaults ??= new LhWebBaseboardDefaults();
+            var settings = new LhExportBaseboardSettings
+            {
+                Height = defaults.height,
+                Thickness = defaults.thickness,
+                DoorCutMargin = defaults.doorCutMargin,
+                ThresholdWidth = defaults.thresholdWidth,
+                ThresholdHeight = defaults.thresholdHeight,
+            };
+            if (defaults.excludedRoomTypeKeywords != null)
+            {
+                settings.ExcludedRoomTypeKeywords.AddRange(defaults.excludedRoomTypeKeywords);
+            }
+
+            if (defaults.entranceRoomTypeKeywords != null)
+            {
+                settings.EntranceRoomTypeKeywords.AddRange(defaults.entranceRoomTypeKeywords);
+            }
+
+            return settings;
         }
 
         // First catalog entry of the opening's type whose key matches its own type's key.

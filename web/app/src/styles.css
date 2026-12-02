@@ -408,3 +408,89 @@ body,
   color: #fff;
   cursor: pointer;
 }
+
+.room-walls {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #e6c9a8;
+}
+
+.tab-row {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.tab-button {
+  flex: 1;
+  padding: 4px 8px;
+  border: 1px solid #c9b79f;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tab-button.active {
+  border-color: #e67e22;
+  background: #fbe3cc;
+}
+
+.button-row {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.button-row button {
+  flex: 1;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.warning {
+  margin: 6px 0;
+  color: #a35a00;
+}
+
+.check-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.wall-check-list {
+  max-height: 260px;
+  margin: 0;
+  padding: 4px 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #e0e0dc;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.wall-check-list li:hover {
+  background: #fdf3e7;
+}
+
+.wall-check-list label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.wall-check-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-check-meta {
+  color: #888;
+  white-space: nowrap;
+}

@@ -33,6 +33,7 @@ public class LhWorkStatePersistenceController : MonoBehaviour
     [SerializeField] private DrawingOverlayManager drawingOverlayManager;
     [SerializeField] private Button saveButton;
     [SerializeField] private Button loadButton;
+    [SerializeField] private Button straightenWallsButton;
 
     [Header("Persistence")]
     [SerializeField] private string defaultFilePath = "WorkStates/lh_work_state.lhscene";
@@ -145,6 +146,42 @@ public class LhWorkStatePersistenceController : MonoBehaviour
         return result;
     }
 
+    // Turns walls within a degree of an axis onto it, as the mobile viewer draws them, by rebuilding the scene from
+    // the straightened work state. The drawing overlay is not part of the work state, so it is kept.
+    public LhWallStraightenResult StraightenNearAxisWalls()
+    {
+        ResolveReferences();
+        LhWorkStateDto state = LhWorkStateBuilder.Build(wallRoot, roomManager, furnitureRoot);
+        LhWallStraightenResult result = LhWorkStateWallStraightener.Straighten(state);
+        if (!result.Success)
+        {
+            Debug.LogWarning(result.Message, this);
+            return result;
+        }
+
+        if (result.ChangedWallCount == 0)
+        {
+            Debug.Log("Straighten walls: every wall within a degree of an axis already lies on it.", this);
+            return result;
+        }
+
+        LhWorkStateLoadResult loadResult = LhWorkStateLoader.Load(
+            state,
+            wallRoot,
+            roomManager,
+            furnitureRoot,
+            furnitureCatalog,
+            BuildLoadServices(keepDrawingOverlay: true));
+        if (!loadResult.Success)
+        {
+            Debug.LogError(loadResult.Message, this);
+            return new LhWallStraightenResult { Success = false, Message = loadResult.Message };
+        }
+
+        Debug.Log(result.Message, this);
+        return result;
+    }
+
     public void SetReferencesForTests(
         Transform testWallRoot,
         RoomManager testRoomManager,
@@ -224,6 +261,12 @@ public class LhWorkStatePersistenceController : MonoBehaviour
             loadButton.onClick.RemoveListener(HandleLoadButtonClicked);
             loadButton.onClick.AddListener(HandleLoadButtonClicked);
         }
+
+        if (straightenWallsButton != null)
+        {
+            straightenWallsButton.onClick.RemoveListener(HandleStraightenWallsButtonClicked);
+            straightenWallsButton.onClick.AddListener(HandleStraightenWallsButtonClicked);
+        }
     }
 
     private void UnbindButtons()
@@ -238,6 +281,11 @@ public class LhWorkStatePersistenceController : MonoBehaviour
         {
             loadButton.onClick.RemoveListener(HandleLoadButtonClicked);
         }
+
+        if (straightenWallsButton != null)
+        {
+            straightenWallsButton.onClick.RemoveListener(HandleStraightenWallsButtonClicked);
+        }
     }
 
     private void HandleLoadButtonClicked()
@@ -245,7 +293,12 @@ public class LhWorkStatePersistenceController : MonoBehaviour
         OpenLoadDialogAndLoad();
     }
 
-    private LhWorkStateLoadServices BuildLoadServices()
+    private void HandleStraightenWallsButtonClicked()
+    {
+        StraightenNearAxisWalls();
+    }
+
+    private LhWorkStateLoadServices BuildLoadServices(bool keepDrawingOverlay = false)
     {
         return new LhWorkStateLoadServices(
             handleManager,
@@ -254,7 +307,7 @@ public class LhWorkStatePersistenceController : MonoBehaviour
             wallOpeningPlacementManager,
             furniturePlacementManager,
             drawManager,
-            drawingOverlayManager);
+            keepDrawingOverlay ? null : drawingOverlayManager);
     }
 
     private string ResolveDefaultPath()

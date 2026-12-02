@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { modifierBits, type LhEditor } from '../core/lhCore';
+import type { RoomWallTab } from './RoomWallList';
 import type { EditResult, FloorPlan, PlanPoint } from './types';
 
 // Screen position = (x * scale + offsetX, -y * scale + offsetY): world +Z points up the screen, as in the editor's
@@ -56,7 +57,18 @@ const Colors = {
   handleStroke: '#2b2b2b',
   splitHandle: '#d64541',
   preview: '#2f80ed',
+  // The selected room's walls (or, in the baseboard tab, walls with its baseboard on), walls its baseboard could
+  // follow but does not, and the wall under the pointer in the room wall list.
+  roomWall: '#d4a20c',
+  baseboardOff: '#a8a8a8',
+  hoveredWall: '#2f80ed',
 };
+
+// How the selected room's wall lists show on the plan.
+interface RoomWallView {
+  tab: RoomWallTab;
+  hoveredWall: number;
+}
 
 interface PlanCanvasProps {
   plan: FloorPlan | null;
@@ -66,6 +78,11 @@ interface PlanCanvasProps {
   fitKey: number;
   // A piece chosen in the furniture menu follows the pointer until it is placed or cancelled.
   placingFurniture: boolean;
+  // The selected room's wall list tab; while picking, a click on a wall switches it in that tab instead of
+  // selecting it. hoveredWall is the wall under the pointer in the list, or -1.
+  roomWallTab: RoomWallTab;
+  roomWallPicking: boolean;
+  hoveredWall: number;
   onResult(result: EditResult): void;
   onFurniturePlacementEnded(): void;
 }
@@ -79,7 +96,18 @@ type Gesture =
   | { kind: 'roomVertex'; vertexIndex: number; startX: number; startY: number; dragging: boolean }
   | { kind: 'furniture'; index: number; start: PlanPoint; startX: number; startY: number; dragging: boolean };
 
-export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onResult, onFurniturePlacementEnded }: PlanCanvasProps) {
+export function PlanCanvas({
+  plan,
+  editor,
+  tool,
+  fitKey,
+  placingFurniture,
+  roomWallTab,
+  roomWallPicking,
+  hoveredWall,
+  onResult,
+  onFurniturePlacementEnded,
+}: PlanCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gestureRef = useRef<Gesture | null>(null);
@@ -89,6 +117,8 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
   const [anchor, setAnchor] = useState<PlanPoint | null>(null);
   const [roomDraft, setRoomDraft] = useState<PlanPoint[]>([]);
   const [cursor, setCursor] = useState<PlanPoint | null>(null);
+  const [pointerWall, setPointerWall] = useState(-1);
+  const picking = roomWallPicking && tool === 'select' && plan !== null && plan.selectedRoom >= 0;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -173,7 +203,7 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
     }
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawPlan(context, size.width, size.height, plan, view);
+    drawPlan(context, size.width, size.height, plan, view, { tab: roomWallTab, hoveredWall: hoveredWall >= 0 ? hoveredWall : picking ? pointerWall : -1 });
     if (tool === 'draw' && cursor) {
       drawPreview(context, view, anchor, cursor);
     }
@@ -181,7 +211,7 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
     if (tool === 'room') {
       drawRoomDraft(context, view, roomDraft, cursor);
     }
-  }, [plan, size, view, tool, anchor, cursor, roomDraft]);
+  }, [plan, size, view, tool, anchor, cursor, roomDraft, roomWallTab, hoveredWall, picking, pointerWall]);
 
   const toPlan = (event: React.PointerEvent<HTMLCanvasElement>): PlanPoint => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -322,6 +352,23 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
       return;
     }
 
+    // While picking the selected room's walls, a click on a wall switches it in the list's tab; in the baseboard tab
+    // only walls the room's baseboard runs along switch.
+    if (picking && plan) {
+      const wallIndex = findWall(plan, point, view.scale);
+      if (wallIndex >= 0) {
+        if (roomWallTab === 'baseboard') {
+          if (plan.roomBaseboardCandidateIndices.includes(wallIndex)) {
+            apply(editor.setRoomWallBaseboard(wallIndex, !plan.roomBaseboardWallIndices.includes(wallIndex)));
+          }
+        } else {
+          apply(editor.setRoomWall(wallIndex, !plan.roomWallIndices.includes(wallIndex)));
+        }
+
+        return;
+      }
+    }
+
     // A wall handle wins, then a corner of the selected room, an opening, a wall and last the smallest room under
     // the pointer; anywhere else the drag pans the view.
     const handle = plan ? findHandle(plan, point, view.scale) : null;
@@ -365,6 +412,10 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
 
     if (tool === 'furniture' && editor && placingFurniture) {
       apply(editor.previewFurniture(toPlan(event)));
+    }
+
+    if (picking && plan) {
+      setPointerWall(findWall(plan, toPlan(event), view.scale));
     }
 
     const gesture = gestureRef.current;
@@ -463,13 +514,14 @@ export function PlanCanvas({ plan, editor, tool, fitKey, placingFurniture, onRes
 
   const handlePointerLeave = () => {
     setCursor(null);
+    setPointerWall(-1);
   };
 
   return (
     <div className="plan-canvas" ref={containerRef}>
       <canvas
         ref={canvasRef}
-        style={{ width: size.width, height: size.height, cursor: tool === 'select' ? 'default' : 'crosshair' }}
+        style={{ width: size.width, height: size.height, cursor: picking && pointerWall >= 0 ? 'pointer' : tool === 'select' ? 'default' : 'crosshair' }}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -701,7 +753,7 @@ function drawGrid(context: CanvasRenderingContext2D, width: number, height: numb
   }
 }
 
-function drawPlan(context: CanvasRenderingContext2D, width: number, height: number, plan: FloorPlan | null, view: View) {
+function drawPlan(context: CanvasRenderingContext2D, width: number, height: number, plan: FloorPlan | null, view: View, roomWalls: RoomWallView) {
   context.fillStyle = Colors.background;
   context.fillRect(0, 0, width, height);
   if (!plan) {
@@ -752,9 +804,33 @@ function drawPlan(context: CanvasRenderingContext2D, width: number, height: numb
     context.stroke();
   }
 
+  const wallColorOf = (index: number): string => {
+    if (index === plan.selectedWall) {
+      return Colors.selectedWall;
+    }
+
+    if (!selectedRoom) {
+      return Colors.wall;
+    }
+
+    if (index === roomWalls.hoveredWall) {
+      return Colors.hoveredWall;
+    }
+
+    if (roomWalls.tab === 'baseboard') {
+      return plan.roomBaseboardWallIndices.includes(index)
+        ? Colors.roomWall
+        : plan.roomBaseboardCandidateIndices.includes(index)
+          ? Colors.baseboardOff
+          : Colors.wall;
+    }
+
+    return plan.roomWallIndices.includes(index) ? Colors.roomWall : Colors.wall;
+  };
+
   plan.walls.forEach((wall, index) => {
     const wallPixels = Math.max(wall.thickness * view.scale, MinWallPixels);
-    const wallColor = index === plan.selectedWall ? Colors.selectedWall : Colors.wall;
+    const wallColor = wallColorOf(index);
     for (const segment of wall.segments) {
       const start = toScreen(segment.start);
       const end = toScreen(segment.end);

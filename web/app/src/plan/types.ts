@@ -50,6 +50,8 @@ export interface PlanRoom {
   floorTextureCode: string;
   ceilingTextureCode: string;
   isManual: boolean;
+  // Whether the room's walls were picked by hand rather than taken from its wall loop.
+  manualWallSelection: boolean;
   // 0 Auto, 1 ForceOn, 2 ForceOff.
   baseboardMode: number;
   // Floor area in square metres.
@@ -100,6 +102,24 @@ export interface FloorPlan {
   selectedFurniture: number;
   // The piece being placed, or null.
   furniturePreview: { footprint: PlanPoint[]; valid: boolean } | null;
+  // The selected room's wall lists as indices in walls: the walls it uses, the walls its baseboard can follow and
+  // those of them whose baseboard is on, and whether the room gets baseboards at all.
+  roomWallIndices: number[];
+  roomBaseboardCandidateIndices: number[];
+  roomBaseboardWallIndices: number[];
+  roomBaseboardEligible: boolean;
+}
+
+// A wall in the selected room's wall list (EditSession.RoomWalls.cs PlanRoomWallRow).
+export interface PlanRoomWallRow {
+  wallIndex: number;
+  name: string;
+  length: number;
+  openingCount: number;
+  otherRoomCount: number;
+  inRoom: boolean;
+  baseboardCandidate: boolean;
+  hasBaseboard: boolean;
 }
 
 export interface PlanHandle {
@@ -119,6 +139,10 @@ export interface EditResult {
   roomTypes: string[] | null;
   furnitureItems: PlanFurnitureItem[] | null;
   defectOptions: PlanDefectOption[] | null;
+  roomWallRows: PlanRoomWallRow[] | null;
+  // What the command did, for commands that report it (straightening walls).
+  message: string;
+  baseboardExcludingKeyword: string;
   index: number;
   valid: boolean;
 }

@@ -27,6 +27,8 @@ public class LhWebCatalogData
     public LhWebRoomDefaults roomDefaults = new LhWebRoomDefaults();
     // FurniturePlacementManager values in SampleScene, for furniture placed in the web version.
     public LhWebFurnitureDefaults furnitureDefaults = new LhWebFurnitureDefaults();
+    // The BaseboardSettings asset the scene's BaseboardManager uses, for the web room wall lists.
+    public LhWebBaseboardDefaults baseboardDefaults = new LhWebBaseboardDefaults();
 
     // The catalog piece a saved or placed piece names, matched as the editor matches catalog codes.
     public LhWebFurnitureItem FindFurniture(string code)
@@ -80,6 +82,21 @@ public class LhWebFurnitureDefaults
     public bool snapToGrid;
     public float gridSize = 10f;
     public float overlapPadding = 0.05f;
+}
+
+// The editor's baseboard settings, in world units.
+[Serializable]
+public class LhWebBaseboardDefaults
+{
+    public float height = 0.8f;
+    public float thickness = 0.12f;
+    public float doorCutMargin;
+    public List<string> excludedRoomTypeKeywords = new List<string>();
+
+    // Entrance threshold stones; the defaults apply to catalog files written before they existed.
+    public float thresholdWidth = 2f;
+    public float thresholdHeight = 0.1f;
+    public List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
 }
 
 // The editor's room drawing and corner editing settings, in world units.

@@ -29,6 +29,7 @@ namespace LH.Export
             HashSet<int> wallIds = CollectWallIds(scene.wallData);
             HashSet<int> referencedWallIds = ValidateLegacyRooms(scene.roomData, wallIds, errors);
             ValidateReferencedLegacyWalls(scene.wallData, referencedWallIds, warnings);
+            WarnAboutViewerWallSnapping(scene.wallData, warnings);
 
             return new LhSceneExportValidationResult(errors, warnings);
         }
@@ -181,6 +182,17 @@ namespace LH.Export
 
                 ValidateSurface(room.floor, $"{path}.floor", errors);
                 ValidateSurface(room.ceil, $"{path}.ceil", errors);
+
+                // A room without baseboards exports an empty one, which is valid; only a built mesh is checked.
+                if (room.baseboard.meshType != 0)
+                {
+                    ValidateSurface(room.baseboard, $"{path}.baseboard", errors);
+                }
+
+                if (room.threshold.meshType != 0)
+                {
+                    ValidateSurface(room.threshold, $"{path}.threshold", errors);
+                }
                 ValidateLegacyFurniture(room.furnish, path, errors);
             }
 
@@ -299,6 +311,118 @@ namespace LH.Export
                     }
                 }
             }
+        }
+
+        // The mobile viewer (WallApplicator, WallTest.SnapNearCardinalEuler) turns walls within a degree of an axis
+        // onto it and joins wall ends at corners as ViewerWallJoinRules describes (viewer builds from 2026-12 on;
+        // older ones also join T joints near a split point). An end it moves further than ViewerSnapWarningDistance
+        // leaves the wall away from the baseboards and floors that are exported where the editor drew them.
+        private const float ViewerCardinalSnapDegrees = 1f;
+        // 5 mm: below that the gap is a sliver of the 12 mm board and hard to see on a phone screen.
+        private const float ViewerSnapWarningDistance = 0.05f;
+        private const float MillimetersPerUnit = 100f;
+
+        private static void WarnAboutViewerWallSnapping(List<LhLegacyWallDto> walls, List<string> warnings)
+        {
+            if (walls == null || walls.Count == 0)
+            {
+                return;
+            }
+
+            var thicknesses = new float[walls.Count];
+            for (int i = 0; i < walls.Count; i++)
+            {
+                thicknesses[i] = walls[i].scale.z;
+            }
+
+            float tolerance = ViewerWallJoinRules.CornerTolerance(thicknesses);
+            int count = walls.Count * 2;
+            var drawn = new Vector3[count];
+            var placed = new Vector3[count];
+            for (int i = 0; i < walls.Count; i++)
+            {
+                Vector3 center = new Vector3(walls[i].position.x, walls[i].position.y, walls[i].position.z);
+                float halfLength = walls[i].scale.x * 0.5f;
+                Vector3 drawnHalf = YawDirection(walls[i].angle.y) * halfLength;
+                Vector3 placedHalf = YawDirection(SnapNearCardinalAngle(walls[i].angle.y)) * halfLength;
+                drawn[i * 2] = center - drawnHalf;
+                drawn[i * 2 + 1] = center + drawnHalf;
+                placed[i * 2] = center - placedHalf;
+                placed[i * 2 + 1] = center + placedHalf;
+            }
+
+            MergeViewerEndGroups(placed, tolerance, ViewerWallJoinRules.FindEndsStandingOnWallBodies(placed, thicknesses, tolerance));
+            for (int i = 0; i < walls.Count; i++)
+            {
+                float moved = Mathf.Max(PlanarDistance(drawn[i * 2], placed[i * 2]), PlanarDistance(drawn[i * 2 + 1], placed[i * 2 + 1]));
+                if (moved > ViewerSnapWarningDistance)
+                {
+                    string wallLabel = string.IsNullOrWhiteSpace(walls[i].name) ? walls[i].id.ToString() : walls[i].name;
+                    warnings.Add(
+                        $"wallData[{i}] '{wallLabel}': the viewer moves an end of this wall by {moved * MillimetersPerUnit:0.#} mm "
+                        + "when it joins wall corners, so baseboards and floors may not meet it there. Join the wall ends in the editor, or straighten walls "
+                        + "that lean less than a degree (Straighten walls).");
+                }
+            }
+        }
+
+        // Ends in one corner group move to their average, as the viewer does.
+        private static void MergeViewerEndGroups(Vector3[] ends, float tolerance, bool[] standsOnWallBody)
+        {
+            List<List<int>> groups = ViewerWallJoinRules.CornerGroups(ends, tolerance, standsOnWallBody);
+            for (int i = 0; i < groups.Count; i++)
+            {
+                List<int> group = groups[i];
+                if (group.Count <= 1)
+                {
+                    continue;
+                }
+
+                Vector3 sum = Vector3.zero;
+                for (int g = 0; g < group.Count; g++)
+                {
+                    sum += ends[group[g]];
+                }
+
+                Vector3 average = sum / group.Count;
+                for (int g = 0; g < group.Count; g++)
+                {
+                    ends[group[g]] = average;
+                }
+            }
+        }
+
+        // Where Unity's Quaternion.Euler(0, degrees, 0) turns the +X axis.
+        private static Vector3 YawDirection(float degrees)
+        {
+            float radians = degrees * Mathf.Deg2Rad;
+            return new Vector3(Mathf.Cos(radians), 0f, -Mathf.Sin(radians));
+        }
+
+        private static float SnapNearCardinalAngle(float angle)
+        {
+            float normalized = Repeat(angle, 360f);
+            float snapped = Repeat(Mathf.Round(normalized / 90f) * 90f, 360f);
+            float delta = Repeat(snapped - normalized, 360f);
+            if (delta > 180f)
+            {
+                delta -= 360f;
+            }
+
+            return Mathf.Abs(delta) <= ViewerCardinalSnapDegrees ? snapped : angle;
+        }
+
+        // Mathf.Repeat, which the shared core shim does not provide.
+        private static float Repeat(float value, float length)
+        {
+            return Mathf.Clamp(value - (float)System.Math.Floor(value / length) * length, 0f, length);
+        }
+
+        private static float PlanarDistance(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return (float)System.Math.Sqrt(dx * dx + dz * dz);
         }
 
         private static void ValidateNonZeroVector(LhVector3Dto value, string path, List<string> errors)

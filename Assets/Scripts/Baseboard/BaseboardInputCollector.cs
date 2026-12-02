@@ -82,17 +82,8 @@ public static class BaseboardInputCollector
     // A window counts as reaching the floor when its sill is below the baseboard top.
     public static bool ShouldCutOpening(WallOpening opening, float wallBottomY, float baseboardHeight)
     {
-        if (opening == null)
-        {
-            return false;
-        }
-
-        if (OpeningPlacementType.Door == opening.Type)
-        {
-            return true;
-        }
-
-        return opening.BottomY - wallBottomY < baseboardHeight;
+        return opening != null
+            && BaseboardRules.ShouldCutOpening(OpeningPlacementType.Door == opening.Type, opening.BottomY, wallBottomY, baseboardHeight);
     }
 
     private static void AddContainer(
@@ -113,8 +104,7 @@ public static class BaseboardInputCollector
                 continue;
             }
 
-            float halfWidth = opening.Width * 0.5f + Mathf.Max(0f, doorCutMargin);
-            cutSpans.Add(new Vector2(opening.CenterDistance - halfWidth, opening.CenterDistance + halfWidth));
+            cutSpans.Add(BaseboardRules.CutSpan(opening.CenterDistance, opening.Width, doorCutMargin));
         }
 
         results.Add(new BaseboardWallInput(
