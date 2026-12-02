@@ -166,7 +166,7 @@ public static class OpeningEditRules
     // An opening after its model changed to typeKey; index is where it sits in openings (-1 when not listed), so
     // it is not its own neighbour. Models that only look right at their reference size take it (and the catalog
     // bottom height) without checking the neighbours; others keep their size, fitted to the new model's limits and
-    // the wall, each part only when something usable is left.
+    // the wall, each part only when something usable is left, and move to the catalog bottom height when it has one.
     public static OpeningData ChangeModel(
         OpeningContainerData container,
         IReadOnlyList<OpeningData> openings,
@@ -214,6 +214,14 @@ public static class OpeningEditRules
         if (width > minimumSegmentLength)
         {
             opening.width = width;
+        }
+
+        if (definition.HasValue && definition.Value.useDefaultBottomOffset)
+        {
+            opening.bottomY = OpeningLayoutService.ClampBottomY(
+                container,
+                opening.height,
+                container.WallBottomY + definition.Value.ResolveBottomOffset(0f));
         }
 
         float height = OpeningLayoutService.ClampHeight(container, opening.height, opening.bottomY, minimumSegmentLength, limits);

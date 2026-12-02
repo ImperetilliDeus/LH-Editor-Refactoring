@@ -39,7 +39,7 @@ public partial class WallOpeningPlacementManager : MonoBehaviour, IEditorModeInp
     [SerializeField] private float defaultDoorWidthMillimeters = 900f;
     [SerializeField] private float defaultDoorHeightMillimeters = 2100f;
     [SerializeField] private float defaultDoorDepthMillimeters = 50f;
-    [SerializeField] private float defaultDoorBottomOffsetMillimeters = 50f;
+    [SerializeField] private float defaultDoorBottomOffsetMillimeters = 0f;
 
     [Header("Window Defaults")]
     [SerializeField] private float defaultWindowWidthMillimeters = 900f;

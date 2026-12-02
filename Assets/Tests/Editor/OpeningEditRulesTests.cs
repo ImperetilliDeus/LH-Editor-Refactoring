@@ -210,6 +210,24 @@ public class OpeningEditRulesTests
     }
 
     [Test]
+    public void ChangeModel_ToAnotherModelWithACatalogBottomHeightMovesThereAndKeepsItsSize()
+    {
+        var openings = new List<OpeningData> { MakeDoor(10f, 9f) };
+        OpeningSizeDefinition onFloor = Limited(Vector3.zero, Vector3.zero);
+        onFloor.useDefaultBottomOffset = true;
+        onFloor.defaultBottomOffset = 0f;
+
+        OpeningData grounded = OpeningEditRules.ChangeModel(MakeContainer(20f), openings, 0, openings[0], "FLOOR", onFloor, 0f, MinSegment);
+        OpeningData kept = OpeningEditRules.ChangeModel(
+            MakeContainer(20f), openings, 0, openings[0], "KEEP", Limited(Vector3.zero, Vector3.zero), 0f, MinSegment);
+
+        Assert.That(grounded.bottomY, Is.EqualTo(0f).Within(Tolerance));
+        Assert.That(grounded.width, Is.EqualTo(9f).Within(Tolerance));
+        Assert.That(grounded.height, Is.EqualTo(21f).Within(Tolerance));
+        Assert.That(kept.bottomY, Is.EqualTo(0.5f).Within(Tolerance), "no catalog bottom height keeps the current one");
+    }
+
+    [Test]
     public void FlippedMode_IsTheExplicitModeOppositeToTheFrontShownNow()
     {
         Assert.That(OpeningEditRules.FlippedMode(false), Is.EqualTo(OpeningFacingMode.Flipped));

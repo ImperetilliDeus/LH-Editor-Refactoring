@@ -30,7 +30,7 @@ public class OpeningEditSessionTests
         Assert.That(door.width, Is.EqualTo(9f).Within(Tolerance));
         Assert.That(door.height, Is.EqualTo(21f).Within(Tolerance));
         Assert.That(door.depth, Is.EqualTo(0.5f).Within(Tolerance));
-        Assert.That(door.bottomY, Is.EqualTo(0.01f + 0.5f).Within(Tolerance));
+        Assert.That(door.bottomY, Is.EqualTo(0.01f).Within(Tolerance), "doors stand on the floor");
         Assert.That(door.facingMode, Is.EqualTo((int)OpeningFacingMode.Auto));
 
         string? saved = session.Save(out string error);

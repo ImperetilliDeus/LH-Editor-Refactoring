@@ -33,7 +33,7 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 2
     selectable: 1
-    useDefaultBottomOffset: 0
+    useDefaultBottomOffset: 1
     defaultBottomOffset: 0
   - openingType: 0
     typeKey: F001
@@ -55,7 +55,7 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
-    useDefaultBottomOffset: 0
+    useDefaultBottomOffset: 1
     defaultBottomOffset: 0
   - openingType: 1
     typeKey: W001
@@ -99,7 +99,7 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
-    useDefaultBottomOffset: 0
+    useDefaultBottomOffset: 1
     defaultBottomOffset: 0
   - openingType: 1
     typeKey: B001
@@ -143,7 +143,7 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
-    useDefaultBottomOffset: 0
+    useDefaultBottomOffset: 1
     defaultBottomOffset: 0
   - openingType: 0
     typeKey: F002
@@ -165,7 +165,7 @@ MonoBehaviour:
     modelLayoutKind: 1
     collisionPolicy: 1
     selectable: 1
-    useDefaultBottomOffset: 0
+    useDefaultBottomOffset: 1
     defaultBottomOffset: 0
   - openingType: 1
     typeKey: S003

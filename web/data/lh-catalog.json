@@ -30,7 +30,7 @@
                 "y": 22.0,
                 "z": 1.5
             },
-            "useDefaultBottomOffset": false,
+            "useDefaultBottomOffset": true,
             "defaultBottomOffset": 0.0
         },
         {
@@ -62,7 +62,7 @@
                 "y": 0.0,
                 "z": 0.0
             },
-            "useDefaultBottomOffset": false,
+            "useDefaultBottomOffset": true,
             "defaultBottomOffset": 0.0
         },
         {
@@ -126,7 +126,7 @@
                 "y": 0.0,
                 "z": 0.0
             },
-            "useDefaultBottomOffset": false,
+            "useDefaultBottomOffset": true,
             "defaultBottomOffset": 0.0
         },
         {
@@ -190,7 +190,7 @@
                 "y": 24.0,
                 "z": 1.2000000476837159
             },
-            "useDefaultBottomOffset": false,
+            "useDefaultBottomOffset": true,
             "defaultBottomOffset": 0.0
         },
         {
@@ -222,7 +222,7 @@
                 "y": 23.0,
                 "z": 1.2000000476837159
             },
-            "useDefaultBottomOffset": false,
+            "useDefaultBottomOffset": true,
             "defaultBottomOffset": 0.0
         },
         {
@@ -34851,7 +34851,7 @@
         "doorWidthMillimeters": 900.0,
         "doorHeightMillimeters": 2100.0,
         "doorDepthMillimeters": 50.0,
-        "doorBottomOffsetMillimeters": 50.0,
+        "doorBottomOffsetMillimeters": 0.0,
         "windowWidthMillimeters": 900.0,
         "windowHeightMillimeters": 800.0,
         "windowDepthMillimeters": 50.0,

@@ -124,7 +124,7 @@ public class LhWebOpeningDefaults
     public float doorWidthMillimeters = 900f;
     public float doorHeightMillimeters = 2100f;
     public float doorDepthMillimeters = 50f;
-    public float doorBottomOffsetMillimeters = 50f;
+    public float doorBottomOffsetMillimeters = 0f;
     public float windowWidthMillimeters = 900f;
     public float windowHeightMillimeters = 1200f;
     public float windowDepthMillimeters = 50f;
