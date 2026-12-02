@@ -202,6 +202,19 @@ export function App() {
     setPlacingCode(result.ok ? item.code : '');
   };
 
+  // Straightening changes the document in place; the result says how much moved.
+  const handleStraighten = () => {
+    if (!editor) {
+      return;
+    }
+
+    const result = editor.straightenWalls();
+    handleResult(result);
+    if (result.ok) {
+      setMessages([result.message]);
+    }
+  };
+
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
 
   const download = (text: string, name: string, type: string) => {
@@ -273,6 +286,15 @@ export function App() {
         </label>
         <button type="button" className="export-button" disabled={!editor} onClick={handleSave}>
           저장
+        </button>
+        <button
+          type="button"
+          className="export-button"
+          disabled={!editor}
+          title="축에서 1° 안으로 기운 벽을 수평·수직으로 맞춥니다. 모바일 뷰어도 이런 벽을 곧게 세워 그립니다."
+          onClick={handleStraighten}
+        >
+          벽 곧게 펴기
         </button>
         <span className="toolbar-separator" />
         <div className="tool-group" role="group" aria-label="도구">

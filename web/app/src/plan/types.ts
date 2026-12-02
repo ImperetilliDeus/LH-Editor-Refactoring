@@ -140,6 +140,8 @@ export interface EditResult {
   furnitureItems: PlanFurnitureItem[] | null;
   defectOptions: PlanDefectOption[] | null;
   roomWallRows: PlanRoomWallRow[] | null;
+  // What the command did, for commands that report it (straightening walls).
+  message: string;
   baseboardExcludingKeyword: string;
   index: number;
   valid: boolean;

@@ -61,6 +61,7 @@ interface LhCoreExports {
   EditSetRoomType(typeKey: string): string;
   EditSetRoomBaseboardMode(mode: number): string;
   EditDeleteSelectedRoom(): string;
+  EditStraightenWalls(): string;
   EditRoomWallRows(): string;
   EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
   EditFindRoomPerimeterWalls(): string;
@@ -134,6 +135,8 @@ export interface LhEditor {
   setRoomType(typeKey: string): EditResult;
   setRoomBaseboardMode(mode: number): EditResult;
   deleteSelectedRoom(): EditResult;
+  // Turns walls within a degree of an axis onto it; message says what changed.
+  straightenWalls(): EditResult;
   // The selected room's wall list; every change below returns the rows again.
   roomWallRows(): EditResult;
   setRoomWall(wallIndex: number, inRoom: boolean): EditResult;
@@ -243,6 +246,7 @@ function createEditor(core: LhCoreExports): LhEditor {
     setRoomType: (typeKey) => parse(core.EditSetRoomType(typeKey)),
     setRoomBaseboardMode: (mode) => parse(core.EditSetRoomBaseboardMode(mode)),
     deleteSelectedRoom: () => parse(core.EditDeleteSelectedRoom()),
+    straightenWalls: () => parse(core.EditStraightenWalls()),
     roomWallRows: () => parse(core.EditRoomWallRows()),
     setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
     findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),

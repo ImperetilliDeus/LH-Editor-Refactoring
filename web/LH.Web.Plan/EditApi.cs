@@ -12,6 +12,8 @@ namespace LH.Web.Plan
         public FloorPlan? Plan { get; set; }
         public PlanPoint? Point { get; set; }
         public string Text { get; set; } = string.Empty;
+        // What a command did, for the page to show (straightening walls).
+        public string Message { get; set; } = string.Empty;
         public List<PlanOpeningType>? OpeningTypes { get; set; }
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
@@ -555,6 +557,25 @@ namespace LH.Web.Plan
             {
                 Session.EndOpeningDrag();
                 return WithPlan();
+            });
+        }
+
+        // Turns walls within a degree of an axis onto it; nothing changes when no wall leans or one would vanish.
+        public static string StraightenWalls()
+        {
+            return Run(() =>
+            {
+                LhWallStraightenResult result = Session.StraightenWalls();
+                if (!result.Success)
+                {
+                    return Fail("벽을 곧게 펴면 길이가 0이 되는 벽이 있어 아무것도 바꾸지 않았습니다.");
+                }
+
+                EditResult done = WithPlan();
+                done.Message = result.ChangedWallCount == 0
+                    ? "1° 안으로 기운 벽이 없어 바꾼 것이 없습니다."
+                    : $"벽 {result.ChangedWallCount}개를 곧게 폈습니다. 가장 많이 움직인 끝은 {result.MaxMoveMillimeters:0.#} mm입니다.";
+                return done;
             });
         }
 

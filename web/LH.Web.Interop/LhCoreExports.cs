@@ -166,6 +166,9 @@ namespace LH.Web.Interop
         public static string EditSetRoomBaseboardMode(int mode) => EditApi.SetRoomBaseboardMode(mode);
 
         [JSExport]
+        public static string EditStraightenWalls() => EditApi.StraightenWalls();
+
+        [JSExport]
         public static string EditRoomWallRows() => EditApi.RoomWallRows();
 
         [JSExport]

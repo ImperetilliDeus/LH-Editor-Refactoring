@@ -208,4 +208,20 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Straightening: draw a wall half a degree off the axis, straighten it, save, and open the saved text again.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 30, 0.3));
+  const straightened = JSON.parse(core.EditStraightenWalls());
+  const segment = straightened.ok ? straightened.plan.walls[0].segments[0] : null;
+  let ok = segment !== null && Math.abs(segment.start.y - segment.end.y) < 1e-4 && straightened.message.length > 0;
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  const reopenedSegment = reopened.ok ? reopened.plan.walls[0].segments[0] : null;
+  ok &&= reopenedSegment !== null && Math.abs(reopenedSegment.start.y - reopenedSegment.end.y) < 1e-4;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: straighten a leaning wall, save and reopen ${straightened.ok ? '' : straightened.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);
