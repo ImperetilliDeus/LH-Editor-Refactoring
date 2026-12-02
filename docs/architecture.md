@@ -230,6 +230,7 @@ LhSceneExporter
 | 웹 가구 하자 | 하자 패널 규칙을 코어로(`FurnitureDefectRules`, 편집기 `FurnitureDefectPanelController`는 이것을 호출), LH 서버 하자 목록 스냅샷(`npm run fetch:defects` → `web/data/lh-defect-codes.json`, 서버가 브라우저 요청을 막음), 놓기 전·후 하자 체크 목록 | 완료 |
 | 웹 방 벽 목록 | 벽 목록 규칙을 코어로(`RoomWallListRules`, 편집기 `RoomWallAuthoringPanelController`는 이것을 호출), 걸레받이 후보·방 자격·문 구간을 코어로(`BaseboardLayoutXZ.CollectCandidateWallIds`, `BaseboardRules`, 편집기 `BaseboardManager`·`BaseboardInputCollector`·`BaseboardSettings`는 이것을 호출), 카탈로그 `baseboardDefaults`, 방 패널의 "방 벽"·"걸레받이" 탭과 평면도 클릭, 웹 전용 "둘레 벽 찾기" | 완료 |
 | 웹 작은 일 묶음 | 벽 곧게 펴기(코어 `LhWorkStateWallStraightener`를 문서에 적용), 벽·바닥·천장 재질 그림 선택(카탈로그 `surfaceTextures`, 편집기 `SelectMaterialPanelController.FindThumbnailTexture`와 같은 그림), 가구 썸네일(카탈로그 `thumbnail`), 그림은 `web/app/public/catalog`에 128px로 | 완료 |
+| 웹 DWG/DXF 가져오기 | 코어 `CadWallParser`를 웹 세션에서 호출(도면은 한 번 해석해 보관), 카탈로그 `cadImportDefaults`(SampleScene `DwgWallImporter`), wasm에 ACadSharp 보존(`TrimmerRootAssembly`), `byte[]` JSExport, 가져오기 창(축척·레이어 검색·체크) | 완료 |
 
 ### 프론트와 백엔드
 

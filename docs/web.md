@@ -2,9 +2,30 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 3c (방·가구)
+## 현재 단계: 웹 4 (도면 가져오기)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집을 더했습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집, 재질 선택·벽 곧게 펴기, DWG/DXF 가져오기를 더했습니다. 이미지·PDF 도면 오버레이는 아직 없습니다.
+
+### DWG/DXF 가져오기
+
+- 툴바의 "DWG/DXF 가져오기"로 `.dwg`·`.dxf` 파일을 고르면 가져오기 창이 뜹니다(편집기 팝업과 같은 항목).
+  - CAD 축척: 도면 단위 하나가 편집기 단위(100mm) 몇 개인지입니다. 처음 값은 편집기 설정값(SampleScene `DwgWallImporter`)입니다.
+  - 레이어 목록: 이름에 키워드(`Wall`)가 들어간 레이어가 처음에 체크됩니다. 검색 칸으로 거르고, "모두 선택"·"모두 해제"는 보이는 줄에만 적용됩니다.
+  - 축척은 0보다 커야 하고, 레이어를 하나 이상 골라야 합니다. 고른 레이어에 선이 없으면 가져오지 않고 창에 이유를 보여 줍니다.
+- 가져오면 지금 문서의 벽과 방을 지우고(가구는 남김), 고른 레이어의 선 하나마다 벽 하나를 만듭니다.
+  - 읽는 것: 선(LINE), 폴리선(LWPOLYLINE, 2D POLYLINE, 닫힌 경우 닫는 변 포함), 블록(INSERT, 배열·회전·축척 포함). 곡선 구간은 건너뛰고 경고를 보여 줍니다.
+  - 도면 전체를 원점 가운데로 옮깁니다. 같은 선은 한 번만 들어갑니다.
+  - 벽은 새로 그리는 벽과 같습니다(두께 1.5, 높이 22). 끝이 0.12 안에 있으면 같은 꼭짓점이 됩니다.
+  - 문서가 없으면 도면 이름으로 새 문서를 만듭니다.
+  - 결과(벽 수, 건너뛴 짧은 선, 경고)는 오른쪽 패널에 나옵니다.
+- 동작 방식
+  - 해석은 편집기와 같은 코어의 `CadWallParser`(ACadSharp)이고, 원점 맞추기는 `CadWallSegments.CenterAtOrigin`입니다.
+  - 설정값은 카탈로그의 `cadImportDefaults`에서 읽습니다.
+  - 도면은 레이어를 읽을 때 한 번 해석해 두고 가져올 때 다시 씁니다.
+- 편집기와 다른 점
+  - 편집기는 파일을 두 번 읽습니다(레이어, 가져오기). 웹은 한 번 읽습니다.
+  - 편집기는 가져올 때 도면 오버레이도 지웁니다. 웹에는 오버레이가 없습니다.
+  - 미리보기가 없는 것은 같습니다.
 
 ### 벽 편집 (웹 3a)
 
@@ -269,7 +290,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 
 ## 카탈로그 데이터 다시 뽑기
 
-문·창·가구 카탈로그, 가구 썸네일, 벽·바닥·천장 재질(재질 폴더와 그림), `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
+문·창·가구 카탈로그, 가구 썸네일, 벽·바닥·천장 재질(재질 폴더와 그림), `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager·DwgWallImporter 값을 바꾸면 다음을 합니다.
 
 1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`과 그림 파일(`web/app/public/catalog`, 매번 통째로 다시 씀)이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다(`-nographics`는 붙이지 않습니다. 그림을 줄일 때 그래픽 장치를 씁니다).
 2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다(JSON 동기화, 목록의 그림 파일이 있는지).
@@ -293,6 +314,8 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 
 - `web/`는 `Assets` 밖에 있어 Unity가 가져오지 않습니다. 코어 파일은 `core/LH.Core` 프로젝트를 거쳐 링크로만 씁니다.
 - 코어의 `LhJson`이 DTO 필드를 리플렉션으로 읽기 때문에, wasm 빌드는 `LH.Core`·`LH.UnityShim`을 트리밍(사용하지 않는 코드 제거)에서 통째로 보존합니다.
+- ACadSharp(`Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll`)도 리플렉션을 많이 쓰므로 통째로 보존합니다. 이 때문에 wasm 크기가 약 1.2MB(brotli 압축 약 330KB) 늘었습니다. 일반 DLL 참조는 프로젝트 참조를 거쳐 wasm 묶음에 들어가지 않아, `LH.Web.Interop`에도 직접 참조합니다.
+- DWG는 바이너리라 `EditCadOpen`은 `byte[]`(페이지의 `Uint8Array`)를 받습니다.
 
 ## 준비
 
@@ -321,10 +344,12 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름도 확인합니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
 - 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- 웹 3단계(편집기 기능 옮기기)의 계획된 범위는 모두 끝났습니다. 남은 차이는 각 "편집기와 다른 점" 절에 있습니다.
+- 이미지·PDF 도면 오버레이
+- 3D 보기(형태만 보는 1단계부터)
+- 남은 차이는 각 "편집기와 다른 점" 절에 있습니다.
