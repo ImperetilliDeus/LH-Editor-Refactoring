@@ -27,6 +27,12 @@
   - 길이: "시작점 고정"이면 끝점이, "끝점 고정"이면 시작점이 움직입니다. 움직인 끝의 꼭짓점을 쓰는 벽도 따라옵니다.
   - 문·창이 벽 밖으로 나가게 되는 길이는 거절합니다. 시작점이 움직이면 문·창 위치값을 보정해 제자리에 둡니다.
   - 높이는 바닥을 고정하고 바꿉니다.
+  - 벽 텍스처: 편집기 재질 패널의 벽 재질을 그림 버튼으로 고릅니다. 문·창이 있는 벽은 벽 전체가 바뀝니다. 고른 재질은 이후 새로 그리는 벽에도 들어갑니다(편집기와 같음). 아무것도 고르지 않은 새 벽은 코드가 비어 있고, export는 기본값(`W001 1`)을 씁니다.
+- 벽 곧게 펴기: 툴바의 "벽 곧게 펴기"는 축에서 1° 안으로 기운 벽을 수평·수직으로 맞춥니다.
+  - 모바일 뷰어는 이런 벽을 곧게 세워 그리므로, 펴지 않으면 export한 걸레받이·바닥과 벽 사이에 몇 mm 틈이 생길 수 있습니다.
+  - 같은 꼭짓점을 쓰는 끝과 다른 벽 위에 선 끝(T자)은 함께 움직이고, 문·창은 제자리에 있으며, 벽 끝에 붙은 방 꼭짓점은 따라갑니다. 1°보다 많이 기운 벽은 돌리지 않습니다.
+  - 결과(바꾼 벽 수, 가장 많이 움직인 거리)는 오른쪽 패널에 나옵니다. 되돌리기는 없으니 먼저 저장해 둡니다.
+  - 계산은 편집기 버튼과 같은 코어의 `LhWorkStateWallStraightener`입니다.
 - 삭제: 선택한 벽은 Delete 키나 "벽 삭제" 버튼으로 지웁니다.
   - 문·창이 있는 벽은 문·창과 함께 지워집니다.
   - 그 벽으로 만든 방(`wallIds`에 그 벽이 있는 방)도 지워집니다.
@@ -118,7 +124,8 @@
   - Alt는 격자에 붙고, Shift를 함께 누르면 축도 고정합니다. Shift만 누르면 가장 가까운 벽 면에 붙습니다.
   - 모양이 꼬이거나 변이 0.1보다 짧아지는 위치는 무시합니다. 놓을 때 모양이 올바르지 않으면 처음 모양으로 돌아갑니다.
 - 오른쪽 패널(방 선택 시)
-  - 이름, 방 코드, 고유 코드, 바닥·천장 텍스처 코드: Enter를 누르거나 칸을 벗어나면 적용됩니다. 텍스처 코드를 비우면 기본값(F001, C001)이 됩니다.
+  - 이름, 방 코드, 고유 코드: Enter를 누르거나 칸을 벗어나면 적용됩니다.
+  - 바닥·천장 텍스처: 편집기 재질 패널의 바닥·천장 재질을 그림 버튼으로 고릅니다. 목록에 없는 옛 코드는 "(목록에 없음: 코드)"로 보입니다.
   - 종류: `RoomType.asset`의 이름 목록입니다. 고르면 그 종류의 코드가 방 코드를 덮어씁니다(편집기와 같음).
   - 걸레받이: 자동, 항상 설치, 설치 안 함
   - 넓이(m²)는 읽기 전용입니다.
@@ -151,7 +158,7 @@
 
 ### 가구 (웹 3c-2)
 
-- 배치: 툴바의 "가구" 도구를 고르면 오른쪽에 설치 위치(벽, 천장, 바닥)와 가구 목록이 나옵니다.
+- 배치: 툴바의 "가구" 도구를 고르면 오른쪽에 설치 위치(벽, 천장, 바닥)와 가구 목록(썸네일과 이름)이 나옵니다.
   - 가구를 고르면 평면도에서 그 가구의 바닥 사각형이 포인터를 따라다닙니다. 초록이면 놓을 수 있고, 빨강이면 놓을 수 없습니다.
   - 클릭하면 놓이고 선택됩니다. Q/E는 15°씩 돌리고, Esc나 오른쪽 클릭은 취소합니다.
   - 방 안이어야 하고, 다른 가구와 겹치면 안 됩니다. 겹침은 바운드를 각 면에서 0.05씩 줄여 봅니다.
@@ -194,7 +201,7 @@
 - 겹침 검사: 편집기는 물리 충돌체로 봅니다(문·창 등 가구 아닌 것도 막을 수 있음). 웹은 다른 가구의 바운드만 봅니다.
 - 이동: 편집기는 가구를 클릭해 집어 들고 다시 클릭해 놓습니다. 집은 상태에서 Esc를 누르면 가구가 지워지는 결함이 있습니다. 웹은 끌어서 옮기고, 놓을 수 없는 곳이면 되돌립니다.
 - 포인터 아래 방: 편집기는 바닥 충돌체를 쏘아 봅니다. 웹은 포인터를 담는 첫 방을 씁니다.
-- 썸네일은 없습니다.
+- 썸네일과 재질 그림은 카탈로그 내보내기가 128px로 줄여 `web/app/public/catalog`에 둔 것입니다. 편집기의 원본(재질 그림은 장당 2~3MB)보다 작습니다.
 - 하자 목록: 편집기는 실행할 때마다 LH 서버에서 받습니다. 웹은 저장소의 스냅샷을 씁니다. 서버가 브라우저 요청(CORS)을 막기 때문입니다.
 - 편집기는 받은 목록으로 방 종류(`RoomType.asset`)도 갱신합니다. 웹은 하지 않습니다.
 
@@ -262,10 +269,10 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 
 ## 카탈로그 데이터 다시 뽑기
 
-문·창·가구 카탈로그, `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
+문·창·가구 카탈로그, 가구 썸네일, 벽·바닥·천장 재질(재질 폴더와 그림), `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager 값을 바꾸면 다음을 합니다.
 
-1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다.
-2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다.
+1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`과 그림 파일(`web/app/public/catalog`, 매번 통째로 다시 씀)이 갱신됩니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다(`-nographics`는 붙이지 않습니다. 그림을 줄일 때 그래픽 장치를 씁니다).
+2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다(JSON 동기화, 목록의 그림 파일이 있는지).
 3. 웹은 `npm run build:core`로 다시 빌드합니다.
 
 - 방 종류 코드는 편집기가 실행 중 LH 서버에서 받아 `RoomType.asset`에 덮어씁니다. 웹은 커밋된 에셋 값을 씁니다.
@@ -280,6 +287,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
 | `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`, `RoomWallListEditSessionTests`) |
 | `web/data/lh-catalog.json` | Unity 에셋에서 뽑은 카탈로그 데이터(`LhWebCatalogData`) |
+| `web/app/public/catalog` | 카탈로그 내보내기가 쓰는 그림(가구 썸네일, 벽·바닥·천장 재질, 128px) |
 | `web/app` | Vite + React + TypeScript 화면. `src/core/lhCore.ts`가 wasm 코어를 한 번만 띄우고, `src/plan/PlanCanvas.tsx`가 Canvas로 그리며 도구 입력을 받고, `src/plan/WallPanel.tsx`가 선택한 벽의 속성과 문·창 추가를, `src/plan/OpeningPanel.tsx`가 선택한 문·창을 고칩니다 |
 | `web/global.json` | `web/` 아래에서만 .NET 10 SDK를 쓰게 고정합니다. `core/`와 Unity에는 영향이 없습니다 |
 
