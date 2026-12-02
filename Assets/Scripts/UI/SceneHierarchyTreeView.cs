@@ -43,6 +43,7 @@ public class SceneHierarchyTreeView : MonoBehaviour
 
     private readonly List<Room> cachedRooms = new List<Room>();
     private readonly List<GameObject> spawnedRows = new List<GameObject>();
+    private readonly List<SceneHierarchyTreeRow> shownRows = new List<SceneHierarchyTreeRow>();
     private IEnumerable<Room> testRooms;
     private bool rebuildQueued;
     private float resizeStartPointerX;
@@ -84,15 +85,85 @@ public class SceneHierarchyTreeView : MonoBehaviour
             return;
         }
 
+        ShowRows(SceneHierarchyTreeModel.BuildRows(wallRoot, GetRooms()));
+    }
+
+    // Wall edits notify every frame of a drag while the rows rarely change, so the row objects are only remade
+    // when what they show differs.
+    private void RebuildIfRowsChanged()
+    {
+        rebuildQueued = false;
+        ResolveReferences();
+        if (contentRoot == null)
+        {
+            ClearRows();
+            return;
+        }
+
+        List<SceneHierarchyTreeRow> rows = SceneHierarchyTreeModel.BuildRows(wallRoot, GetRooms());
+        if (AreShownRowsAlive() && HaveSameRows(shownRows, rows))
+        {
+            return;
+        }
+
+        ClearRows();
+        ShowRows(rows);
+    }
+
+    private void ShowRows(List<SceneHierarchyTreeRow> rows)
+    {
         EnsureContentLayout();
         EnsureScrollRect();
-        List<SceneHierarchyTreeRow> rows = SceneHierarchyTreeModel.BuildRows(wallRoot, GetRooms());
         for (int i = 0; i < rows.Count; i++)
         {
             CreateRow(rows[i]);
         }
 
+        shownRows.Clear();
+        shownRows.AddRange(rows);
         LayoutRebuilder.ForceRebuildLayoutImmediate(contentRoot);
+    }
+
+    private bool AreShownRowsAlive()
+    {
+        if (spawnedRows.Count != shownRows.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < spawnedRows.Count; i++)
+        {
+            if (spawnedRows[i] == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool HaveSameRows(List<SceneHierarchyTreeRow> left, List<SceneHierarchyTreeRow> right)
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < left.Count; i++)
+        {
+            SceneHierarchyTreeRow a = left[i];
+            SceneHierarchyTreeRow b = right[i];
+            if (a.Kind != b.Kind ||
+                a.Depth != b.Depth ||
+                !string.Equals(a.DisplayName, b.DisplayName, System.StringComparison.Ordinal) ||
+                a.RepresentativeWall != b.RepresentativeWall ||
+                a.Room != b.Room)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static void RefreshAllInstances()
@@ -200,7 +271,7 @@ public class SceneHierarchyTreeView : MonoBehaviour
     {
         if (rebuildQueued)
         {
-            RebuildNow();
+            RebuildIfRowsChanged();
         }
     }
 
@@ -664,6 +735,7 @@ public class SceneHierarchyTreeView : MonoBehaviour
         }
 
         spawnedRows.Clear();
+        shownRows.Clear();
     }
 }
 
