@@ -7,12 +7,22 @@ internal static class ParametricOpeningMaterialRules
 {
     private const string WhiteWindowClearGlassMaterialPath = "OpeningMaterials/WhiteWindow_ClearGlass";
 
+    // White doors (S002, F002) let the character pass, so they are drawn see-through like F003 and S005.
+    // Near-white panels need a lower alpha than F001's wood tone to read as see-through.
+    private const float WhiteDoorAlpha = 0.35f;
+
     private static readonly Dictionary<string, Material> SharedProfileMaterials = new Dictionary<string, Material>();
 
     public static bool ShouldApply(string activeProfileKey)
     {
         return IsDoorProfile(activeProfileKey) ||
                string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteTwoPanelWindow, StringComparison.Ordinal);
+    }
+
+    // See-through parts must not cast solid shadows.
+    public static bool CastsShadows(string activeProfileKey)
+    {
+        return !(IsDoorProfile(activeProfileKey) && IsWhiteDoorProfile(activeProfileKey));
     }
 
     public static Material ResolveMaterial(string partName, string activeProfileKey)
@@ -52,20 +62,20 @@ internal static class ParametricOpeningMaterialRules
     {
         if (ContainsAny(partName, "Handle", "Knob", "Hinge", "Threshold", "Guide", "Rail"))
         {
-            return GetProfileMaterial("WhiteDoor_SatinMetal", new Color(0.68f, 0.69f, 0.66f, 1f), 0.35f, 0.42f);
+            return GetTransparentProfileMaterial("WhiteDoor_SatinMetal", new Color(0.68f, 0.69f, 0.66f, WhiteDoorAlpha), 0.35f, 0.42f);
         }
 
         if (ContainsAny(partName, "Seal", "RecessLine", "Trim", "Mullion"))
         {
-            return GetProfileMaterial("WhiteDoor_LightSeal", new Color(0.72f, 0.73f, 0.69f, 1f), 0.0f, 0.38f);
+            return GetTransparentProfileMaterial("WhiteDoor_LightSeal", new Color(0.72f, 0.73f, 0.69f, WhiteDoorAlpha), 0.0f, 0.38f);
         }
 
         if (ContainsAny(partName, "Frame"))
         {
-            return GetProfileMaterial("WhiteDoor_Frame", new Color(0.91f, 0.90f, 0.84f, 1f), 0.0f, 0.36f);
+            return GetTransparentProfileMaterial("WhiteDoor_Frame", new Color(0.91f, 0.90f, 0.84f, WhiteDoorAlpha), 0.0f, 0.36f);
         }
 
-        return GetProfileMaterial("WhiteDoor_Panel", new Color(0.86f, 0.85f, 0.79f, 1f), 0.0f, 0.42f);
+        return GetTransparentProfileMaterial("WhiteDoor_Panel", new Color(0.86f, 0.85f, 0.79f, WhiteDoorAlpha), 0.0f, 0.42f);
     }
 
     private static Material ResolveEntranceDoorMaterial(string partName, string activeProfileKey)
@@ -312,6 +322,11 @@ public sealed partial class ParametricOpeningModel
             if (material != null)
             {
                 renderer.sharedMaterial = material;
+            }
+
+            if (!ParametricOpeningMaterialRules.CastsShadows(activeProfileKey))
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
         }
     }

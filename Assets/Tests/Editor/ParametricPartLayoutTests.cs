@@ -511,6 +511,21 @@ public class ParametricPartLayoutTests
         Assert.That(handle.position.z, Is.LessThan(body.position.z));
     }
 
+    [Test]
+    public void WhiteSwingDoor_HidesTheCylinderHinges()
+    {
+        List<ParametricPartPlacement> output = new List<ParametricPartPlacement>();
+
+        WhiteDoorOpeningLayout.BuildSwingDoor(new Vector3(9f, 0.8f, 21f), MinSize, output);
+
+        for (int i = 1; i <= 3; i++)
+        {
+            Assert.That(FindPlacement(output, $"Fixed_Hinge_Cylinder_{i:00}").visibility, Is.EqualTo(ParametricPartVisibility.Hide));
+        }
+
+        Assert.That(FindPlacement(output, "Stretch_DoorPanel_MainPanel").visibility, Is.EqualTo(ParametricPartVisibility.Keep));
+    }
+
     private static ParametricPartPlacement FindPlacement(List<ParametricPartPlacement> output, string name)
     {
         int index = output.FindIndex(placement => placement.name == name);

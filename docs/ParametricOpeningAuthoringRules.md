@@ -192,6 +192,11 @@ maxSize = (19, 22, 1.5)
 화이트 톤 실내 문 3종은 모두 `Door` 카테고리로 등록한다.
 창호처럼 보이는 모델도 사용자가 문 카테고리에서 선택해야 한다면 `openingType = Door`를 유지한다.
 
+S002(원 슬라이딩 도어)와 F002(화이트 폴딩 도어)는 `collisionPolicy = PassThrough`다. 캐릭터가 지나갈 수 있는 문임을 알 수 있게, F003·S005처럼 모든 파트를 반투명(alpha 0.35)으로 그리고 그림자를 끈다.
+- 재질은 프리팹이 아니라 실행 중에 `ParametricOpeningMaterialRules.ResolveWhiteDoorMaterial`이 정한다.
+- 그림자는 `CastsShadows`가 끈다.
+- 뷰어는 같은 규칙 뒤에 통과 가능한 문 전체를 `Door_PassThroughVisual` 재질로 덮는다.
+
 #### D101: White One Sliding Door
 
 ```text
@@ -251,6 +256,7 @@ tools/Blender/create_d102_white_swing_door.py
 
 - 흰색 도어판은 `Stretch_DoorPanel_MainPanel`로 둔다.
 - 손잡이/노브/힌지는 `Fixed_`로 둔다.
+- 원기둥 힌지(`Fixed_Hinge_Cylinder_01..03`)는 레이아웃이 숨긴다(카탈로그 F002).
 - 손잡이가 우측 latch side에 있어야 하면 이름에 `_Right_`를 포함해 right edge anchor를 탄다.
 
 #### D103: White Glass Frame Door

@@ -96,12 +96,13 @@ public static class WhiteDoorOpeningLayout
         ParametricPartPlacement.Add(output, "Fixed_Right_Knob_Round", new Vector3(knobX, knobY, knobZ), new Vector3(knobRadius * 2f, knobDepth, knobRadius * 2f));
         ParametricPartPlacement.Add(output, "Fixed_Right_Handle_Lever", new Vector3(knobX - 0.48f, knobY - 0.02f, knobZ), new Vector3(handleLength, handleRadius * 2f, handleRadius * 2f));
 
+        // F002 does not show the cylinder hinges, so they stay hidden.
         float hingeX = innerLeft + 0.18f;
         float hingeY = depth * 0.5f + 0.12f;
         for (int i = 1; i <= 3; i++)
         {
             float hingeZ = -halfHeight + height * (i == 1 ? 0.22f : i == 2 ? 0.50f : 0.78f);
-            ParametricPartPlacement.Add(output, $"Fixed_Hinge_Cylinder_{i:00}", new Vector3(hingeX, hingeY, hingeZ), new Vector3(hingeRadius * 2f, hingeDepth, hingeRadius * 2f));
+            ParametricPartPlacement.AddWithVisibility(output, $"Fixed_Hinge_Cylinder_{i:00}", false, new Vector3(hingeX, hingeY, hingeZ), new Vector3(hingeRadius * 2f, hingeDepth, hingeRadius * 2f));
         }
 
         ParametricPartPlacement.Add(output, "Stretch_Threshold_FrontStrip", new Vector3(0f, depth * 0.5f + 0.10f, -halfHeight + 0.10f), new Vector3(width, 0.18f, 0.10f));
