@@ -30,5 +30,36 @@ public class WebCatalogDataTests
         Assert.That(data.furniture.TrueForAll(item => item.rendererBoxes.TrueForAll(box => box.corners.Count == 8)), Is.True);
         Assert.That(data.defaultFloorTextureCode, Is.Not.Empty);
         Assert.That(data.defaultWallTopY, Is.GreaterThan(0f));
+        foreach (string category in new[] { LhWebSurfaceTexture.Wall, LhWebSurfaceTexture.Floor, LhWebSurfaceTexture.Ceiling })
+        {
+            Assert.That(data.surfaceTextures.Exists(texture => texture.category == category), Is.True, category);
+        }
+
+        Assert.That(data.surfaceTextures.Exists(texture => texture.code == data.defaultFloorTextureCode), Is.True, "the default floor is offered");
+    }
+
+    [Test]
+    public void CommittedWebCatalogPictures_ExistForEveryEntry()
+    {
+        string publicPath = (string)Exporter.GetProperty("PublicPath", BindingFlags.Public | BindingFlags.Static).GetValue(null);
+        var data = (LhWebCatalogData)Exporter.GetMethod("Build", BindingFlags.Public | BindingFlags.Static).Invoke(null, null);
+
+        foreach (LhWebSurfaceTexture texture in data.surfaceTextures)
+        {
+            AssertPicture(publicPath, texture.image);
+        }
+
+        foreach (LhWebFurnitureItem item in data.furniture)
+        {
+            AssertPicture(publicPath, item.thumbnail);
+        }
+    }
+
+    private static void AssertPicture(string publicPath, string image)
+    {
+        if (!string.IsNullOrEmpty(image))
+        {
+            Assert.That(File.Exists(Path.Combine(publicPath, image)), Is.True, $"{image} is missing: run LH/Web/Export Catalog Data and commit web/app/public/catalog.");
+        }
     }
 }

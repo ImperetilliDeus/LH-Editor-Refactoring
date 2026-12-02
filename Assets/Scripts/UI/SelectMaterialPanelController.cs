@@ -372,7 +372,8 @@ public class SelectMaterialPanelController : MonoBehaviour
         return sprite;
     }
 
-    private static Texture2D FindThumbnailTexture(Material material)
+    // The picture a material button shows; the web catalog export uses the same one.
+    public static Texture2D FindThumbnailTexture(Material material)
     {
         Texture2D texture = FindTextureAssetByMaterialName(material);
         if (texture != null)

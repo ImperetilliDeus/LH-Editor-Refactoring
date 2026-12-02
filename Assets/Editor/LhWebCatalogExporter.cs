@@ -15,29 +15,54 @@ public static class LhWebCatalogExporter
     private const string FurnitureCatalogPath = "Assets/Prefabs/Furniture/FurnitureCatalog.asset";
     private const string RoomTypePath = "Assets/Prefabs/RoomType.asset";
 
+    // Pictures are written below web/app/public/catalog, which the export replaces as a whole.
+    private const string ImageFolder = "catalog";
+    private const int ImageSize = 128;
+
     public static string OutputPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "web", "data", "lh-catalog.json");
+
+    public static string PublicPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "web", "app", "public");
+
+    // A picture to write: the source texture and its path below web/app/public.
+    private sealed class ImageJob
+    {
+        public Texture2D Source;
+        public string Path;
+    }
 
     [MenuItem("LH/Web/Export Catalog Data")]
     public static void ExportFromMenu()
     {
-        string json = BuildJson();
+        var images = new List<ImageJob>();
+        string json = ToJson(Build(images));
         Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
         File.WriteAllText(OutputPath, json, new UTF8Encoding(false));
-        Debug.Log($"Web catalog data written to {OutputPath}");
+        WriteImages(images);
+        Debug.Log($"Web catalog data written to {OutputPath} with {images.Count} pictures");
     }
 
     public static string BuildJson()
     {
-        return LhJson.ToJson(Build(), true).Replace("\r\n", "\n") + "\n";
+        return ToJson(Build());
     }
 
     public static LhWebCatalogData Build()
     {
+        return Build(null);
+    }
+
+    private static string ToJson(LhWebCatalogData data)
+    {
+        return LhJson.ToJson(data, true).Replace("\r\n", "\n") + "\n";
+    }
+
+    private static LhWebCatalogData Build(List<ImageJob> images)
+    {
         var data = new LhWebCatalogData();
         AddOpeningTypes(data);
-        AddFurniture(data);
+        AddFurniture(data, images);
         AddRoomTypes(data);
-        ReadSceneDefaults(data);
+        ReadSceneDefaults(data, images);
         return data;
     }
 
@@ -76,7 +101,7 @@ public static class LhWebCatalogExporter
         }
     }
 
-    private static void AddFurniture(LhWebCatalogData data)
+    private static void AddFurniture(LhWebCatalogData data, List<ImageJob> images)
     {
         FurnitureCatalog catalog = AssetDatabase.LoadAssetAtPath<FurnitureCatalog>(FurnitureCatalogPath);
         if (catalog == null)
@@ -103,6 +128,7 @@ public static class LhWebCatalogExporter
                 defaultEulerAngles = LhWorkVector3Dto.FromVector3(item.defaultEulerAngles),
                 rootScale = LhWorkVector3Dto.FromVector3(item.prefab != null ? item.prefab.transform.localScale : Vector3.one),
                 scaleMultiplier = item.ResolvedScaleMultiplier,
+                thumbnail = AddImage(images, item.thumbnail, $"{ImageFolder}/furniture/{item.code}.png"),
             };
             FurnitureDefects.CopyInto(item.defects, entry.defects);
             AddRendererBoxes(item.prefab, entry);
@@ -196,6 +222,89 @@ public static class LhWebCatalogExporter
         defaults.minimumSideWallMillimeters = serialized.FindProperty("minimumSideWallMillimeters").floatValue;
     }
 
+    private static void AddSurfaceTextures(LhWebCatalogData data, RoomManager roomManager, List<ImageJob> images)
+    {
+        AddSurfaceTextures(data, LhWebSurfaceTexture.Wall, roomManager.GetWallMaterials(), images);
+        AddSurfaceTextures(data, LhWebSurfaceTexture.Floor, roomManager.GetFloorMaterials(), images);
+        AddSurfaceTextures(data, LhWebSurfaceTexture.Ceiling, roomManager.GetCeilingMaterials(), images);
+    }
+
+    private static void AddSurfaceTextures(LhWebCatalogData data, string category, IReadOnlyList<Material> materials, List<ImageJob> images)
+    {
+        if (materials == null)
+        {
+            return;
+        }
+
+        foreach (Material material in materials)
+        {
+            if (material == null)
+            {
+                continue;
+            }
+
+            data.surfaceTextures.Add(new LhWebSurfaceTexture
+            {
+                category = category,
+                code = material.name,
+                image = AddImage(images, SelectMaterialPanelController.FindThumbnailTexture(material), $"{ImageFolder}/textures/{category.ToLowerInvariant()}/{material.name}.png"),
+            });
+        }
+    }
+
+    // The path the picture will have, or empty without a texture; images is null when only the data is wanted.
+    private static string AddImage(List<ImageJob> images, Texture2D source, string path)
+    {
+        if (source == null)
+        {
+            return string.Empty;
+        }
+
+        images?.Add(new ImageJob { Source = source, Path = path });
+        return path;
+    }
+
+    private static void WriteImages(List<ImageJob> images)
+    {
+        string folder = Path.Combine(PublicPath, ImageFolder);
+        if (Directory.Exists(folder))
+        {
+            Directory.Delete(folder, true);
+        }
+
+        foreach (ImageJob image in images)
+        {
+            string target = Path.Combine(PublicPath, image.Path.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            File.WriteAllBytes(target, EncodeSmall(image.Source));
+        }
+    }
+
+    // Draws the texture into a small render target so its import settings (read access, compression) do not matter.
+    private static byte[] EncodeSmall(Texture2D source)
+    {
+        float aspect = source.height > 0 ? source.width / (float)source.height : 1f;
+        int width = aspect >= 1f ? ImageSize : Mathf.Max(1, Mathf.RoundToInt(ImageSize * aspect));
+        int height = aspect >= 1f ? Mathf.Max(1, Mathf.RoundToInt(ImageSize / aspect)) : ImageSize;
+        RenderTexture target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        RenderTexture previous = RenderTexture.active;
+        var copy = new Texture2D(width, height, TextureFormat.RGBA32, false);
+        try
+        {
+            Graphics.Blit(source, target);
+            RenderTexture.active = target;
+            copy.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            copy.Apply();
+            return copy.EncodeToPNG();
+        }
+        finally
+        {
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(target);
+            Object.DestroyImmediate(copy);
+        }
+    }
+
     // BaseboardManager falls back to the Resources asset when its scene field is empty.
     private static void ReadBaseboardDefaults(BaseboardSettings settings, LhWebBaseboardDefaults defaults)
     {
@@ -226,7 +335,7 @@ public static class LhWebCatalogExporter
 
     // Reads the serialized RoomManager, DrawManager and WallOpeningPlacementManager values of the editor scene, opening it additively when it is
     // not already open.
-    private static void ReadSceneDefaults(LhWebCatalogData data)
+    private static void ReadSceneDefaults(LhWebCatalogData data, List<ImageJob> images)
     {
         Scene scene = SceneManager.GetSceneByPath(ScenePath);
         bool openedHere = !scene.isLoaded;
@@ -247,6 +356,7 @@ public static class LhWebCatalogExporter
                     data.defaultWallTextureCode = serialized.FindProperty("defaultWallTextureCode").stringValue ?? string.Empty;
                     data.defaultCeilingTextureCode = serialized.FindProperty("defaultCeilingTextureCode").stringValue ?? string.Empty;
                     data.allowAutomaticRoomGeneration = serialized.FindProperty("allowAutomaticRoomGeneration").boolValue;
+                    AddSurfaceTextures(data, roomManager, images);
                 }
 
                 DrawManager drawManager = root.GetComponentInChildren<DrawManager>(true);

@@ -29,6 +29,9 @@ public class LhWebCatalogData
     public LhWebFurnitureDefaults furnitureDefaults = new LhWebFurnitureDefaults();
     // The BaseboardSettings asset the scene's BaseboardManager uses, for the web room wall lists.
     public LhWebBaseboardDefaults baseboardDefaults = new LhWebBaseboardDefaults();
+    // The wall, floor and ceiling materials the editor's material panel offers (RoomManager lists in SampleScene), in
+    // its order, with a small picture the export writes under web/app/public.
+    public List<LhWebSurfaceTexture> surfaceTextures = new List<LhWebSurfaceTexture>();
 
     // The catalog piece a saved or placed piece names, matched as the editor matches catalog codes.
     public LhWebFurnitureItem FindFurniture(string code)
@@ -82,6 +85,20 @@ public class LhWebFurnitureDefaults
     public bool snapToGrid;
     public float gridSize = 10f;
     public float overlapPadding = 0.05f;
+}
+
+// A material the material panel offers; code is the material name, which .lhscene stores (it may hold a space).
+[Serializable]
+public class LhWebSurfaceTexture
+{
+    public const string Wall = "Wall";
+    public const string Floor = "Floor";
+    public const string Ceiling = "Ceiling";
+
+    public string category = string.Empty;
+    public string code = string.Empty;
+    // Path below web/app/public, or empty when the editor shows no picture either.
+    public string image = string.Empty;
 }
 
 // The editor's baseboard settings, in world units.
@@ -205,6 +222,8 @@ public class LhWebFurnitureItem
     public LhWorkVector3Dto defaultEulerAngles;
     public LhWorkVector3Dto rootScale = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
     public float scaleMultiplier = FurnitureCatalogRules.DefaultScaleMultiplier;
+    // The menu picture below web/app/public, or empty without one.
+    public string thumbnail = string.Empty;
     // Each renderer's local bounds as eight corners in the prefab root's space; an instance's world bounds are the
     // box around these corners moved by the instance transform, as Renderer.bounds is.
     public List<LhWebRendererBox> rendererBoxes = new List<LhWebRendererBox>();
