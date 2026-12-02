@@ -193,6 +193,38 @@ public class WallEditRulesTests
     }
 
     [Test]
+    public void TryPlanSpan_LetsAFreeEndTurnTheWallAndKeepsItBeyondTheOpenings()
+    {
+        OpeningContainerData baseline = Container(0f, 10f);
+        var openings = new[] { Opening(5f, 2f) };
+
+        bool turned = OpeningSpanChange.TryPlanSpan(baseline, openings, Vector3.zero, new Vector3(6f, 0f, 8f), 0.01f, out OpeningSpanPlan turnPlan);
+        bool shortTurn = OpeningSpanChange.TryPlanSpan(baseline, openings, Vector3.zero, new Vector3(0f, 0f, 3f), 0.01f, out OpeningSpanPlan shortPlan);
+        bool startTurn = OpeningSpanChange.TryPlanSpan(baseline, openings, new Vector3(10f, 0f, 7f), new Vector3(10f, 0f, 0f), 0.01f, out OpeningSpanPlan startPlan);
+
+        Assert.That(turned, Is.True);
+        AssertXZ(turnPlan.End, 6f, 8f);
+        Assert.That(shortTurn, Is.True);
+        AssertXZ(shortPlan.End, 0f, 6.01f);
+        Assert.That(startTurn, Is.True);
+        AssertXZ(startPlan.Start, 10f, 7f);
+    }
+
+    [Test]
+    public void TryPlanSpan_KeepsADraggedSplitPointOnTheDragStartLine()
+    {
+        OpeningContainerData baseline = default;
+        baseline.Initialize(Vector3.zero, new Vector3(10f, 0f, 0f), 0.2f, 3f, 1.5f, 11, 12, false, false, false, true);
+        var openings = new[] { Opening(3f, 2f) };
+
+        bool ok = OpeningSpanChange.TryPlanSpan(baseline, openings, Vector3.zero, new Vector3(8f, 0f, 3f), 0.01f, out OpeningSpanPlan plan);
+
+        Assert.That(baseline.OuterEndSplitPoint, Is.True);
+        Assert.That(ok, Is.True);
+        AssertXZ(plan.End, 8f, 0f);
+    }
+
+    [Test]
     public void TryResolveLength_MovesTheEndOrTheStartAlongTheWall()
     {
         bool ok = WallPropertyRules.TryResolveLength(Vector3.zero, new Vector3(4f, 0f, 0f), 10f, true, out Vector3 startFixedStart, out Vector3 startFixedEnd);

@@ -85,7 +85,16 @@ public partial class HandleManager
             SetGroupColor(draggingGroup, snapped ? GetSnappedColor(draggingGroup) : GetActiveColor(draggingGroup));
         }
 
+        // Applying the point the walls already follow changes nothing, but would redo every wall, room and
+        // hierarchy update each frame the pointer is held still.
+        if (hasLastAppliedDragPoint && snappedPoint == lastAppliedDragPoint)
+        {
+            return;
+        }
+
         ApplyVertexDrag(draggingGroup, snappedPoint);
+        lastAppliedDragPoint = snappedPoint;
+        hasLastAppliedDragPoint = true;
         UpdateHandlePositions();
         handlePositionsDirty = false;
     }
@@ -123,6 +132,7 @@ public partial class HandleManager
         draggingGroup = pendingGroup;
         pendingGroup = null;
         dragAnchorPoint = draggingGroup.worldPoint;
+        hasLastAppliedDragPoint = false;
 
         dragStartOpeningLayoutSnapshots.Clear();
         CollectAffectedWallsForGroup(draggingGroup, affectedWallObjects, affectedWallComponents);
@@ -152,6 +162,7 @@ public partial class HandleManager
 
     private void EndHandleDrag()
     {
+        hasLastAppliedDragPoint = false;
         if (draggingGroup == null)
         {
             SetDragContainerMarkersHidden(false);

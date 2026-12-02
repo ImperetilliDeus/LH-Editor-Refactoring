@@ -99,6 +99,8 @@ public partial class HandleManager : MonoBehaviour, IEditorModeInputHandler
     private VertexGroup previewSnappedGroup;
     private Vector2 pendingStartMousePosition;
     private Vector3 dragAnchorPoint;
+    private Vector3 lastAppliedDragPoint;
+    private bool hasLastAppliedDragPoint;
     private readonly List<Vector3> dragSnapCandidates = new List<Vector3>();
     private readonly List<WallSnapSegment> dragWallSegmentSnapCandidates = new List<WallSnapSegment>();
     private readonly HashSet<WallOpeningContainer> affectedOpeningContainers = new HashSet<WallOpeningContainer>();

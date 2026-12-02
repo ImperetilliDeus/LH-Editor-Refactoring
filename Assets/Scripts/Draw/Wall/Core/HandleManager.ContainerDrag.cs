@@ -97,7 +97,8 @@ public partial class HandleManager
             return false;
         }
 
-        wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(container, newStart, newEnd, containerSnapshot);
+        // Releasing the drag rebuilds the container (FinalizeDraggedOpeningContainers); until then its pieces are moved.
+        wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(container, newStart, newEnd, containerSnapshot, rebuildDuringDrag: false);
         if (draggingGroup == group &&
             group.vertexId > 0 &&
             groupsByVertexId.TryGetValue(group.vertexId, out VertexGroup rebuiltGroup))
@@ -171,7 +172,7 @@ public partial class HandleManager
 
             nextStart.y = dragPlaneHeight;
             nextEnd.y = dragPlaneHeight;
-            wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(affectedContainer, nextStart, nextEnd, snapshot);
+            wallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag(affectedContainer, nextStart, nextEnd, snapshot, rebuildDuringDrag: false);
         }
 
         if (affectedWallComponents.Count > 0 &&

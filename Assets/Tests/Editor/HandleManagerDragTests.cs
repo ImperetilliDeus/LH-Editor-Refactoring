@@ -393,26 +393,51 @@ public class HandleManagerDragTests
     }
 
     [Test]
-    public void ContainerOuterEnd_FullRebuildDuringDrag_RelinksDraggingGroupAndLaterDragsStillMoveThePoint()
+    public void ContainerOuterEnd_DragPreviewsWithoutRebuild_AndReleaseRebuildsAndRelinksTheGroup()
     {
         CreateOpeningManager();
         Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, false, false, 5f, 2f);
+        Component[] wallsBefore = WallsOf(container);
 
         object startGroup = BeginDrag(12);
         DragTo(new Vector3(14f, 0f, 0f));
 
-        // The container is rebuilt in place, which destroys the vertex group (its only wall left); the drag relinks.
-        object afterFirst = GetField(handleManager, "draggingGroup");
-        Assert.That(afterFirst, Is.Not.SameAs(startGroup));
-        Assert.That(afterFirst, Is.SameAs(GetGroup(12)));
-        AssertXZ(GroupPoint(afterFirst), 14f, 0f);
+        // The lightweight preview moves the generated segments, so the dragged vertex group stays the same.
+        CollectionAssert.AreEquivalent(wallsBefore, WallsOf(container));
+        Assert.That(GetField(handleManager, "draggingGroup"), Is.SameAs(startGroup));
+        AssertXZ(GroupPoint(startGroup), 14f, 0f);
 
         DragTo(new Vector3(12f, 0f, 0f));
 
         AssertXZ(Read<Vector3>(container, "WallEnd"), 12f, 0f);
         Assert.That(OpeningCenter(container), Is.EqualTo(5f).Within(Tolerance));
-        Assert.That(GetField(handleManager, "draggingGroup"), Is.SameAs(GetGroup(12)));
+        AssertXZ(GroupPoint(startGroup), 12f, 0f);
+
+        EndDrag();
+
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 12f, 0f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(5f).Within(Tolerance));
         AssertXZ(GroupPoint(GetGroup(12)), 12f, 0f);
+    }
+
+    [Test]
+    public void ContainerOuterEnd_DragOffTheLine_TurnsTheWallAroundItsFixedEnd()
+    {
+        CreateOpeningManager();
+        Component container = CreateContainer(new Vector3(0f, 0f, 0f), new Vector3(10f, 0f, 0f), 11, 12, false, false, 5f, 2f);
+
+        BeginDrag(12);
+        DragTo(new Vector3(6f, 0f, 8f));
+
+        AssertXZ(Read<Vector3>(container, "WallStart"), 0f, 0f);
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 6f, 8f);
+        Assert.That(OpeningCenter(container), Is.EqualTo(5f).Within(Tolerance));
+        AssertXZ(GroupPoint(GetGroup(12)), 6f, 8f);
+
+        EndDrag();
+
+        AssertXZ(Read<Vector3>(container, "WallEnd"), 6f, 8f);
+        AssertXZ(GroupPoint(GetGroup(12)), 6f, 8f);
     }
 
     // ---- Split point next to a container ----

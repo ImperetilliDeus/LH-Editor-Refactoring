@@ -65,7 +65,9 @@ public static class OpeningSpanChange
     // The span a drag gives a wall with openings (WallOpeningPlacementManager.ApplyContainerSpanFromExternalDrag).
     // baseline is the wall as the drag found it, with its drag-start span and end flags; a single moved end is
     // kept clear of the drag-start openings, unless constrainsSplitEnd is false (a rescaled split chain, which places
-    // every wall itself). False when either length is not above minimumSegmentLength, and the wall must stay as it is.
+    // every wall itself). A moved split point stays on the drag-start line; a free end may turn the wall and is only
+    // kept far enough from the fixed end. False when either length is not above minimumSegmentLength, and the wall
+    // must stay as it is.
     public static bool TryPlanSpan(
         OpeningContainerData baseline,
         IReadOnlyList<OpeningData> baselineOpenings,
@@ -92,23 +94,18 @@ public static class OpeningSpanChange
 
         if (constrainsSplitEnd && plan.MovedStart != plan.MovedEnd)
         {
-            int draggedVertexId = plan.MovedStart ? baseline.OuterStartVertexId : baseline.OuterEndVertexId;
-            if (OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
-                    baseline,
-                    baselineOpenings ?? System.Array.Empty<OpeningData>(),
-                    draggedVertexId,
-                    plan.MovedStart ? newStart : newEnd,
-                    minimumSegmentLength,
-                    out Vector3 constrainedPoint))
+            bool movedSplitPoint = plan.MovedStart ? baseline.OuterStartSplitPoint : baseline.OuterEndSplitPoint;
+            Vector3 movedPoint = plan.MovedStart ? newStart : newEnd;
+            Vector3 constrainedPoint = movedSplitPoint
+                ? ConstrainMovedSplitPoint(baseline, baselineOpenings, plan.MovedStart, movedPoint, minimumSegmentLength)
+                : ConstrainMovedFreeEnd(baselineOpenings, plan.OldLength, plan.MovedStart, plan.MovedStart ? newEnd : newStart, movedPoint, minimumSegmentLength);
+            if (plan.MovedStart)
             {
-                if (plan.MovedStart)
-                {
-                    newStart = constrainedPoint;
-                }
-                else
-                {
-                    newEnd = constrainedPoint;
-                }
+                newStart = constrainedPoint;
+            }
+            else
+            {
+                newEnd = constrainedPoint;
             }
         }
 
@@ -116,5 +113,51 @@ public static class OpeningSpanChange
         plan.End = newEnd;
         plan.NewLength = Vector3.Distance(newStart, newEnd);
         return plan.NewLength > minimumSegmentLength;
+    }
+
+    private static Vector3 ConstrainMovedSplitPoint(
+        OpeningContainerData baseline,
+        IReadOnlyList<OpeningData> baselineOpenings,
+        bool movedStart,
+        Vector3 movedPoint,
+        float minimumSegmentLength)
+    {
+        int draggedVertexId = movedStart ? baseline.OuterStartVertexId : baseline.OuterEndVertexId;
+        return OpeningContainerSplitPlanner.TryConstrainOuterSplitPoint(
+                baseline,
+                baselineOpenings ?? System.Array.Empty<OpeningData>(),
+                draggedVertexId,
+                movedPoint,
+                minimumSegmentLength,
+                out Vector3 constrainedPoint)
+            ? constrainedPoint
+            : movedPoint;
+    }
+
+    // The openings keep their distance from the fixed end, so the moved end only has to stay beyond the farthest
+    // of them, in whatever direction the wall now points.
+    private static Vector3 ConstrainMovedFreeEnd(
+        IReadOnlyList<OpeningData> baselineOpenings,
+        float oldLength,
+        bool movedStart,
+        Vector3 fixedPoint,
+        Vector3 movedPoint,
+        float minimumSegmentLength)
+    {
+        float requiredLength = OpeningContainerEndpointDrag.MinimumLengthForOpenings(
+            baselineOpenings,
+            oldLength,
+            movedStart,
+            minimumSegmentLength);
+        Vector3 delta = movedPoint - fixedPoint;
+        delta.y = 0f;
+        if (delta.magnitude >= requiredLength)
+        {
+            return movedPoint;
+        }
+
+        Vector3 pushed = PolylineXZ.PointAtDistanceToward(fixedPoint, movedPoint, requiredLength);
+        pushed.y = movedPoint.y;
+        return pushed;
     }
 }
