@@ -242,4 +242,21 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// DWG/DXF import: read each fixture drawing as bytes, list its layers, import the wall layer, save, and reopen.
+// The trimmed build must keep ACadSharp's reflection working.
+for (const name of ['walls.dxf', 'walls.dwg']) {
+  JSON.parse(core.EditNew());
+  const bytes = new Uint8Array(readFileSync(join(appRoot, 'scripts', 'fixtures', name)));
+  const opened = JSON.parse(core.EditCadOpen(bytes, name.slice(name.lastIndexOf('.'))));
+  const ticked = opened.ok ? opened.cadLayers.filter((layer) => layer.ticked).map((layer) => layer.name) : [];
+  const imported = opened.ok ? JSON.parse(core.EditCadImport(0.01, JSON.stringify(ticked))) : { ok: false, error: opened.error };
+  let ok = imported.ok && imported.plan.walls.length === 4;
+
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls.length === 4;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: import ${name}, save and reopen ${imported.ok ? '' : imported.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

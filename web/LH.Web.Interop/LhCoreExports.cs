@@ -174,6 +174,16 @@ namespace LH.Web.Interop
         [JSExport]
         public static string EditStraightenWalls() => EditApi.StraightenWalls();
 
+        // The drawing's bytes arrive as a copy of the page's Uint8Array.
+        [JSExport]
+        public static string EditCadOpen(byte[] bytes, string extension) => EditApi.CadOpen(bytes, extension);
+
+        [JSExport]
+        public static string EditCadImport(double cadUnitToWorldScale, string layersJson) => EditApi.CadImport(cadUnitToWorldScale, layersJson);
+
+        [JSExport]
+        public static string EditCadClose() => EditApi.CadClose();
+
         [JSExport]
         public static string EditRoomWallRows() => EditApi.RoomWallRows();
 

@@ -9,19 +9,26 @@
     <AssemblyName>LH.Web.Interop</AssemblyName>
     <RootNamespace>LH.Web.Interop</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- LhJson's reflection (IL2067/IL2072/IL2075) only touches LH.Core types, which are rooted below; ACadSharp
-         (IL2104) is not used by the viewer. npm run smoke checks the trimmed build really reads a .lhscene. -->
+    <!-- LhJson's reflection (IL2067/IL2072/IL2075) only touches LH.Core types, which are rooted below. ACadSharp's
+         own trim warnings (IL2104) come from its reflection; the assembly is rooted whole below, so nothing it
+         reflects over is removed. npm run smoke checks the trimmed build reads a .lhscene and imports a DWG and a DXF. -->
     <NoWarn>$(NoWarn);IL2067;IL2072;IL2075;IL2104</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../LH.Web.Plan/LH.Web.Plan.csproj" />
+    <!-- A plain DLL reference does not flow into the wasm bundle through LH.Web.Plan, so it is listed here too. -->
+    <Reference Include="ACadSharp">
+      <HintPath>../../Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <!-- LhJson reads and writes DTO fields through reflection, so trimming must keep the core whole. -->
   <ItemGroup>
     <TrimmerRootAssembly Include="LH.Core" />
     <TrimmerRootAssembly Include="LH.UnityShim" />
+    <!-- ACadSharp maps DXF codes, header fields and table entries through reflection and Activator. -->
+    <TrimmerRootAssembly Include="ACadSharp" />
   </ItemGroup>
 
 </Project>

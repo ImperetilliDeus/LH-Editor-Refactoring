@@ -18,6 +18,11 @@ namespace LH.Web.Plan
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
         public List<PlanSurfaceTexture>? SurfaceTextures { get; set; }
+        // DWG/DXF import: the drawing's layers with their default ticks, the CAD scale the dialog starts with, and
+        // the parser's warnings after an import.
+        public List<PlanCadLayer>? CadLayers { get; set; }
+        public float CadScale { get; set; }
+        public List<string>? Warnings { get; set; }
         public List<PlanDefectOption>? DefectOptions { get; set; }
         public List<PlanRoomWallRow>? RoomWallRows { get; set; }
         // Why the selected room gets no baseboard: the room type keyword that keeps it off, or empty.
@@ -595,6 +600,59 @@ namespace LH.Web.Plan
             {
                 Session.EndOpeningDrag();
                 return WithPlan();
+            });
+        }
+
+        // Reads a DWG or DXF drawing (extension ".dwg" or ".dxf") and lists its layers; the drawing is kept for CadImport.
+        public static string CadOpen(byte[] bytes, string extension)
+        {
+            return Run(() =>
+            {
+                using var stream = new System.IO.MemoryStream(bytes ?? Array.Empty<byte>(), false);
+                List<PlanCadLayer> layers = Session.CadOpen(stream, extension, out string error);
+                return error.Length > 0
+                    ? Fail(error)
+                    : new EditResult { Ok = true, CadLayers = layers, CadScale = Session.CadDefaults.cadUnitToWorldScale };
+            });
+        }
+
+        // layersJson is a JSON array of the ticked layer names.
+        public static string CadImport(double cadUnitToWorldScale, string layersJson)
+        {
+            return Run(() =>
+            {
+                var layers = new List<string>();
+                using (System.Text.Json.JsonDocument parsed = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(layersJson) ? "[]" : layersJson))
+                {
+                    foreach (System.Text.Json.JsonElement layer in parsed.RootElement.EnumerateArray())
+                    {
+                        layers.Add(layer.GetString() ?? string.Empty);
+                    }
+                }
+
+                CadImportOutcome outcome = Session.CadImport((float)cadUnitToWorldScale, layers);
+                if (!outcome.Ok)
+                {
+                    EditResult failed = Fail(outcome.Error);
+                    failed.Warnings = outcome.Warnings;
+                    return failed;
+                }
+
+                EditResult done = WithPlan();
+                done.Warnings = outcome.Warnings;
+                done.Message = outcome.SkippedCount > 0
+                    ? $"도면에서 벽 {outcome.WallCount}개를 만들었습니다. 너무 짧은 선 {outcome.SkippedCount}개는 건너뛰었습니다."
+                    : $"도면에서 벽 {outcome.WallCount}개를 만들었습니다.";
+                return done;
+            });
+        }
+
+        public static string CadClose()
+        {
+            return Run(() =>
+            {
+                Session.CadClose();
+                return new EditResult { Ok = true };
             });
         }
 
