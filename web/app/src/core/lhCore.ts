@@ -64,6 +64,9 @@ interface LhCoreExports {
   EditSetRoomBaseboardMode(mode: number): string;
   EditDeleteSelectedRoom(): string;
   EditStraightenWalls(): string;
+  EditCadOpen(bytes: Uint8Array, extension: string): string;
+  EditCadImport(cadUnitToWorldScale: number, layersJson: string): string;
+  EditCadClose(): string;
   EditRoomWallRows(): string;
   EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
   EditFindRoomPerimeterWalls(): string;
@@ -139,6 +142,11 @@ export interface LhEditor {
   setRoomType(typeKey: string): EditResult;
   setRoomBaseboardMode(mode: number): EditResult;
   deleteSelectedRoom(): EditResult;
+  // DWG/DXF import: cadOpen reads the drawing (extension ".dwg" or ".dxf") and lists its layers; cadImport replaces
+  // the walls and rooms with the ticked layers' lines; cadClose lets the drawing go.
+  cadOpen(bytes: Uint8Array, extension: string): EditResult;
+  cadImport(cadUnitToWorldScale: number, layers: string[]): EditResult;
+  cadClose(): void;
   // Turns walls within a degree of an axis onto it; message says what changed.
   straightenWalls(): EditResult;
   // The selected room's wall list; every change below returns the rows again.
@@ -253,6 +261,11 @@ function createEditor(core: LhCoreExports): LhEditor {
     setRoomBaseboardMode: (mode) => parse(core.EditSetRoomBaseboardMode(mode)),
     deleteSelectedRoom: () => parse(core.EditDeleteSelectedRoom()),
     straightenWalls: () => parse(core.EditStraightenWalls()),
+    cadOpen: (bytes, extension) => parse(core.EditCadOpen(bytes, extension)),
+    cadImport: (scale, layers) => parse(core.EditCadImport(scale, JSON.stringify(layers))),
+    cadClose: () => {
+      core.EditCadClose();
+    },
     roomWallRows: () => parse(core.EditRoomWallRows()),
     setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
     findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),

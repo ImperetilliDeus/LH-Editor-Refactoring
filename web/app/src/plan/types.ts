@@ -140,12 +140,22 @@ export interface EditResult {
   furnitureItems: PlanFurnitureItem[] | null;
   defectOptions: PlanDefectOption[] | null;
   surfaceTextures: PlanSurfaceTexture[] | null;
+  // DWG/DXF import: the drawing's layers with their default ticks, the CAD scale to start with, parser warnings.
+  cadLayers: PlanCadLayer[] | null;
+  cadScale: number;
+  warnings: string[] | null;
   roomWallRows: PlanRoomWallRow[] | null;
   // What the command did, for commands that report it (straightening walls).
   message: string;
   baseboardExcludingKeyword: string;
   index: number;
   valid: boolean;
+}
+
+// A layer of a DWG/DXF drawing being imported (EditSession.Cad.cs PlanCadLayer).
+export interface PlanCadLayer {
+  name: string;
+  ticked: boolean;
 }
 
 // A wall, floor or ceiling material the pickers offer (EditApi.cs PlanSurfaceTexture); image is below public/.

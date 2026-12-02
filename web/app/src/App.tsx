@@ -3,10 +3,11 @@ import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
+import { CadImportDialog } from './plan/CadImportDialog';
 import { RoomPanel } from './plan/RoomPanel';
 import type { RoomWallTab } from './plan/RoomWallList';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
-import type { EditResult, FloorPlan, PlanFurnitureItem, PlanOpeningType, PlanSurfaceTexture } from './plan/types';
+import type { EditResult, FloorPlan, PlanCadLayer, PlanFurnitureItem, PlanOpeningType, PlanSurfaceTexture } from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
@@ -45,6 +46,8 @@ export function App() {
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
   const [furnitureItems, setFurnitureItems] = useState<PlanFurnitureItem[]>([]);
   const [surfaceTextures, setSurfaceTextures] = useState<PlanSurfaceTexture[]>([]);
+  // The DWG/DXF drawing waiting in the import dialog, or null.
+  const [cadImport, setCadImport] = useState<{ fileName: string; layers: PlanCadLayer[]; scale: number; error: string } | null>(null);
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
@@ -137,6 +140,58 @@ export function App() {
     setPlan(result.plan);
     setTool('select');
     setFitKey((key) => key + 1);
+  };
+
+  // A DWG or DXF drawing is read once for its layers; the dialog then picks the scale and layers to import.
+  const handleCadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !core) {
+      return;
+    }
+
+    const extension = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
+    const result = core.editor.cadOpen(new Uint8Array(await file.arrayBuffer()), extension);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+
+    setError('');
+    setCadImport({ fileName: file.name, layers: result.cadLayers ?? [], scale: result.cadScale, error: '' });
+  };
+
+  // Without an open document the import starts a new one named after the drawing.
+  const importCad = (scale: number, layers: string[]) => {
+    if (!core || !cadImport) {
+      return;
+    }
+
+    if (!plan) {
+      core.editor.newDocument();
+    }
+
+    const result = core.editor.cadImport(scale, layers);
+    if (!result.ok) {
+      setCadImport({ ...cadImport, error: [result.error, ...(result.warnings ?? [])].join(' ') });
+      return;
+    }
+
+    if (!plan) {
+      setFileName(`${cadImport.fileName.replace(/\.[^.]+$/, '')}.lhscene`);
+    }
+
+    setCadImport(null);
+    setError('');
+    setPlan(result.plan);
+    setTool('select');
+    setFitKey((key) => key + 1);
+    setMessages([result.message, ...(result.warnings ?? [])]);
+  };
+
+  const cancelCad = () => {
+    core?.editor.cadClose();
+    setCadImport(null);
   };
 
   const handleNew = () => {
@@ -285,6 +340,10 @@ export function App() {
         <label className={`open-button${core ? '' : ' disabled'}`}>
           .lhscene 열기
           <input type="file" accept=".lhscene,.json" onChange={handleFile} disabled={!core} />
+        </label>
+        <label className={`open-button${core ? '' : ' disabled'}`}>
+          DWG/DXF 가져오기
+          <input type="file" accept=".dwg,.dxf" onChange={handleCadFile} disabled={!core} />
         </label>
         <button type="button" className="export-button" disabled={!editor} onClick={handleSave}>
           저장
@@ -470,6 +529,16 @@ export function App() {
           )}
         </aside>
       </main>
+      {cadImport && (
+        <CadImportDialog
+          fileName={cadImport.fileName}
+          layers={cadImport.layers}
+          scale={cadImport.scale}
+          error={cadImport.error}
+          onImport={importCad}
+          onCancel={cancelCad}
+        />
+      )}
     </div>
   );
 }
