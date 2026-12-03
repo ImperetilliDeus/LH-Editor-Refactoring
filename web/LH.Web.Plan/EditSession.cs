@@ -163,7 +163,7 @@ namespace LH.Web.Plan
         // A new wall from start to end, as one click of the polyline tool confirms it. False when it is too short.
         public bool AddWall(Vector3 start, Vector3 end)
         {
-            return AddWall(start, end, WallThickness);
+            return AddWall(start, end, newWallThickness);
         }
 
         private bool AddWall(Vector3 start, Vector3 end, float thickness)
@@ -182,8 +182,8 @@ namespace LH.Web.Plan
                 start = LhWorkVector3Dto.FromVector3(start),
                 end = LhWorkVector3Dto.FromVector3(end),
                 thickness = thickness,
-                height = WallHeight,
-                centerY = PlaneY + WallHeight * 0.5f + WallSurfaceOffset,
+                height = newWallHeight,
+                centerY = PlaneY + newWallHeight * 0.5f + WallSurfaceOffset,
                 textureCode = newWallTextureCode,
                 openings = new List<LhWorkOpeningDto>(),
             };

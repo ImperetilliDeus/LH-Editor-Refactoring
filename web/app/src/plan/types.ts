@@ -147,6 +147,8 @@ export interface EditResult {
   plan: FloorPlan | null;
   point: PlanPoint | null;
   snap: PlanSnap | null;
+  // The thickness and height (mm) new walls get.
+  newWall: { thicknessMm: number; heightMm: number } | null;
   text: string;
   openingTypes: PlanOpeningType[] | null;
   roomTypes: string[] | null;

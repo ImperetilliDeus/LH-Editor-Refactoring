@@ -81,6 +81,19 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// New wall size: walls drawn after setting 200 mm x 2400 mm take it; the editor's values are put back afterwards.
+{
+  JSON.parse(core.EditNew());
+  const set = JSON.parse(core.EditSetNewWallSize(200, 2400));
+  const drawn = JSON.parse(core.EditAddWall(0, 0, 10, 0));
+  const refused = JSON.parse(core.EditSetNewWallSize(5, 2400));
+  JSON.parse(core.EditSetNewWallSize(150, 2200));
+  const wall = drawn.ok ? drawn.plan.walls[0] : null;
+  const ok = set.ok && set.newWall.thicknessMm === 200 && wall !== null && Math.abs(wall.thickness - 2) < 1e-6 && Math.abs(wall.height - 24) < 1e-6 && !refused.ok;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: set the new wall size and draw one ${set.ok ? '' : set.error}`);
+  failed ||= !ok;
+}
+
 // Doors and windows: add the first catalog door to a wall, widen it, flip it, save, and open the saved text again.
 {
   const types = JSON.parse(core.EditOpeningTypes());

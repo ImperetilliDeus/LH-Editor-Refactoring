@@ -11,6 +11,7 @@ import { isPdf, loadImage, openPdf, renderPdfPage, type OverlayPicture, type Ove
 import { CadImportDialog } from './plan/CadImportDialog';
 import { RoomPanel } from './plan/RoomPanel';
 import type { RoomWallTab } from './plan/RoomWallList';
+import { NewWallPanel } from './plan/NewWallPanel';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
 import type {
   EditResult,
@@ -830,6 +831,7 @@ export function App() {
               onResult={handleResult}
             />
           )}
+          {editor && tool === 'draw' && <NewWallPanel editor={editor} onError={setError} />}
           {editor && selectedWall && !selectedOpening && (
             <WallPanel
               key={`${plan?.selectedWall}`}

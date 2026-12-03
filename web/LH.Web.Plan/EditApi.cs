@@ -13,6 +13,8 @@ namespace LH.Web.Plan
         public PlanPoint? Point { get; set; }
         // What a drawing point snapped to, for the page to show.
         public PlanSnap? Snap { get; set; }
+        // The thickness and height (mm) new walls get.
+        public PlanNewWall? NewWall { get; set; }
         public string Text { get; set; } = string.Empty;
         // What a command did, for the page to show (straightening walls).
         public string Message { get; set; } = string.Empty;
@@ -38,6 +40,12 @@ namespace LH.Web.Plan
         public string BaseboardExcludingKeyword { get; set; } = string.Empty;
         public bool Valid { get; set; }
         public int Index { get; set; } = -1;
+    }
+
+    public sealed class PlanNewWall
+    {
+        public float ThicknessMm { get; set; }
+        public float HeightMm { get; set; }
     }
 
     // What a drawing point snapped to: a WallDrawSnapKind name ("None", "Vertex", "Wall", "Align", "Axis", "Grid")
@@ -160,6 +168,24 @@ namespace LH.Web.Plan
             }
 
             return snap;
+        }
+
+        public static string NewWallSize()
+        {
+            return Run(() => new EditResult { Ok = true, NewWall = CurrentNewWall() });
+        }
+
+        // Millimetres; refused below 10 mm.
+        public static string SetNewWallSize(double thicknessMm, double heightMm)
+        {
+            return Run(() => Session.SetNewWallSize((float)(thicknessMm / 100.0), (float)(heightMm / 100.0))
+                ? new EditResult { Ok = true, NewWall = CurrentNewWall() }
+                : Fail("새 벽의 두께와 높이는 10mm 이상이어야 합니다."));
+        }
+
+        private static PlanNewWall CurrentNewWall()
+        {
+            return new PlanNewWall { ThicknessMm = (float)Math.Round(Session.NewWallThickness * 100f, 3), HeightMm = (float)Math.Round(Session.NewWallHeight * 100f, 3) };
         }
 
         public static string AddWall(double startX, double startY, double endX, double endY)

@@ -31,6 +31,8 @@ interface LhCoreExports {
   EditNew(): string;
   EditOpen(lhsceneText: string): string;
   EditPlan(): string;
+  EditNewWallSize(): string;
+  EditSetNewWallSize(thicknessMm: number, heightMm: number): string;
   EditSnapDrawPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, modifiers: number, snapRadius: number): string;
   EditAddWall(startX: number, startY: number, endX: number, endY: number): string;
   EditSelect(wallIndex: number): string;
@@ -117,6 +119,9 @@ export interface LhEditor {
   newDocument(): EditResult;
   open(lhsceneText: string): EditResult;
   plan(): EditResult;
+  // The thickness and height (mm) walls drawn from now on get.
+  newWallSize(): EditResult;
+  setNewWallSize(thicknessMm: number, heightMm: number): EditResult;
   // Where a wall drawing click lands and what it snapped to; snapRadius is the snap reach in plan units.
   snapDrawPoint(point: PlanPoint, anchor: PlanPoint | null, modifiers: number, snapRadius: number): SnappedPoint;
   addWall(start: PlanPoint, end: PlanPoint): EditResult;
@@ -249,6 +254,8 @@ function createEditor(core: LhCoreExports): LhEditor {
     newDocument: () => parse(core.EditNew()),
     open: (text) => parse(core.EditOpen(text)),
     plan: () => parse(core.EditPlan()),
+    newWallSize: () => parse(core.EditNewWallSize()),
+    setNewWallSize: (thicknessMm, heightMm) => parse(core.EditSetNewWallSize(thicknessMm, heightMm)),
     snapDrawPoint: (point, anchor, modifiers, snapRadius) => {
       const result = parse(core.EditSnapDrawPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, modifiers, snapRadius));
       return { point: result.point ?? point, snap: result.snap ?? { kind: 'None', guides: [] } };

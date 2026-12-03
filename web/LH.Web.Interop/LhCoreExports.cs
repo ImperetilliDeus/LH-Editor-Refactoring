@@ -40,6 +40,12 @@ namespace LH.Web.Interop
         public static string EditPlan() => EditApi.Plan();
 
         [JSExport]
+        public static string EditNewWallSize() => EditApi.NewWallSize();
+
+        [JSExport]
+        public static string EditSetNewWallSize(double thicknessMm, double heightMm) => EditApi.SetNewWallSize(thicknessMm, heightMm);
+
+        [JSExport]
         public static string EditSnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers, double snapRadius) =>
             EditApi.SnapDrawPoint(x, y, hasAnchor, anchorX, anchorY, modifiers, snapRadius);
 

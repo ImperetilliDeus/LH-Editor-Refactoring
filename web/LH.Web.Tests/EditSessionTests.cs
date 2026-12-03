@@ -47,6 +47,32 @@ public class EditSessionTests
     }
 
     [Test]
+    public void AddWall_TakesTheNewWallThicknessAndHeight()
+    {
+        EditSession session = NewSession();
+
+        Assert.That(session.SetNewWallSize(2f, 24f), Is.True);
+        session.AddWall(P(0f, 0f), P(10f, 0f));
+
+        LhWorkWallDto wall = session.Document.walls[0];
+        Assert.That(wall.thickness, Is.EqualTo(2f));
+        Assert.That(wall.height, Is.EqualTo(24f));
+        Assert.That(wall.centerY, Is.EqualTo(EditSession.PlaneY + 12f + EditSession.WallSurfaceOffset).Within(1e-4f), "standing on the floor");
+    }
+
+    [Test]
+    public void SetNewWallSize_RefusesSizesBelowTenMillimetresAndKeepsTheOldOnes()
+    {
+        EditSession session = NewSession();
+
+        Assert.That(session.NewWallThickness, Is.EqualTo(EditSession.WallThickness), "the editor's new-wall values to start");
+        Assert.That(session.NewWallHeight, Is.EqualTo(EditSession.WallHeight));
+        Assert.That(session.SetNewWallSize(0.05f, 22f), Is.False);
+        Assert.That(session.SetNewWallSize(1.5f, float.NaN), Is.False);
+        Assert.That(session.NewWallThickness, Is.EqualTo(EditSession.WallThickness));
+    }
+
+    [Test]
     public void SnapDrawPoint_SnapsWithoutModifiersAndTheGridWinsWithAlt()
     {
         EditSession session = NewSession();
