@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
+import { loadCore, type ExportMode, type LhCore, type LhEditor } from './core/lhCore';
+import { ErrorBoundary } from './ErrorBoundary';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 
 // three.js is a separate download, fetched the first time the 3D view opens.
@@ -35,6 +36,13 @@ const MinPanelWidth = 200;
 const MaxPanelWidth = 600;
 // The plan always keeps at least this much room when the panel is widened.
 const MinPlanWidth = 240;
+
+// The 3D view with the room finishes made from the document as it is now. Inside the 3D error boundary, so a
+// failure here leaves the plan usable.
+function Plan3D({ editor, plan, textures }: { editor: LhEditor; plan: FloorPlan; textures: PlanSurfaceTexture[] }) {
+  const finishes = useMemo(() => editor.finishes(), [editor, plan]);
+  return <View3D plan={plan} textures={textures} finishes={finishes} />;
+}
 
 function clampPanelWidth(width: number): number {
   const max = Math.max(MinPanelWidth, Math.min(MaxPanelWidth, window.innerWidth - MinPlanWidth));
@@ -102,8 +110,6 @@ export function App() {
 
   const core = coreState.status === 'ready' ? coreState.core : null;
   const editor = core && plan ? core.editor : null;
-  // The room finishes the 3D view draws, made from the document only while it shows.
-  const finishes = useMemo(() => (showing3D && editor ? editor.finishes() : []), [showing3D, editor, plan]);
 
   // The text the document had when it was last opened, started or saved; null when it was never saved (an import).
   const savedText = useRef<string | null>(null);
@@ -772,10 +778,19 @@ export function App() {
         </span>
       </header>
       <main className="workspace">
-        {showing3D && plan && (
-          <Suspense fallback={<div className="view-3d">3D 보기를 불러오는 중…</div>}>
-            <View3D plan={plan} textures={surfaceTextures} finishes={finishes} />
-          </Suspense>
+        {showing3D && plan && editor && (
+          <ErrorBoundary
+            fallback={(message) => (
+              <div className="view-3d view-3d-error" role="alert">
+                <p>3D 보기를 그리지 못했습니다: {message}</p>
+                <p>평면도로 돌아가 계속 편집할 수 있습니다.</p>
+              </div>
+            )}
+          >
+            <Suspense fallback={<div className="view-3d">3D 보기를 불러오는 중…</div>}>
+              <Plan3D editor={editor} plan={plan} textures={surfaceTextures} />
+            </Suspense>
+          </ErrorBoundary>
         )}
         <div className="plan-switch" style={{ display: showing3D && plan ? 'none' : 'contents' }}>
         <PlanCanvas

@@ -276,7 +276,19 @@ function createEditor(core: LhCoreExports): LhEditor {
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     setWallTexture: (code) => parse(core.EditSetWallTexture(code)),
     surfaceTextures: () => parse(core.EditSurfaceTextures()).surfaceTextures ?? [],
-    finishes: () => parse(core.EditFinishes()).finishes ?? [],
+    // A page opened before the core gained EditFinishes keeps that older runtime until it is reloaded.
+    finishes: () => {
+      if (typeof core.EditFinishes !== 'function') {
+        throw new Error('불러온 코어가 이 화면보다 오래되었습니다. 페이지를 새로 고치세요(코어를 다시 만들었다면 npm run build:core 뒤).');
+      }
+
+      const result = parse(core.EditFinishes());
+      if (!result.ok) {
+        throw new Error(result.error);
+      }
+
+      return result.finishes ?? [];
+    },
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
     furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],

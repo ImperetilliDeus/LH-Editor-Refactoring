@@ -5,9 +5,15 @@ interface ErrorBoundaryState {
   message: string | null;
 }
 
+interface ErrorBoundaryProps {
+  children: ReactNode;
+  // Shown in place of the children instead of the page-wide notice, for a part of the page the rest can do without.
+  fallback?: (message: string) => ReactNode;
+}
+
 // A drawing error replaces the page with this notice instead of a blank page. The document still lives in the core,
 // so it can be downloaded before reloading.
-export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryState> {
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { message: null };
 
   static getDerivedStateFromError(error: unknown): ErrorBoundaryState {
@@ -41,6 +47,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
   render() {
     if (this.state.message === null) {
       return this.props.children;
+    }
+
+    if (this.props.fallback) {
+      return this.props.fallback(this.state.message);
     }
 
     return (

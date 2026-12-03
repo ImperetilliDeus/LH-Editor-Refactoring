@@ -89,6 +89,11 @@ body,
   display: block;
 }
 
+.view-3d-error {
+  padding: 24px;
+  color: #a33;
+}
+
 .view-3d-hint {
   position: absolute;
   left: 12px;
