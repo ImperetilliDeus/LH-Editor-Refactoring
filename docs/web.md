@@ -2,9 +2,29 @@
 
 웹 버전은 Unity WebGL을 쓰지 않습니다. 화면은 TypeScript(React)로 만들고, 계산·규칙·저장 형식은 Unity 편집기와 같은 .NET 코어(`Assets/Scripts/Core`)를 브라우저용 WebAssembly(.NET `browser-wasm`)로 빌드해 씁니다. 방향과 코어 분리 과정은 [architecture.md](architecture.md) 9절에 있습니다.
 
-## 현재 단계: 웹 4 (도면 가져오기)
+## 현재 단계: 웹 4 (도면 가져오기·도면 그림)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집, 재질 선택·벽 곧게 펴기, DWG/DXF 가져오기를 더했습니다. 이미지·PDF 도면 오버레이는 아직 없습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집, 재질 선택·벽 곧게 펴기, DWG/DXF 가져오기, 이미지·PDF 도면 그림(오버레이)을 더했습니다.
+
+### 도면 그림 (오버레이)
+
+- 툴바의 "도면 그림 불러오기"로 PNG·JPG·PDF를 고르면 보정 창이 뜹니다(편집기 보정 패널과 같은 흐름).
+  - PDF는 긴 변 2048px로 그립니다. 여러 쪽이면 보정 창에서 쪽을 고릅니다(처음 1쪽, 쪽을 바꾸면 기준점을 다시 찍음).
+  - 휠로 1~8배 확대하고, 끌어서 옮깁니다.
+  - "기준점 1 찍기"·"기준점 2 찍기"를 누르고 그림에서 길이를 아는 두 점을 클릭한 뒤 실제 거리(m, 처음 3)를 넣습니다.
+  - "스케일 적용"을 누르면 평면도 아래에 그림이 깔립니다. 그 뒤 거리나 미세 회전(±5°)을 바꾸면 바로 반영됩니다.
+  - "완료"는 창을 닫습니다. 적용 전에 "취소"하면 그림을 버립니다.
+- 그림 가운데가 월드 원점에 옵니다(편집기와 같음). 평면도에서 끌어 옮기는 기능은 없습니다(편집기도 없음).
+- 적용하면 오른쪽 패널에 "도면 그림" 막대가 나옵니다: 불투명도(처음 값은 편집기 설정 63%), 숨김/표시, 다시 보정, 지우기.
+- 도면 그림은 작업 파일에 저장하지 않습니다(편집기와 같음). `.lhscene`을 열거나 DWG/DXF를 가져오면 지워지고, 새 문서나 벽 곧게 펴기에서는 남습니다.
+- 동작 방식
+  - 보정 계산은 편집기와 같은 코어의 `DrawingOverlayCalibrationService`입니다(두 점의 픽셀 거리와 실제 거리로 축척, 미세 회전 합).
+  - 그림은 페이지가 들고 있고, 코어에는 숫자만 넘겨 계산합니다(`EditSolveOverlay`).
+  - PDF는 pdf.js(`pdfjs-dist`)로 그립니다. PDF를 처음 열 때만 내려받습니다.
+- 편집기와 다른 점
+  - 편집기는 PDF 첫 쪽만 씁니다. 웹은 쪽을 고를 수 있습니다.
+  - 편집기 화면은 미세 회전을 계산과 반대 방향으로 그리는 것으로 보입니다(`docs/code-reduction-roadmap.md` 8절). 웹은 계산대로 그립니다. 그래서 미세 회전을 넣으면 두 화면의 기울기 방향이 다를 수 있습니다.
+  - 편집기의 "잠금" 버튼은 아무 효과가 없어 웹에는 없습니다.
 
 ### DWG/DXF 가져오기
 
@@ -320,6 +340,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 - 코어의 `LhJson`이 DTO 필드를 리플렉션으로 읽기 때문에, wasm 빌드는 `LH.Core`·`LH.UnityShim`을 트리밍(사용하지 않는 코드 제거)에서 통째로 보존합니다.
 - ACadSharp(`Assets/ThirdParty/Plugins/ACadSharp/ACadSharp.dll`)도 리플렉션을 많이 쓰므로 통째로 보존합니다. 이 때문에 wasm 크기가 약 1.2MB(brotli 압축 약 330KB) 늘었습니다. 일반 DLL 참조는 프로젝트 참조를 거쳐 wasm 묶음에 들어가지 않아, `LH.Web.Interop`에도 직접 참조합니다.
 - DWG는 바이너리라 `EditCadOpen`은 `byte[]`(페이지의 `Uint8Array`)를 받습니다.
+- 페이지 의존성은 React와 pdf.js(`pdfjs-dist`, PDF 도면 그림용)입니다. pdf.js와 그 워커는 따로 나뉜 파일이라 PDF를 열 때만 내려받습니다.
 
 ## 준비
 
@@ -348,12 +369,11 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름, 도면 그림 두 점 보정 계산도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
 - 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`(모두 양쪽에서 실행)에 있습니다.
 
 ## 다음 단계
 
-- 이미지·PDF 도면 오버레이
 - 3D 보기(형태만 보는 1단계부터)
 - 남은 차이는 각 "편집기와 다른 점" 절에 있습니다.

@@ -12,6 +12,7 @@ namespace UnityEngine
         public const float PI = (float)Math.PI;
 
         public const float Deg2Rad = PI * 2F / 360F;
+    public const float Rad2Deg = 1F / Deg2Rad;
 
         public static float Sin(float f) => (float)Math.Sin(f);
 
@@ -127,5 +128,22 @@ namespace UnityEngine
         public static int RoundToInt(float f) => (int)Math.Round(f);
 
         public static float Round(float f) => (float)Math.Round(f);
+    public static float Floor(float f) => (float)Math.Floor(f);
+
+    public static float Repeat(float t, float length)
+    {
+        return Clamp(t - Floor(t / length) * length, 0.0f, length);
+    }
+
+    public static float DeltaAngle(float current, float target)
+    {
+        float delta = Repeat(target - current, 360.0F);
+        if (delta > 180.0F)
+        {
+            delta -= 360.0F;
+        }
+
+        return delta;
+    }
     }
 }

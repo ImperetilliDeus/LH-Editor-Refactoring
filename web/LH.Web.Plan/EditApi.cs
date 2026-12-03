@@ -23,6 +23,9 @@ namespace LH.Web.Plan
         public List<PlanCadLayer>? CadLayers { get; set; }
         public float CadScale { get; set; }
         public List<string>? Warnings { get; set; }
+        // The drawing overlay: a solved calibration, or the panel's starting values.
+        public PlanOverlaySolution? Overlay { get; set; }
+        public PlanOverlayDefaults? OverlayDefaults { get; set; }
         public List<PlanDefectOption>? DefectOptions { get; set; }
         public List<PlanRoomWallRow>? RoomWallRows { get; set; }
         // Why the selected room gets no baseboard: the room type keyword that keeps it off, or empty.
@@ -41,6 +44,25 @@ namespace LH.Web.Plan
         public string Location { get; set; } = string.Empty;
         // The picture path below the page's public folder, or empty.
         public string Thumbnail { get; set; } = string.Empty;
+    }
+
+    // Where a calibrated drawing lies on the plan: world units per image pixel, the turn in degrees (counter-clockwise
+    // seen from above, as DrawingOverlayCalibrationService computes it) and the world X and Z of the image centre.
+    public sealed class PlanOverlaySolution
+    {
+        public float UnitPerPixel { get; set; }
+        public float TotalRotationDeg { get; set; }
+        public float CenterX { get; set; }
+        public float CenterZ { get; set; }
+    }
+
+    // What the overlay calibration panel starts with (LhWebOverlayDefaults).
+    public sealed class PlanOverlayDefaults
+    {
+        public float Opacity { get; set; }
+        public float RealDistanceMeters { get; set; }
+        public float FineRotationLimitDegrees { get; set; }
+        public int PdfLongestSidePixels { get; set; }
     }
 
     // A wall, floor or ceiling material the material pickers offer, from the catalog.
@@ -600,6 +622,61 @@ namespace LH.Web.Plan
             {
                 Session.EndOpeningDrag();
                 return WithPlan();
+            });
+        }
+
+        // The drawing overlay is not part of the document (the editor does not save it either); the page keeps the
+        // picture and its calibration and asks the core to solve it. Pixels count from the image's top left.
+        public static string SolveOverlay(int pixelWidth, int pixelHeight, double ax, double ay, double bx, double by, double realDistanceMm, double manualRotationDeg)
+        {
+            return Run(() =>
+            {
+                var document = new DrawingOverlayDocument();
+                document.source.pixelWidth = pixelWidth;
+                document.source.pixelHeight = pixelHeight;
+                document.calibration.anchorPixelA = new Vector2((float)ax, (float)ay);
+                document.calibration.anchorPixelB = new Vector2((float)bx, (float)by);
+                document.calibration.hasAnchorA = true;
+                document.calibration.hasAnchorB = true;
+                document.calibration.realDistanceMm = (float)realDistanceMm;
+                document.calibration.manualRotationOffsetDeg = (float)manualRotationDeg;
+                if (pixelWidth <= 0 || pixelHeight <= 0 || !DrawingOverlayCalibrationService.TrySolve(document, out DrawingOverlayTransform solved))
+                {
+                    return Fail("두 기준점을 서로 떨어지게 찍고, 실제 거리를 0보다 크게 넣으세요.");
+                }
+
+                document.solved = solved;
+                Vector2 center = DrawingOverlayCalibrationService.PixelToWorldXZ(DrawingOverlayCalibrationService.GetImageCenterPixel(document.source), document);
+                return new EditResult
+                {
+                    Ok = true,
+                    Overlay = new PlanOverlaySolution
+                    {
+                        UnitPerPixel = solved.unitPerPixel,
+                        TotalRotationDeg = solved.totalRotationDeg,
+                        CenterX = center.x,
+                        CenterZ = center.y,
+                    },
+                };
+            });
+        }
+
+        public static string OverlayDefaults()
+        {
+            return Run(() =>
+            {
+                LhWebOverlayDefaults defaults = SceneExporter.Catalog.overlayDefaults ?? new LhWebOverlayDefaults();
+                return new EditResult
+                {
+                    Ok = true,
+                    OverlayDefaults = new PlanOverlayDefaults
+                    {
+                        Opacity = defaults.opacity,
+                        RealDistanceMeters = defaults.realDistanceMeters,
+                        FineRotationLimitDegrees = defaults.fineRotationLimitDegrees,
+                        PdfLongestSidePixels = defaults.pdfLongestSidePixels,
+                    },
+                };
             });
         }
 

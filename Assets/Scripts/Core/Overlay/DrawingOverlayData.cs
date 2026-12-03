@@ -82,18 +82,3 @@ public sealed class DrawingOverlayDocument
         solved = new DrawingOverlayTransform();
     }
 }
-
-public static class DrawingOverlayUnits
-{
-    public const float UnitToMillimeters = MeasurementUnits.MillimetersPerUnit;
-
-    public static float MillimetersToUnits(float millimeters)
-    {
-        return MeasurementUnits.MillimetersToUnits(millimeters);
-    }
-
-    public static float UnitsToMillimeters(float units)
-    {
-        return MeasurementUnits.UnitsToMillimeters(units);
-    }
-}

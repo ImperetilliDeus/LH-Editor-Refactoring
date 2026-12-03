@@ -34,6 +34,8 @@ public class LhWebCatalogData
     public List<LhWebSurfaceTexture> surfaceTextures = new List<LhWebSurfaceTexture>();
     // DwgWallImporter values in SampleScene, for DWG/DXF drawings imported in the web version.
     public LhWebCadImportDefaults cadImportDefaults = new LhWebCadImportDefaults();
+    // The drawing overlay's starting opacity (DrawingOverlayManager in SampleScene) and its calibration panel limits.
+    public LhWebOverlayDefaults overlayDefaults = new LhWebOverlayDefaults();
 
     // The catalog piece a saved or placed piece names, matched as the editor matches catalog codes.
     public LhWebFurnitureItem FindFurniture(string code)
@@ -101,6 +103,17 @@ public class LhWebSurfaceTexture
     public string code = string.Empty;
     // Path below web/app/public, or empty when the editor shows no picture either.
     public string image = string.Empty;
+}
+
+// The editor's drawing overlay settings: the opacity a new overlay starts with, the calibration panel's starting
+// distance and fine rotation range, and the size a PDF page is drawn at (longest side, as PdfThumbnailLoader).
+[Serializable]
+public class LhWebOverlayDefaults
+{
+    public float opacity = 0.18f;
+    public float realDistanceMeters = 3f;
+    public float fineRotationLimitDegrees = 5f;
+    public int pdfLongestSidePixels = 2048;
 }
 
 // The editor's DWG/DXF import settings (DwgWallImporter), in world units except the CAD unit scale.

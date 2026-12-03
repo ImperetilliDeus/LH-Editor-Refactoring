@@ -185,6 +185,13 @@ namespace LH.Web.Interop
         public static string EditCadClose() => EditApi.CadClose();
 
         [JSExport]
+        public static string EditSolveOverlay(int pixelWidth, int pixelHeight, double ax, double ay, double bx, double by, double realDistanceMm, double manualRotationDeg)
+            => EditApi.SolveOverlay(pixelWidth, pixelHeight, ax, ay, bx, by, realDistanceMm, manualRotationDeg);
+
+        [JSExport]
+        public static string EditOverlayDefaults() => EditApi.OverlayDefaults();
+
+        [JSExport]
         public static string EditRoomWallRows() => EditApi.RoomWallRows();
 
         [JSExport]

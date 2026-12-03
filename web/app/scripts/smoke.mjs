@@ -259,4 +259,12 @@ for (const name of ['walls.dxf', 'walls.dwg']) {
   failed ||= !ok;
 }
 
+// Drawing overlay: solve a calibration of two picked pixels 500 px apart standing for 3 m.
+{
+  const solved = JSON.parse(core.EditSolveOverlay(1000, 500, 100, 250, 600, 250, 3000, 0));
+  const ok = solved.ok && Math.abs(solved.overlay.unitPerPixel - 0.06) < 1e-6 && Math.abs(solved.overlay.centerX) < 1e-4;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} overlay: solve a two-point calibration ${solved.ok ? '' : solved.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

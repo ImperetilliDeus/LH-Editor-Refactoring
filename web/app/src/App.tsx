@@ -1,13 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
+import { OverlayCalibrationDialog, type OverlayCalibration } from './overlay/OverlayCalibrationDialog';
+import { OverlayPanel } from './overlay/OverlayPanel';
+import { isPdf, loadImage, openPdf, renderPdfPage, type OverlayPicture, type OverlaySource } from './overlay/overlaySource';
 import { CadImportDialog } from './plan/CadImportDialog';
 import { RoomPanel } from './plan/RoomPanel';
 import type { RoomWallTab } from './plan/RoomWallList';
 import { WallPanel, type OpeningKind } from './plan/WallPanel';
-import type { EditResult, FloorPlan, PlanCadLayer, PlanFurnitureItem, PlanOpeningType, PlanSurfaceTexture } from './plan/types';
+import type {
+  EditResult,
+  FloorPlan,
+  PlanCadLayer,
+  PlanFurnitureItem,
+  PlanOpeningType,
+  PlanOverlayDefaults,
+  PlanOverlaySolution,
+  PlanSurfaceTexture,
+} from './plan/types';
 
 type CoreState = { status: 'loading' } | { status: 'ready'; core: LhCore } | { status: 'failed'; message: string };
 
@@ -34,6 +46,19 @@ function readPanelWidth(): number {
 // The editor writes .lhscene files as UTF-8 with a byte order mark.
 const ByteOrderMark = '﻿';
 
+// The drawing picture under the plan. It lives only in the page; like the editor, the document does not keep it.
+interface OverlayState {
+  source: OverlaySource;
+  picture: OverlayPicture;
+  calibration: OverlayCalibration;
+  // Null until the scale is applied.
+  solution: PlanOverlaySolution | null;
+  opacity: number;
+  visible: boolean;
+}
+
+const FallbackOverlayDefaults: PlanOverlayDefaults = { opacity: 0.18, realDistanceMeters: 3, fineRotationLimitDegrees: 5, pdfLongestSidePixels: 2048 };
+
 const DiscardQuestion = '저장하지 않은 변경이 있습니다. 버리고 계속할까요?';
 
 export function App() {
@@ -50,6 +75,10 @@ export function App() {
   const [surfaceTextures, setSurfaceTextures] = useState<PlanSurfaceTexture[]>([]);
   // The DWG/DXF drawing waiting in the import dialog, or null.
   const [cadImport, setCadImport] = useState<{ fileName: string; layers: PlanCadLayer[]; scale: number; error: string } | null>(null);
+  const [overlay, setOverlay] = useState<OverlayState | null>(null);
+  const [calibratingOverlay, setCalibratingOverlay] = useState(false);
+  const [overlayError, setOverlayError] = useState('');
+  const [overlayDefaults, setOverlayDefaults] = useState<PlanOverlayDefaults>(FallbackOverlayDefaults);
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
@@ -113,6 +142,7 @@ export function App() {
         setRoomTypes(loaded.editor.roomTypes());
         setFurnitureItems(loaded.editor.furnitureItems());
         setSurfaceTextures(loaded.editor.surfaceTextures());
+        setOverlayDefaults(loaded.editor.overlayDefaults());
       })
       .catch((reason: unknown) => setCoreState({ status: 'failed', message: String(reason) }));
   }, []);
@@ -195,6 +225,8 @@ export function App() {
     setPlan(result.plan);
     setTool('select');
     setFitKey((key) => key + 1);
+    // Opening a work file drops the drawing picture, as the editor's load does.
+    clearOverlay();
   };
 
   // A DWG or DXF drawing is read once for its layers; the dialog then picks the scale and layers to import.
@@ -256,12 +288,133 @@ export function App() {
     }
 
     setCadImport(null);
+    clearOverlay();
     setError('');
     setPlan(result.plan);
     setTool('select');
     setFitKey((key) => key + 1);
     setMessages([result.message, ...(result.warnings ?? [])]);
   };
+
+  // A picture or one PDF page is loaded, then the calibration dialog picks its scale. Without an open document a new
+  // one is started, so the picture has a plan to lie under.
+  const handleOverlayFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !core) {
+      return;
+    }
+
+    let source: OverlaySource;
+    let picture: OverlayPicture;
+    try {
+      if (isPdf(file)) {
+        const document = await openPdf(file);
+        picture = await renderPdfPage(document, 1, overlayDefaults.pdfLongestSidePixels);
+        source = { kind: 'pdf', name: file.name, document, pageCount: document.numPages, page: 1 };
+      } else {
+        picture = await loadImage(file);
+        source = { kind: 'image', name: file.name };
+      }
+    } catch (reason) {
+      setError(`도면 그림을 읽지 못했습니다: ${String(reason)}`);
+      return;
+    }
+
+    if (!plan) {
+      startNewDocument();
+    }
+
+    clearOverlay();
+    setError('');
+    setOverlayError('');
+    setOverlay({
+      source,
+      picture,
+      calibration: { a: null, b: null, distanceMeters: overlayDefaults.realDistanceMeters, rotationDeg: 0 },
+      solution: null,
+      opacity: overlayDefaults.opacity,
+      visible: true,
+    });
+    setCalibratingOverlay(true);
+  };
+
+  const solveOverlay = (state: OverlayState, calibration: OverlayCalibration): EditResult | null => {
+    if (!core || !calibration.a || !calibration.b) {
+      return null;
+    }
+
+    return core.editor.solveOverlay(state.picture.width, state.picture.height, calibration.a, calibration.b, calibration.distanceMeters * 1000, calibration.rotationDeg);
+  };
+
+  // Once applied, a changed distance or turn shows on the plan right away, as the editor's panel re-solves.
+  const changeOverlayCalibration = (calibration: OverlayCalibration) => {
+    if (!overlay) {
+      return;
+    }
+
+    const result = overlay.solution ? solveOverlay(overlay, calibration) : null;
+    setOverlay({ ...overlay, calibration, solution: result?.ok && result.overlay ? result.overlay : overlay.solution });
+  };
+
+  const applyOverlay = () => {
+    if (!overlay) {
+      return;
+    }
+
+    const result = solveOverlay(overlay, overlay.calibration);
+    if (!result || !result.ok || !result.overlay) {
+      setOverlayError(result?.error ?? '기준점 두 개를 찍으세요.');
+      return;
+    }
+
+    setOverlayError('');
+    setOverlay({ ...overlay, solution: result.overlay });
+  };
+
+  // Another page is drawn afresh, so its points and scale are picked again.
+  const changeOverlayPage = async (page: number) => {
+    if (!overlay || overlay.source.kind !== 'pdf') {
+      return;
+    }
+
+    try {
+      const picture = await renderPdfPage(overlay.source.document, page, overlayDefaults.pdfLongestSidePixels);
+      setOverlay({
+        ...overlay,
+        source: { ...overlay.source, page },
+        picture,
+        calibration: { ...overlay.calibration, a: null, b: null },
+        solution: null,
+      });
+    } catch (reason) {
+      setOverlayError(`${page}쪽을 그리지 못했습니다: ${String(reason)}`);
+    }
+  };
+
+  const cancelOverlayCalibration = () => {
+    setCalibratingOverlay(false);
+    setOverlayError('');
+    if (overlay && !overlay.solution) {
+      clearOverlay();
+    }
+  };
+
+  function clearOverlay() {
+    setOverlay((current) => {
+      if (current?.source.kind === 'pdf') {
+        void current.source.document.destroy();
+      }
+
+      return null;
+    });
+    setCalibratingOverlay(false);
+  }
+
+  const overlayView = useMemo(
+    () => (overlay && overlay.solution && overlay.visible ? { picture: overlay.picture, solution: overlay.solution, opacity: overlay.opacity } : null),
+    [overlay],
+  );
 
   const cancelCad = () => {
     core?.editor.cadClose();
@@ -425,6 +578,10 @@ export function App() {
           <input type="file" accept=".lhscene,.json" onChange={handleFile} disabled={!core} />
         </label>
         <label className={`open-button${core ? '' : ' disabled'}`}>
+          도면 그림 불러오기
+          <input type="file" accept=".png,.jpg,.jpeg,.pdf" onChange={handleOverlayFile} disabled={!core} />
+        </label>
+        <label className={`open-button${core ? '' : ' disabled'}`}>
           DWG/DXF 가져오기
           <input type="file" accept=".dwg,.dxf" onChange={handleCadFile} disabled={!core} />
         </label>
@@ -481,6 +638,7 @@ export function App() {
           roomWallTab={roomWallTab}
           roomWallPicking={pickingRoomWalls}
           hoveredWall={hoveredWall}
+          overlay={overlayView}
           onResult={handleResult}
           onFurniturePlacementEnded={() => setPlacingCode('')}
         />
@@ -494,6 +652,17 @@ export function App() {
                 <li key={index}>{message}</li>
               ))}
             </ul>
+          )}
+          {overlay && overlay.solution && (
+            <OverlayPanel
+              name={overlay.source.kind === 'pdf' ? `${overlay.source.name} · ${overlay.source.page}쪽` : overlay.source.name}
+              opacity={overlay.opacity}
+              visible={overlay.visible}
+              onOpacity={(opacity) => setOverlay({ ...overlay, opacity })}
+              onVisible={(visible) => setOverlay({ ...overlay, visible })}
+              onRecalibrate={() => setCalibratingOverlay(true)}
+              onClear={clearOverlay}
+            />
           )}
           {editor && tool === 'furniture' && (
             <FurnitureMenu
@@ -612,6 +781,21 @@ export function App() {
           )}
         </aside>
       </main>
+      {overlay && calibratingOverlay && (
+        <OverlayCalibrationDialog
+          picture={overlay.picture}
+          source={overlay.source}
+          calibration={overlay.calibration}
+          rotationLimit={overlayDefaults.fineRotationLimitDegrees}
+          applied={overlay.solution !== null}
+          error={overlayError}
+          onChange={changeOverlayCalibration}
+          onPage={(page) => void changeOverlayPage(page)}
+          onApply={applyOverlay}
+          onDone={() => setCalibratingOverlay(false)}
+          onCancel={cancelOverlayCalibration}
+        />
+      )}
       {cadImport && (
         <CadImportDialog
           fileName={cadImport.fileName}

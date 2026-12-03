@@ -3,6 +3,7 @@ using UnityEngine;
 public static class DrawingOverlayCalibrationService
 {
     private const float MinimumPixelDistance = 1f;
+    private const float MillimetersPerUnit = 100f;
 
     public static bool TrySolve(DrawingOverlayDocument document, out DrawingOverlayTransform solved)
     {
@@ -24,7 +25,7 @@ public static class DrawingOverlayCalibrationService
         }
 
         solved.mmPerPixel = document.calibration.realDistanceMm / pixelDistance;
-        solved.unitPerPixel = DrawingOverlayUnits.MillimetersToUnits(solved.mmPerPixel);
+        solved.unitPerPixel = solved.mmPerPixel / MillimetersPerUnit;
         solved.totalRotationDeg = GetAutoRotationDeg(document) + document.calibration.manualRotationOffsetDeg;
 
         Vector2 originPixel = document.calibration.hasOriginPixel

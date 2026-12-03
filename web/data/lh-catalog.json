@@ -41572,5 +41572,11 @@
         "deduplicateSegments": true,
         "deduplicateTolerance": 0.0010000000474974514,
         "targetLayerKeyword": "Wall"
+    },
+    "overlayDefaults": {
+        "opacity": 0.6259999871253967,
+        "realDistanceMeters": 3.0,
+        "fineRotationLimitDegrees": 5.0,
+        "pdfLongestSidePixels": 2048
     }
 }

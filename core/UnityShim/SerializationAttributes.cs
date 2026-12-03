@@ -8,6 +8,20 @@ namespace UnityEngine
     public sealed class SerializeField : Attribute
     {
     }
+
+    // Limits a number field to a slider range in the Unity inspector.
+    [AttributeUsage(AttributeTargets.Field, Inherited = true, AllowMultiple = false)]
+    public sealed class RangeAttribute : Attribute
+    {
+        public readonly float min;
+        public readonly float max;
+
+        public RangeAttribute(float min, float max)
+        {
+            this.min = min;
+            this.max = max;
+        }
+    }
 }
 
 namespace UnityEngine.Serialization

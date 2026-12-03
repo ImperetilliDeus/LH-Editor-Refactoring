@@ -409,6 +409,12 @@ public static class LhWebCatalogExporter
                     data.furnitureDefaults.overlapPadding = serialized.FindProperty("overlapPadding").floatValue;
                 }
 
+                DrawingOverlayManager overlayManager = root.GetComponentInChildren<DrawingOverlayManager>(true);
+                if (overlayManager != null)
+                {
+                    data.overlayDefaults.opacity = new SerializedObject(overlayManager).FindProperty("defaultOpacity").floatValue;
+                }
+
                 DwgWallImporter cadImporter = root.GetComponentInChildren<DwgWallImporter>(true);
                 if (cadImporter != null)
                 {

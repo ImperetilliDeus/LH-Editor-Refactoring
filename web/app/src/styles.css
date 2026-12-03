@@ -617,3 +617,36 @@ body,
   color: #fff;
   cursor: pointer;
 }
+
+.modal-wide {
+  width: min(700px, calc(100vw - 32px));
+}
+
+.overlay-preview {
+  display: block;
+  max-width: 100%;
+  margin: 4px 0;
+  border: 1px solid #d6d6d2;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.overlay-preview.picking {
+  cursor: crosshair;
+}
+
+.button-row button.active {
+  border-color: #e67e22;
+  background: #fbe3cc;
+}
+
+.rotation-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rotation-field input[type='number'] {
+  width: 64px;
+}

@@ -142,6 +142,9 @@ export interface EditResult {
   surfaceTextures: PlanSurfaceTexture[] | null;
   // DWG/DXF import: the drawing's layers with their default ticks, the CAD scale to start with, parser warnings.
   cadLayers: PlanCadLayer[] | null;
+  // The drawing overlay: a solved calibration, or the calibration panel's starting values.
+  overlay: PlanOverlaySolution | null;
+  overlayDefaults: PlanOverlayDefaults | null;
   cadScale: number;
   warnings: string[] | null;
   roomWallRows: PlanRoomWallRow[] | null;
@@ -150,6 +153,22 @@ export interface EditResult {
   baseboardExcludingKeyword: string;
   index: number;
   valid: boolean;
+}
+
+// Where a calibrated drawing lies (EditApi.cs PlanOverlaySolution): world units per image pixel, the turn in
+// degrees counter-clockwise seen from above, and the world X and Z (plan x and y) of the image centre.
+export interface PlanOverlaySolution {
+  unitPerPixel: number;
+  totalRotationDeg: number;
+  centerX: number;
+  centerZ: number;
+}
+
+export interface PlanOverlayDefaults {
+  opacity: number;
+  realDistanceMeters: number;
+  fineRotationLimitDegrees: number;
+  pdfLongestSidePixels: number;
 }
 
 // A layer of a DWG/DXF drawing being imported (EditSession.Cad.cs PlanCadLayer).

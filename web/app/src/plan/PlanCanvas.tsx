@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { modifierBits, type LhEditor } from '../core/lhCore';
 import type { RoomWallTab } from './RoomWallList';
-import type { EditResult, FloorPlan, PlanPoint } from './types';
+import type { OverlayPicture } from '../overlay/overlaySource';
+import type { EditResult, FloorPlan, PlanOverlaySolution, PlanPoint } from './types';
 
 // Screen position = (x * scale + offsetX, -y * scale + offsetY): world +Z points up the screen, as in the editor's
 // top view.
@@ -67,6 +68,13 @@ const Colors = {
   hoveredWall: '#2f80ed',
 };
 
+// A calibrated drawing picture under the plan, and how strongly it shows.
+export interface PlanOverlayView {
+  picture: OverlayPicture;
+  solution: PlanOverlaySolution;
+  opacity: number;
+}
+
 // How the selected room's wall lists show on the plan.
 interface RoomWallView {
   tab: RoomWallTab;
@@ -86,6 +94,8 @@ interface PlanCanvasProps {
   roomWallTab: RoomWallTab;
   roomWallPicking: boolean;
   hoveredWall: number;
+  // The drawing picture shown under the plan, or null.
+  overlay: PlanOverlayView | null;
   onResult(result: EditResult): void;
   onFurniturePlacementEnded(): void;
 }
@@ -108,6 +118,7 @@ export function PlanCanvas({
   roomWallTab,
   roomWallPicking,
   hoveredWall,
+  overlay,
   onResult,
   onFurniturePlacementEnded,
 }: PlanCanvasProps) {
@@ -206,7 +217,7 @@ export function PlanCanvas({
     }
 
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawPlan(context, size.width, size.height, plan, view, { tab: roomWallTab, hoveredWall: hoveredWall >= 0 ? hoveredWall : picking ? pointerWall : -1 });
+    drawPlan(context, size.width, size.height, plan, view, { tab: roomWallTab, hoveredWall: hoveredWall >= 0 ? hoveredWall : picking ? pointerWall : -1 }, overlay);
     if (tool === 'draw' && cursor) {
       drawPreview(context, view, anchor, cursor);
     }
@@ -214,7 +225,7 @@ export function PlanCanvas({
     if (tool === 'room') {
       drawRoomDraft(context, view, roomDraft, cursor);
     }
-  }, [plan, size, view, tool, anchor, cursor, roomDraft, roomWallTab, hoveredWall, picking, pointerWall]);
+  }, [plan, size, view, tool, anchor, cursor, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
 
   const toPlan = (event: React.PointerEvent<HTMLCanvasElement>): PlanPoint => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -766,9 +777,35 @@ function drawGrid(context: CanvasRenderingContext2D, width: number, height: numb
   }
 }
 
-function drawPlan(context: CanvasRenderingContext2D, width: number, height: number, plan: FloorPlan | null, view: View, roomWalls: RoomWallView) {
+// The picture's centre sits at the solved world point; a turn counter-clockwise seen from above is clockwise in
+// canvas terms, whose y axis points down, so the canvas turns by its negative.
+function drawOverlay(context: CanvasRenderingContext2D, view: View, overlay: PlanOverlayView) {
+  const { picture, solution } = overlay;
+  const centre = screenOf(view, { x: solution.centerX, y: solution.centerZ });
+  const pixel = solution.unitPerPixel * view.scale;
+  context.save();
+  context.globalAlpha = Math.max(0, Math.min(1, overlay.opacity));
+  context.translate(centre.x, centre.y);
+  context.rotate((-solution.totalRotationDeg * Math.PI) / 180);
+  context.drawImage(picture.image, (-picture.width / 2) * pixel, (-picture.height / 2) * pixel, picture.width * pixel, picture.height * pixel);
+  context.restore();
+}
+
+function drawPlan(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  plan: FloorPlan | null,
+  view: View,
+  roomWalls: RoomWallView,
+  overlay: PlanOverlayView | null,
+) {
   context.fillStyle = Colors.background;
   context.fillRect(0, 0, width, height);
+  if (overlay) {
+    drawOverlay(context, view, overlay);
+  }
+
   if (!plan) {
     return;
   }

@@ -95,7 +95,7 @@ flowchart LR
 | 문/창 opening | `WallOpeningContainer`, `WallOpening` | 예 | 예 |
 | 방 polygon, room code, texture code | `Room`, `RoomData` | 예 | 예 |
 | 가구 배치 transform, code, defect tuple | `FurnitureInstance` | 예 | 예 |
-| 도면 오버레이 문서/보정값 | `DrawingOverlayManager`, `DrawingOverlayRuntime` | 현재 아니오 | 아니오 |
+| 도면 오버레이 문서/보정값 | `DrawingOverlayManager`, `DrawingOverlayRuntime`(계산은 `Core/Overlay`) | 아니오(결정) | 아니오 |
 | 모바일 business element | Export adapter | 부분 구현 | 후속 과제 |
 
 작업 상태(`.lhscene`)는 편집 재개를 위한 내부 상태이고, export JSON은 외부 모바일 뷰어 계약입니다. 두 계약은 같은 데이터에서 만들어지지만 서로 다른 목적을 가지므로 DTO를 분리해야 합니다.
@@ -148,6 +148,8 @@ DrawingOverlayImportController
 -> DrawingOverlayCalibrationService.TrySolve
 -> DrawingOverlayRuntime.SetDocument
 ```
+
+- 보정 데이터(`DrawingOverlayData`)와 계산(`DrawingOverlayCalibrationService`)은 `Core/Overlay`에 있어 웹도 같은 계산을 씁니다. 그림 읽기·PDF 그리기·화면은 프론트(편집기는 Paroxe, 웹은 pdf.js)입니다.
 
 ### 6.5 저장/로드
 
@@ -214,7 +216,7 @@ LhSceneExporter
 | 6a | 직렬화: `JsonUtility`와 바이트 단위로 같은 JSON을 쓰고 읽는 `LhJson`(`Core/Serialization`)으로 저장·export를 교체. 저장·export DTO(`LhWorkStateSchema`, `LhSceneSchema`)를 `Core/Persistence`·`Core/Export`로 이동. `LhJsonCompatibilityTests`가 golden·난수 float 26만 개·문자열·null·읽기 규칙을 `JsonUtility`와 비교 | 완료 |
 | 6b | 작업 상태 저장: `LhWorkStateBuilder`는 씬을 `LhWorkStateSceneSnapshot`으로 읽기만 하고, 저장 규칙(벽 선 대표 id, 짧은 벽 제외, 텍스처, opening 정렬, 하자 방 코드)은 `LhWorkStateAssembler`, 저장 다각형 기준 가구 방 보정은 `LhWorkStateFurnitureRooms`가 맡음 | 완료 |
 | 6c | export: 특성 테스트(`LhSceneExportBehaviourTests`, 50개)를 먼저 고정한 뒤, `LhSceneExportBuilder`는 씬을 `LhSceneExportSnapshot`으로 읽기만 하고 규칙은 `LhSceneExportAssembler`·`LhSurfaceMesh`(`Core/Export`)가 맡음. 회전은 `ILhExportRotationMath`로 주입(데스크톱 `UnityExportRotationMath`, 웹용 관리 구현 `LhExportRotationMath`). `LhSceneExportValidator`, `RoomSurfaceOverlapUtility`(방 인덱스 기반), 텍스처 기본값 규칙(`RoomTextureCodes`)도 Core로. 죽은 코드 약 330줄 삭제. 프론트 export 빌더 2,083 -> 357줄 | 완료 |
-| 7 | 입력을 경로 대신 `Stream`으로: 특성 테스트(`CadWallImportServiceTests` 46개, `WorkStateFileBytesTests` 6개)를 먼저 고정한 뒤, DWG/DXF 해석을 `Core/Import`(`CadWallParser`, `CadWallSegments`)로 옮기고 `Stream`으로 읽음. `.lhscene`·export 파일 텍스트는 `LhJsonText`·`LhWorkStateJson.Read/Write(Stream)`. 프론트 `CadWallImportService`·저장 컨트롤러·exporter는 경로 확인과 파일 열기만 함. 파일 바이트(UTF-8 BOM)는 그대로. 도면 오버레이(이미지·PDF)는 데스크톱 전용이라 대상 아님 | 완료 |
+| 7 | 입력을 경로 대신 `Stream`으로: 특성 테스트(`CadWallImportServiceTests` 46개, `WorkStateFileBytesTests` 6개)를 먼저 고정한 뒤, DWG/DXF 해석을 `Core/Import`(`CadWallParser`, `CadWallSegments`)로 옮기고 `Stream`으로 읽음. `.lhscene`·export 파일 텍스트는 `LhJsonText`·`LhWorkStateJson.Read/Write(Stream)`. 프론트 `CadWallImportService`·저장 컨트롤러·exporter는 경로 확인과 파일 열기만 함. 파일 바이트(UTF-8 BOM)는 그대로. 도면 오버레이(이미지·PDF) 파일 읽기는 프론트에 남음(보정 계산은 웹 단계에서 `Core/Overlay`로) | 완료 |
 
 웹 쪽 단계(자세한 내용은 [web.md](web.md)):
 
@@ -230,6 +232,7 @@ LhSceneExporter
 | 웹 가구 하자 | 하자 패널 규칙을 코어로(`FurnitureDefectRules`, 편집기 `FurnitureDefectPanelController`는 이것을 호출), LH 서버 하자 목록 스냅샷(`npm run fetch:defects` → `web/data/lh-defect-codes.json`, 서버가 브라우저 요청을 막음), 놓기 전·후 하자 체크 목록 | 완료 |
 | 웹 방 벽 목록 | 벽 목록 규칙을 코어로(`RoomWallListRules`, 편집기 `RoomWallAuthoringPanelController`는 이것을 호출), 걸레받이 후보·방 자격·문 구간을 코어로(`BaseboardLayoutXZ.CollectCandidateWallIds`, `BaseboardRules`, 편집기 `BaseboardManager`·`BaseboardInputCollector`·`BaseboardSettings`는 이것을 호출), 카탈로그 `baseboardDefaults`, 방 패널의 "방 벽"·"걸레받이" 탭과 평면도 클릭, 웹 전용 "둘레 벽 찾기" | 완료 |
 | 웹 작은 일 묶음 | 벽 곧게 펴기(코어 `LhWorkStateWallStraightener`를 문서에 적용), 벽·바닥·천장 재질 그림 선택(카탈로그 `surfaceTextures`, 편집기 `SelectMaterialPanelController.FindThumbnailTexture`와 같은 그림), 가구 썸네일(카탈로그 `thumbnail`), 그림은 `web/app/public/catalog`에 128px로 | 완료 |
+| 웹 도면 그림 | 오버레이 보정 데이터·계산을 `Core/Overlay`로(편집기 동작 그대로, shim에 `Rad2Deg`·`DeltaAngle`·`Repeat`·`Floor`·`RangeAttribute`), 카탈로그 `overlayDefaults`, 웹 보정 창(PDF 쪽 고르기는 웹만)·평면도 아래 그림·불투명도 막대, 저장하지 않음 | 완료 |
 | 웹 DWG/DXF 가져오기 | 코어 `CadWallParser`를 웹 세션에서 호출(도면은 한 번 해석해 보관), 카탈로그 `cadImportDefaults`(SampleScene `DwgWallImporter`), wasm에 ACadSharp 보존(`TrimmerRootAssembly`), `byte[]` JSExport, 가져오기 창(축척·레이어 검색·체크) | 완료 |
 
 ### 프론트와 백엔드

@@ -1,4 +1,13 @@
-import type { EditResult, PlanDefectOption, PlanFurnitureItem, PlanLoadResult, PlanOpeningType, PlanPoint, PlanSurfaceTexture } from '../plan/types';
+import type {
+  EditResult,
+  PlanDefectOption,
+  PlanFurnitureItem,
+  PlanLoadResult,
+  PlanOpeningType,
+  PlanOverlayDefaults,
+  PlanPoint,
+  PlanSurfaceTexture,
+} from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
 
@@ -67,6 +76,8 @@ interface LhCoreExports {
   EditCadOpen(bytes: Uint8Array, extension: string): string;
   EditCadImport(cadUnitToWorldScale: number, layersJson: string): string;
   EditCadClose(): string;
+  EditSolveOverlay(pixelWidth: number, pixelHeight: number, ax: number, ay: number, bx: number, by: number, realDistanceMm: number, manualRotationDeg: number): string;
+  EditOverlayDefaults(): string;
   EditRoomWallRows(): string;
   EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
   EditFindRoomPerimeterWalls(): string;
@@ -147,6 +158,9 @@ export interface LhEditor {
   cadOpen(bytes: Uint8Array, extension: string): EditResult;
   cadImport(cadUnitToWorldScale: number, layers: string[]): EditResult;
   cadClose(): void;
+  // The drawing overlay stays on the page; the core only solves its two-point calibration (pixels from the top left).
+  solveOverlay(pixelWidth: number, pixelHeight: number, a: PlanPoint, b: PlanPoint, realDistanceMm: number, manualRotationDeg: number): EditResult;
+  overlayDefaults(): PlanOverlayDefaults;
   // Turns walls within a degree of an axis onto it; message says what changed.
   straightenWalls(): EditResult;
   // The selected room's wall list; every change below returns the rows again.
@@ -266,6 +280,9 @@ function createEditor(core: LhCoreExports): LhEditor {
     cadClose: () => {
       core.EditCadClose();
     },
+    solveOverlay: (width, height, a, b, distance, rotation) => parse(core.EditSolveOverlay(Math.round(width), Math.round(height), a.x, a.y, b.x, b.y, distance, rotation)),
+    overlayDefaults: () =>
+      parse(core.EditOverlayDefaults()).overlayDefaults ?? { opacity: 0.18, realDistanceMeters: 3, fineRotationLimitDegrees: 5, pdfLongestSidePixels: 2048 },
     roomWallRows: () => parse(core.EditRoomWallRows()),
     setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
     findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),
