@@ -35,6 +35,12 @@ public class BaseboardSettings : ScriptableObject
     [Tooltip("Rooms whose type name contains any of these words get threshold stones where they open onto another room.")]
     [SerializeField] private List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
 
+    [Header("Door sills")]
+    [Tooltip("Height of the sill under a door of a sill room, in millimeters.")]
+    [SerializeField, Min(1f)] private float doorSillHeightMm = 20f;
+    [Tooltip("Rooms whose type name contains any of these words get a sill under each of their doors; other doorways stay flush.")]
+    [SerializeField] private List<string> doorSillRoomTypeKeywords = new List<string> { "욕실", "화장실" };
+
     public float Height => MeasurementUnits.MillimetersToUnits(heightMm);
     public float Thickness => MeasurementUnits.MillimetersToUnits(thicknessMm);
     public float DoorCutMargin => MeasurementUnits.MillimetersToUnits(doorCutMarginMm);
@@ -43,6 +49,8 @@ public class BaseboardSettings : ScriptableObject
     public float ThresholdWidth => MeasurementUnits.MillimetersToUnits(thresholdWidthMm);
     public float ThresholdHeight => MeasurementUnits.MillimetersToUnits(thresholdHeightMm);
     public IReadOnlyList<string> EntranceRoomTypeKeywords => entranceRoomTypeKeywords;
+    public float DoorSillHeight => MeasurementUnits.MillimetersToUnits(doorSillHeightMm);
+    public IReadOnlyList<string> DoorSillRoomTypeKeywords => doorSillRoomTypeKeywords;
 
     // Falls back to an in-memory instance with default values so baseboards still appear without the asset.
     // The caller owns and should destroy the instance when created is true.

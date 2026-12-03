@@ -41446,6 +41446,11 @@
         "thresholdHeight": 0.10000000149011612,
         "entranceRoomTypeKeywords": [
             "현관"
+        ],
+        "doorSillHeight": 0.20000000298023225,
+        "doorSillRoomTypeKeywords": [
+            "욕실",
+            "화장실"
         ]
     },
     "surfaceTextures": [

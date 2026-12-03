@@ -60,10 +60,16 @@ namespace LH.Export
             }
 
             var cutSpans = new List<Vector2>();
+            var doorSpans = new List<Vector2>();
             for (int i = 0; i < source.Openings.Count; i++)
             {
                 OpeningData opening = source.Openings[i].Data;
                 bool isDoor = OpeningPlacementType.Door == opening.type;
+                if (isDoor)
+                {
+                    doorSpans.Add(BaseboardRules.DoorSpan(opening.centerDistance, opening.width));
+                }
+
                 if (BaseboardRules.ShouldCutOpening(isDoor, opening.bottomY, container.WallBottomY, settings.Height))
                 {
                     cutSpans.Add(BaseboardRules.CutSpan(opening.centerDistance, opening.width, settings.DoorCutMargin));
@@ -76,7 +82,8 @@ namespace LH.Export
                 container.WallEnd,
                 container.WallThickness,
                 container.WallBottomY,
-                cutSpans));
+                cutSpans,
+                doorSpans));
             AddBaseboardAliases(source, id, walls);
         }
 

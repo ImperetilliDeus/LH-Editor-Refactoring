@@ -91,9 +91,11 @@ namespace LH.Export
                 DoorCutMargin = settings.DoorCutMargin,
                 ThresholdWidth = settings.ThresholdWidth,
                 ThresholdHeight = settings.ThresholdHeight,
+                DoorSillHeight = settings.DoorSillHeight,
             };
             result.ExcludedRoomTypeKeywords.AddRange(settings.ExcludedRoomTypeKeywords);
             result.EntranceRoomTypeKeywords.AddRange(settings.EntranceRoomTypeKeywords);
+            result.DoorSillRoomTypeKeywords.AddRange(settings.DoorSillRoomTypeKeywords);
             if (created)
             {
                 if (Application.isPlaying)

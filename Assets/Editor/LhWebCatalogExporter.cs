@@ -337,6 +337,8 @@ public static class LhWebCatalogExporter
             defaults.thresholdWidth = settings.ThresholdWidth;
             defaults.thresholdHeight = settings.ThresholdHeight;
             defaults.entranceRoomTypeKeywords = new List<string>(settings.EntranceRoomTypeKeywords);
+            defaults.doorSillHeight = settings.DoorSillHeight;
+            defaults.doorSillRoomTypeKeywords = new List<string>(settings.DoorSillRoomTypeKeywords);
         }
         finally
         {

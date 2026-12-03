@@ -42,6 +42,7 @@
     <Compile Include="../../Assets/Tests/Editor/BaseboardExportTests.cs" Link="Editor/BaseboardExportTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/LhWorkStateWallStraightenerTests.cs" Link="Editor/LhWorkStateWallStraightenerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/EntranceThresholdLayoutXZTests.cs" Link="Editor/EntranceThresholdLayoutXZTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/DoorSillLayoutXZTests.cs" Link="Editor/DoorSillLayoutXZTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

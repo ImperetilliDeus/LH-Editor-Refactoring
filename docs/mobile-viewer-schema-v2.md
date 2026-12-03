@@ -207,8 +207,8 @@ Rules:
 - `floor` and `ceil` are always explicit room-owned surfaces.
 - `baseboard` is an optional room-owned surface already exported in v1, shaped like `floor`. A missing one or an
   empty mesh means the room has no baseboards. If v2 makes baseboards selectable, they are `FIXTURE` candidates.
-- `threshold` (entrance threshold stones) is optional in the same way and shaped the same; only entrance rooms carry a
-  mesh. Also a `FIXTURE` candidate.
+- `threshold` (entrance threshold stones, and the door sills of bathrooms) is optional in the same way and shaped the
+  same; only entrance and bathroom rooms carry a mesh. Also a `FIXTURE` candidate.
 - `elementIds` defines all selectable business targets under the room.
 - `code` must continue to map to the legacy viewer's `mntnSpceCd`.
 

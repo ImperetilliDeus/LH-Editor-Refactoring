@@ -32,6 +32,10 @@ namespace LH.Export
         public float ThresholdWidth;
         public float ThresholdHeight;
         public readonly List<string> EntranceRoomTypeKeywords = new List<string>();
+
+        // Door sills: height above the floor, and the room type words of the rooms whose doors get one.
+        public float DoorSillHeight;
+        public readonly List<string> DoorSillRoomTypeKeywords = new List<string>();
     }
 
     public sealed class LhExportTextureDefaults

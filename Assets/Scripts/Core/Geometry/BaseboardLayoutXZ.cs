@@ -10,7 +10,8 @@ public readonly struct BaseboardWallInput
         Vector3 end,
         float thickness,
         float bottomY,
-        IReadOnlyList<Vector2> cutSpans)
+        IReadOnlyList<Vector2> cutSpans,
+        IReadOnlyList<Vector2> doorSpans = null)
     {
         WallId = wallId ?? string.Empty;
         Start = start;
@@ -18,6 +19,7 @@ public readonly struct BaseboardWallInput
         Thickness = thickness;
         BottomY = bottomY;
         CutSpans = cutSpans;
+        DoorSpans = doorSpans;
     }
 
     public string WallId { get; }
@@ -28,6 +30,9 @@ public readonly struct BaseboardWallInput
 
     // Distances from Start (x = from, y = to) where no baseboard is placed, such as doors and floor-level windows.
     public IReadOnlyList<Vector2> CutSpans { get; }
+
+    // Distances from Start (x = from, y = to) that a door fills, without the baseboard cut margin.
+    public IReadOnlyList<Vector2> DoorSpans { get; }
 }
 
 // One straight baseboard piece lying on a wall face; Start to End runs counter-clockwise around the room.

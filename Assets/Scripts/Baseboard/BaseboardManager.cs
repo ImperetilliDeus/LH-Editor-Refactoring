@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Keeps one baseboard mesh per eligible room, and one threshold stone mesh per entrance that opens onto another
-// room, in step with rooms, walls and openings.
+// Keeps one baseboard mesh per eligible room, one threshold stone mesh per entrance that opens onto another room,
+// and one sill mesh per door of a room such as a bathroom, in step with rooms, walls and openings.
 // Pieces live under this object rather than under rooms because automatic rooms are destroyed and recreated.
 public sealed class BaseboardManager : MonoBehaviour
 {
@@ -22,6 +22,9 @@ public sealed class BaseboardManager : MonoBehaviour
     private readonly List<BaseboardRun> runs = new List<BaseboardRun>();
     private readonly List<MeshFilter> pieces = new List<MeshFilter>();
     private readonly List<IReadOnlyList<Vector3>> otherRoomOutlines = new List<IReadOnlyList<Vector3>>();
+    private readonly List<IReadOnlyList<Vector3>> roomOutlines = new List<IReadOnlyList<Vector3>>();
+    private readonly List<bool> sillRooms = new List<bool>();
+    private readonly List<DoorSill> sills = new List<DoorSill>();
     private Transform piecesRoot;
     private Material fallbackMaterial;
     private Material thresholdMaterial;
@@ -167,6 +170,7 @@ public sealed class BaseboardManager : MonoBehaviour
             }
 
             usedPieces = BuildThresholdStones(usedPieces);
+            usedPieces = BuildDoorSills(usedPieces);
             rooms.Clear();
             runs.Clear();
         }
@@ -231,6 +235,60 @@ public sealed class BaseboardManager : MonoBehaviour
         }
 
         otherRoomOutlines.Clear();
+        return usedPieces;
+    }
+
+    // A sill under each door of a room such as a bathroom (DoorSillLayoutXZ), one piece per sill because walls
+    // differ in thickness; the viewer export carries the same sills in the room's threshold mesh.
+    private int BuildDoorSills(int usedPieces)
+    {
+        if (settings.DoorSillHeight <= 0f)
+        {
+            return usedPieces;
+        }
+
+        roomOutlines.Clear();
+        sillRooms.Clear();
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            Room room = rooms[i];
+            roomOutlines.Add(room != null ? room.BoundaryVertices : null);
+            sillRooms.Add(room != null
+                && room.Data != null
+                && BaseboardRules.HasDoorSill(room.Data.RoomTypeKey, room.RoomName, settings.DoorSillRoomTypeKeywords));
+        }
+
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            sills.Clear();
+            DoorSillLayoutXZ.BuildSills(i, roomOutlines, sillRooms, wallInputs, sills);
+            for (int j = 0; j < sills.Count; j++)
+            {
+                runs.Clear();
+                runs.Add(sills[j].Run);
+                MeshFilter piece = GetOrCreatePiece(usedPieces);
+                if (!BaseboardMeshBuilder.Build(
+                        runs,
+                        settings.DoorSillHeight,
+                        sills[j].Depth,
+                        RoomVisualizer.FloorWorldY,
+                        Vector3.zero,
+                        piece.sharedMesh,
+                        includeBackFace: true))
+                {
+                    continue;
+                }
+
+                piece.gameObject.name = $"DoorSill_{rooms[i].RoomName}";
+                piece.GetComponent<MeshRenderer>().sharedMaterial = ResolveThresholdMaterial();
+                piece.gameObject.SetActive(true);
+                usedPieces++;
+            }
+        }
+
+        roomOutlines.Clear();
+        sillRooms.Clear();
+        sills.Clear();
         return usedPieces;
     }
 

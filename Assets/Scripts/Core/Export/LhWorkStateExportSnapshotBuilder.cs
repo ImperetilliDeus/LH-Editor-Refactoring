@@ -127,6 +127,7 @@ namespace LH.Export
                 DoorCutMargin = defaults.doorCutMargin,
                 ThresholdWidth = defaults.thresholdWidth,
                 ThresholdHeight = defaults.thresholdHeight,
+                DoorSillHeight = defaults.doorSillHeight,
             };
             if (defaults.excludedRoomTypeKeywords != null)
             {
@@ -136,6 +137,11 @@ namespace LH.Export
             if (defaults.entranceRoomTypeKeywords != null)
             {
                 settings.EntranceRoomTypeKeywords.AddRange(defaults.entranceRoomTypeKeywords);
+            }
+
+            if (defaults.doorSillRoomTypeKeywords != null)
+            {
+                settings.DoorSillRoomTypeKeywords.AddRange(defaults.doorSillRoomTypeKeywords);
             }
 
             return settings;

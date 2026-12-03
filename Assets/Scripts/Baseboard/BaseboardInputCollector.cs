@@ -95,10 +95,16 @@ public static class BaseboardInputCollector
     {
         string containerId = ResolveContainerId(container);
         List<Vector2> cutSpans = new List<Vector2>();
+        List<Vector2> doorSpans = new List<Vector2>();
         WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
         for (int i = 0; i < openings.Length; i++)
         {
             WallOpening opening = openings[i];
+            if (opening != null && OpeningPlacementType.Door == opening.Type)
+            {
+                doorSpans.Add(BaseboardRules.DoorSpan(opening.CenterDistance, opening.Width));
+            }
+
             if (!ShouldCutOpening(opening, container.WallBottomY, baseboardHeight))
             {
                 continue;
@@ -113,7 +119,8 @@ public static class BaseboardInputCollector
             container.WallEnd,
             container.WallThickness,
             container.WallBottomY,
-            cutSpans));
+            cutSpans,
+            doorSpans));
         AddAlias(logicalIdsById, containerId, containerId);
     }
 

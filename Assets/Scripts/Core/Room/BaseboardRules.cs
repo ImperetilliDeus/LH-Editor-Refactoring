@@ -31,8 +31,25 @@ public static class BaseboardRules
     // An entrance gets threshold stones. The room type decides; a room with no type yet is judged by its name.
     public static bool IsEntrance(string roomTypeKey, string roomName, IReadOnlyList<string> entranceKeywords)
     {
+        return MatchesRoomLabel(roomTypeKey, roomName, entranceKeywords);
+    }
+
+    // A room such as a bathroom gets a door sill under each of its doors, judged like an entrance.
+    public static bool HasDoorSill(string roomTypeKey, string roomName, IReadOnlyList<string> doorSillKeywords)
+    {
+        return MatchesRoomLabel(roomTypeKey, roomName, doorSillKeywords);
+    }
+
+    private static bool MatchesRoomLabel(string roomTypeKey, string roomName, IReadOnlyList<string> keywords)
+    {
         string label = string.IsNullOrWhiteSpace(roomTypeKey) ? roomName : roomTypeKey;
-        return FindExcludingKeyword(label, entranceKeywords) != null;
+        return FindExcludingKeyword(label, keywords) != null;
+    }
+
+    // The span a door fills along the wall (x = from, y = to, as distances from the wall start).
+    public static Vector2 DoorSpan(float centerDistance, float width)
+    {
+        return CutSpan(centerDistance, width, 0f);
     }
 
     public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)

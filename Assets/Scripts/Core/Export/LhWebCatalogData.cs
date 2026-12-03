@@ -152,6 +152,10 @@ public class LhWebBaseboardDefaults
     public float thresholdWidth = 2f;
     public float thresholdHeight = 0.1f;
     public List<string> entranceRoomTypeKeywords = new List<string> { "현관" };
+
+    // Door sills under the doors of bathrooms and toilets; the defaults apply to catalog files written before them.
+    public float doorSillHeight = 0.2f;
+    public List<string> doorSillRoomTypeKeywords = new List<string> { "욕실", "화장실" };
 }
 
 // The editor's room drawing and corner editing settings, in world units.

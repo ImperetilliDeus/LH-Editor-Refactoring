@@ -82,11 +82,40 @@ public class BaseboardExportTests
         {
             LhLegacyRoomDto room = legacy.roomData[i];
             // The entrance storage (현관창고) also counts as an entrance but opens onto no room, so it gets none.
+            // Bathrooms carry their door sills in the same mesh.
             if (room.name == "현관")
             {
                 entrances++;
                 Assert.That(room.threshold.meshType, Is.EqualTo(1), room.name);
                 AssertWorldHeights(room.position, room.threshold, LegacyFloorY, LegacyFloorY + stoneHeight);
+            }
+            else if (!room.name.Contains("욕실"))
+            {
+                AssertEmpty(room.threshold);
+            }
+        }
+
+        Assert.That(entrances, Is.GreaterThan(0), "the plan has an entrance");
+        Assert.That(LhSceneExportValidator.ValidateLegacy(legacy).Errors, Is.Empty);
+    }
+
+    [Test]
+    public void Bathrooms_GetDoorSillsOnTheFloorAndOtherRoomsNone()
+    {
+        LhSceneExportSnapshot snapshot = BuildSnapshot(LoadState("real-0805"));
+        snapshot.Baseboard.ThresholdHeight = 0f;
+        LhLegacySceneDto legacy = LhSceneExportAssembler.BuildLegacy(snapshot, LhExportRotationMath.Instance);
+        float sillHeight = LoadCatalog().baseboardDefaults.doorSillHeight;
+
+        int bathrooms = 0;
+        for (int i = 0; i < legacy.roomData.Count; i++)
+        {
+            LhLegacyRoomDto room = legacy.roomData[i];
+            if (room.name.Contains("욕실"))
+            {
+                bathrooms++;
+                Assert.That(room.threshold.meshType, Is.EqualTo(1), room.name);
+                AssertWorldHeights(room.position, room.threshold, LegacyFloorY, LegacyFloorY + sillHeight);
             }
             else
             {
@@ -94,7 +123,7 @@ public class BaseboardExportTests
             }
         }
 
-        Assert.That(entrances, Is.GreaterThan(0), "the plan has an entrance");
+        Assert.That(bathrooms, Is.EqualTo(2), "the plan has two bathrooms");
         Assert.That(LhSceneExportValidator.ValidateLegacy(legacy).Errors, Is.Empty);
     }
 
