@@ -90,6 +90,10 @@ namespace LH.Web.Plan
 
         public bool IsDragging => draggingVertexId > 0;
 
+        // A pointer drag is under way: a wall end, an opening, a piece of furniture, a room or a room corner. The drag
+        // baselines pair with the document by index, so nothing may be deleted until it ends.
+        public bool IsInGesture => IsDragging || draggingOpening || furnitureMoveBaseline != null || roomDragBaseline != null;
+
         public void New()
         {
             document = LhWorkStateDto.CreateEmpty();
@@ -196,7 +200,7 @@ namespace LH.Web.Plan
         // The selected wall goes, with its openings, and so does every room built from it.
         public bool DeleteSelected()
         {
-            if (SelectedWall < 0)
+            if (SelectedWall < 0 || IsInGesture)
             {
                 return false;
             }
@@ -209,6 +213,7 @@ namespace LH.Web.Plan
             if (!string.IsNullOrWhiteSpace(wall.id))
             {
                 document.rooms.RemoveAll(room => room?.wallIds != null && room.wallIds.Contains(wall.id));
+                ForgetRemovedRooms();
             }
 
             return true;
@@ -331,7 +336,7 @@ namespace LH.Web.Plan
         // The selected opening goes; its wall stays, with its id, and is selected.
         public bool DeleteSelectedOpening()
         {
-            if (!TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
+            if (IsInGesture || !TryGetSelectedOpening(out LhWorkWallDto wall, out List<OpeningData> openings, out _))
             {
                 return false;
             }
@@ -575,7 +580,7 @@ namespace LH.Web.Plan
 
             var room = new LhWorkRoomDto
             {
-                name = WallNames.RoomObjectName(document.rooms.Count),
+                name = UnusedRoomName(),
                 floorTextureCode = RoomTextureCodes.Effective(null, catalog.defaultFloorTextureCode),
                 ceilingTextureCode = RoomTextureCodes.Effective(null, catalog.defaultCeilingTextureCode),
                 isManualRoom = true,
@@ -926,7 +931,7 @@ namespace LH.Web.Plan
 
         public bool DeleteSelectedFurniture()
         {
-            if (SelectedFurniture < 0)
+            if (SelectedFurniture < 0 || IsInGesture)
             {
                 return false;
             }
@@ -1187,7 +1192,9 @@ namespace LH.Web.Plan
             }
 
             LhWorkRoomDto room = document.rooms[SelectedRoom];
+            string oldName = room.name ?? string.Empty;
             ApplyMetadata(room, name ?? room.name, room.roomTypeKey, roomCode, nativeCode, floorTextureCode, ceilingTextureCode);
+            RenameFurnitureRoom(room, oldName);
             return true;
         }
 
@@ -1219,14 +1226,58 @@ namespace LH.Web.Plan
         // The web can delete a room; the editor removes rooms only with their walls.
         public bool DeleteSelectedRoom()
         {
-            if (SelectedRoom < 0)
+            if (SelectedRoom < 0 || IsInGesture)
             {
                 return false;
             }
 
             document.rooms.RemoveAt(SelectedRoom);
             SelectedRoom = -1;
+            ForgetRemovedRooms();
             return true;
+        }
+
+        // Furniture finds its room by name, so a new room never takes a name a room or a piece still holds.
+        private string UnusedRoomName()
+        {
+            for (int index = document.rooms.Count; ; index++)
+            {
+                string name = WallNames.RoomObjectName(index);
+                if (RoomNamed(name) == null && !document.furniture.Exists(piece => piece != null && string.Equals(piece.roomName, name, StringComparison.Ordinal)))
+                {
+                    return name;
+                }
+            }
+        }
+
+        // Pieces whose room is gone have no room, as the editor's pieces lose a destroyed room.
+        private void ForgetRemovedRooms()
+        {
+            foreach (LhWorkFurnitureDto? piece in document.furniture)
+            {
+                if (piece != null && !string.IsNullOrEmpty(piece.roomName) && RoomNamed(piece.roomName) == null)
+                {
+                    piece.roomName = string.Empty;
+                }
+            }
+        }
+
+        // Pieces in a renamed room follow it, unless another room still has the old name.
+        private void RenameFurnitureRoom(LhWorkRoomDto room, string oldName)
+        {
+            string newName = room.name ?? string.Empty;
+            if (string.IsNullOrEmpty(oldName) || string.Equals(oldName, newName, StringComparison.Ordinal) || RoomNamed(oldName) != null)
+            {
+                return;
+            }
+
+            foreach (LhWorkFurnitureDto? piece in document.furniture)
+            {
+                if (piece != null && string.Equals(piece.roomName, oldName, StringComparison.Ordinal))
+                {
+                    piece.roomName = newName;
+                }
+            }
         }
 
         private void ApplyMetadata(LhWorkRoomDto room, string? name, string? typeKey, string? roomCode, string? nativeCode, string? floor, string? ceiling)

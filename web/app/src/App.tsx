@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
@@ -34,6 +34,8 @@ function readPanelWidth(): number {
 // The editor writes .lhscene files as UTF-8 with a byte order mark.
 const ByteOrderMark = '﻿';
 
+const DiscardQuestion = '저장하지 않은 변경이 있습니다. 버리고 계속할까요?';
+
 export function App() {
   const [coreState, setCoreState] = useState<CoreState>({ status: 'loading' });
   const [plan, setPlan] = useState<FloorPlan | null>(null);
@@ -58,6 +60,50 @@ export function App() {
 
   const core = coreState.status === 'ready' ? coreState.core : null;
   const editor = core && plan ? core.editor : null;
+
+  // The text the document had when it was last opened, started or saved; null when it was never saved (an import).
+  const savedText = useRef<string | null>(null);
+
+  // The document's save text is compared only when work could be lost, so no command has to report a change.
+  const hasUnsavedChanges = (): boolean => {
+    if (!core || !plan) {
+      return false;
+    }
+
+    const result = core.editor.save();
+    return !result.ok || result.text !== savedText.current;
+  };
+
+  const markSaved = () => {
+    const result = core?.editor.save();
+    savedText.current = result && result.ok ? result.text : null;
+  };
+
+  const confirmDiscard = () => !hasUnsavedChanges() || window.confirm(DiscardQuestion);
+
+  // Closing or reloading the tab with unsaved changes asks first.
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  });
+
+  // An error thrown in a handler shows in the panel instead of going by unnoticed in the console.
+  useEffect(() => {
+    const handleError = (event: ErrorEvent) => setError(`오류가 났습니다: ${event.message}`);
+    const handleRejection = (event: PromiseRejectionEvent) => setError(`오류가 났습니다: ${String(event.reason)}`);
+    window.addEventListener('error', handleError);
+    window.addEventListener('unhandledrejection', handleRejection);
+    return () => {
+      window.removeEventListener('error', handleError);
+      window.removeEventListener('unhandledrejection', handleRejection);
+    };
+  }, []);
 
   useEffect(() => {
     loadCore()
@@ -124,17 +170,26 @@ export function App() {
   const handleFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file || !core) {
+    if (!file || !core || !confirmDiscard()) {
       return;
     }
 
-    const result = core.editor.open(await file.text());
+    let text: string;
+    try {
+      text = await file.text();
+    } catch (reason) {
+      setError(`파일을 읽지 못했습니다: ${String(reason)}`);
+      return;
+    }
+
+    const result = core.editor.open(text);
     setMessages([]);
     if (!result.ok) {
       setError(result.error);
       return;
     }
 
+    markSaved();
     setFileName(file.name);
     setError('');
     setPlan(result.plan);
@@ -151,7 +206,15 @@ export function App() {
     }
 
     const extension = file.name.includes('.') ? file.name.slice(file.name.lastIndexOf('.')) : '';
-    const result = core.editor.cadOpen(new Uint8Array(await file.arrayBuffer()), extension);
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(await file.arrayBuffer());
+    } catch (reason) {
+      setError(`파일을 읽지 못했습니다: ${String(reason)}`);
+      return;
+    }
+
+    const result = core.editor.cadOpen(bytes, extension);
     if (!result.ok) {
       setError(result.error);
       return;
@@ -167,8 +230,18 @@ export function App() {
       return;
     }
 
+    // The import replaces the walls and rooms, so unsaved ones are confirmed first. The imported document itself is
+    // unsaved work until it is saved.
+    if (plan && !confirmDiscard()) {
+      return;
+    }
+
     if (!plan) {
-      core.editor.newDocument();
+      const started = core.editor.newDocument();
+      if (!started.ok) {
+        setCadImport({ ...cadImport, error: started.error });
+        return;
+      }
     }
 
     const result = core.editor.cadImport(scale, layers);
@@ -177,6 +250,7 @@ export function App() {
       return;
     }
 
+    savedText.current = null;
     if (!plan) {
       setFileName(`${cadImport.fileName.replace(/\.[^.]+$/, '')}.lhscene`);
     }
@@ -194,17 +268,24 @@ export function App() {
     setCadImport(null);
   };
 
-  const handleNew = () => {
+  const startNewDocument = () => {
     if (!core) {
       return;
     }
 
     const result = core.editor.newDocument();
+    markSaved();
     setFileName('새 문서.lhscene');
     setMessages([]);
     handleResult(result);
     setTool('draw');
     setFitKey((key) => key + 1);
+  };
+
+  const handleNew = () => {
+    if (confirmDiscard()) {
+      startNewDocument();
+    }
   };
 
   // Dragging the panel's left edge sets its width; the width is remembered in this browser.
@@ -280,7 +361,8 @@ export function App() {
     link.href = url;
     link.download = name;
     link.click();
-    URL.revokeObjectURL(url);
+    // Revoked after the click has handed the file over; some browsers drop a download revoked at once.
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
   // The text the editor would write after loading this document.
@@ -301,6 +383,7 @@ export function App() {
   const handleSave = () => {
     const text = saveText();
     if (text !== null) {
+      savedText.current = text;
       download(ByteOrderMark + text, `${baseName()}.lhscene`, 'application/json');
       setMessages([`${baseName()}.lhscene 파일로 저장했습니다.`]);
     }

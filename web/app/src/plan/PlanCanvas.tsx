@@ -32,6 +32,9 @@ const FrontTickPixels = 8;
 const GridStep = 10;
 const GridMajorEvery = 10;
 const MinGridPixels = 8;
+// Pixels per world unit. Bounded so zooming or a tiny canvas never reaches zero, which would stall the grid loop.
+const MinScale = 1e-4;
+const MaxScale = 1e4;
 const Colors = {
   background: '#f4f4f2',
   gridMinor: 'rgba(0, 0, 0, 0.07)',
@@ -141,7 +144,7 @@ export function PlanCanvas({
     const { minX, minY, maxX, maxY } = plan.bounds;
     const spanX = Math.max(maxX - minX, 1);
     const spanY = Math.max(maxY - minY, 1);
-    const scale = Math.min((size.width - FitPadding * 2) / spanX, (size.height - FitPadding * 2) / spanY);
+    const scale = clampScale(Math.min(Math.max(size.width - FitPadding * 2, 1) / spanX, Math.max(size.height - FitPadding * 2, 1) / spanY));
     setView({
       scale,
       offsetX: size.width / 2 - ((minX + maxX) / 2) * scale,
@@ -230,12 +233,14 @@ export function PlanCanvas({
     const rect = event.currentTarget.getBoundingClientRect();
     const pointerX = event.clientX - rect.left;
     const pointerY = event.clientY - rect.top;
-    const factor = Math.exp(-event.deltaY * 0.0015);
-    setView((current) => ({
-      scale: current.scale * factor,
-      offsetX: pointerX - (pointerX - current.offsetX) * factor,
-      offsetY: pointerY - (pointerY - current.offsetY) * factor,
-    }));
+    setView((current) => {
+      const factor = clampScale(current.scale * Math.exp(-event.deltaY * 0.0015)) / current.scale;
+      return {
+        scale: current.scale * factor,
+        offsetX: pointerX - (pointerX - current.offsetX) * factor,
+        offsetY: pointerY - (pointerY - current.offsetY) * factor,
+      };
+    });
   };
 
   const panBy = (dx: number, dy: number) => {
@@ -712,9 +717,17 @@ function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: Plan
   context.fill();
 }
 
+function clampScale(scale: number): number {
+  return Number.isFinite(scale) ? Math.min(Math.max(scale, MinScale), MaxScale) : 1;
+}
+
 // Lines every grid step; zoomed out until they crowd, every tenth one instead. Every tenth drawn line is darker and
 // the world axes darkest.
 function drawGrid(context: CanvasRenderingContext2D, width: number, height: number, view: View) {
+  if (!(view.scale >= MinScale) || !Number.isFinite(view.scale)) {
+    return;
+  }
+
   let step = GridStep;
   while (step * view.scale < MinGridPixels) {
     step *= GridMajorEvery;

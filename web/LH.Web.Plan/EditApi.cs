@@ -133,7 +133,7 @@ namespace LH.Web.Plan
 
         public static string DeleteSelected()
         {
-            return Run(() => Session.DeleteSelected() ? WithPlan() : Fail("선택한 벽이 없습니다."));
+            return Delete(Session.DeleteSelected, "선택한 벽이 없습니다.");
         }
 
         public static string BeginDrag(int vertexId)
@@ -358,7 +358,7 @@ namespace LH.Web.Plan
 
         public static string DeleteSelectedFurniture()
         {
-            return Run(() => Session.DeleteSelectedFurniture() ? WithPlan() : Fail("선택한 가구가 없습니다."));
+            return Delete(Session.DeleteSelectedFurniture, "선택한 가구가 없습니다.");
         }
 
         // Room type names in catalog order, as the room panel's dropdown lists them.
@@ -508,7 +508,7 @@ namespace LH.Web.Plan
 
         public static string DeleteSelectedRoom()
         {
-            return Run(() => Session.DeleteSelectedRoom() ? WithPlan() : Fail("선택한 방이 없습니다."));
+            return Delete(Session.DeleteSelectedRoom, "선택한 방이 없습니다.");
         }
 
         private static List<Vector3> ParsePoints(string pointsJson)
@@ -551,7 +551,7 @@ namespace LH.Web.Plan
 
         public static string DeleteSelectedOpening()
         {
-            return Run(() => Session.DeleteSelectedOpening() ? WithPlan() : Fail("선택한 문·창이 없습니다."));
+            return Delete(Session.DeleteSelectedOpening, "선택한 문·창이 없습니다.");
         }
 
         public static string SetOpeningWidth(double millimetres)
@@ -711,6 +711,12 @@ namespace LH.Web.Plan
             result.RoomWallRows = Session.RoomWallRows();
             result.BaseboardExcludingKeyword = Session.RoomBaseboardExcludingKeyword(Session.SelectedRoom);
             return result;
+        }
+
+        // A delete waits for the drag in progress to end.
+        private static string Delete(Func<bool> delete, string nothingSelected)
+        {
+            return Run(() => Session.IsInGesture ? Fail("끄는 동안에는 지울 수 없습니다. 마우스를 놓은 뒤 지우세요.") : delete() ? WithPlan() : Fail(nothingSelected));
         }
 
         private static EditResult Fail(string error)

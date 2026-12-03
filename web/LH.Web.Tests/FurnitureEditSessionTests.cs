@@ -140,6 +140,59 @@ public class FurnitureEditSessionTests
     }
 
     [Test]
+    public void RoomNames_StayUniqueAndPiecesFollowRenamedAndForgetDeletedRooms()
+    {
+        var session = new EditSession(SceneExporter.Catalog);
+        session.New();
+        session.AddRoom(Square(-300f, 0f, 200f));
+        session.AddRoom(Square(0f, 0f, 200f));
+        session.BeginFurniturePlacement(SomeItem().code, "");
+        session.PreviewFurniture(new Vector3(100f, 0f, 100f));
+        session.CommitFurniture();
+        string pieceRoom = session.Document.rooms[1].name;
+        Assert.That(session.Document.furniture[0].roomName, Is.EqualTo(pieceRoom));
+
+        session.SelectRoom(0);
+        Assert.That(session.DeleteSelectedRoom(), Is.True);
+        session.AddRoom(Square(-300f, 0f, 200f));
+        Assert.That(session.Document.rooms[1].name, Is.Not.EqualTo(pieceRoom), "a new room never takes a name in use");
+        Assert.That(session.Document.furniture[0].roomName, Is.EqualTo(pieceRoom));
+
+        session.SelectRoom(0);
+        Assert.That(session.SetRoomMetadata("거실", null, null, null, null), Is.True);
+        Assert.That(session.Document.furniture[0].roomName, Is.EqualTo("거실"), "the piece follows its renamed room");
+
+        session.SelectRoom(0);
+        session.DeleteSelectedRoom();
+        Assert.That(session.Document.furniture[0].roomName, Is.Empty, "a deleted room leaves its pieces without a room");
+    }
+
+    [Test]
+    public void Deletes_AreRefusedWhileADragIsUnderWay()
+    {
+        EditSession session = SessionWithRoom();
+        session.BeginFurniturePlacement(SomeItem().code, "");
+        session.PreviewFurniture(new Vector3(100f, 0f, 100f));
+        session.CommitFurniture();
+        Assert.That(session.AddWall(new Vector3(0f, 0f, 300f), new Vector3(100f, 0f, 300f)), Is.True);
+
+        session.Select(0);
+        int vertexId = session.Document.walls[0].startVertexId;
+        Assert.That(session.BeginDrag(vertexId), Is.True);
+        Assert.That(session.IsInGesture, Is.True);
+        Assert.That(session.DeleteSelected(), Is.False);
+        Assert.That(session.Document.walls, Has.Count.EqualTo(1));
+        session.EndDrag();
+        Assert.That(session.DeleteSelected(), Is.True);
+
+        Assert.That(session.BeginFurnitureMove(0, new Vector3(100f, 0f, 100f)), Is.True);
+        Assert.That(session.DeleteSelectedFurniture(), Is.False);
+        session.EndFurnitureMove();
+        Assert.That(session.IsInGesture, Is.False);
+        Assert.That(session.DeleteSelectedFurniture(), Is.True);
+    }
+
+    [Test]
     public void EditApi_ListsThePiecesAndShowsThePreview()
     {
         EditApi.New();
@@ -152,6 +205,35 @@ public class FurnitureEditSessionTests
         Assert.That(preview.RootElement.GetProperty("valid").GetBoolean(), Is.True);
         Assert.That(preview.RootElement.GetProperty("plan").GetProperty("furniturePreview").GetProperty("footprint").GetArrayLength(), Is.EqualTo(4));
         EditApi.CancelFurniturePlacement();
+    }
+
+    [Test]
+    public void EditApi_SaysWhyADeleteWaitsForTheDrag()
+    {
+        EditApi.New();
+        EditApi.AddRoom("[0,0,200,0,200,200,0,200]");
+        EditApi.BeginFurniturePlacement(SomeItem().code, "");
+        EditApi.PreviewFurniture(100, 100);
+        EditApi.CommitFurniture();
+        EditApi.BeginFurnitureMove(0, 100, 100);
+
+        using JsonDocument refused = JsonDocument.Parse(EditApi.DeleteSelectedFurniture());
+        EditApi.EndFurnitureMove();
+
+        Assert.That(refused.RootElement.GetProperty("ok").GetBoolean(), Is.False);
+        Assert.That(refused.RootElement.GetProperty("error").GetString(), Does.Contain("끄는 동안"));
+        Assert.That(EditApi.Session.Document.furniture, Has.Count.EqualTo(1));
+    }
+
+    private static List<Vector3> Square(float x, float z, float size)
+    {
+        return new List<Vector3>
+        {
+            new Vector3(x, 0f, z),
+            new Vector3(x + size, 0f, z),
+            new Vector3(x + size, 0f, z + size),
+            new Vector3(x, 0f, z + size),
+        };
     }
 
     private static EditSession SessionWithRoom()

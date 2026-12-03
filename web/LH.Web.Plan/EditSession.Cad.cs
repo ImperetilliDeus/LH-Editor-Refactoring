@@ -93,6 +93,7 @@ namespace LH.Web.Plan
             SelectRoom(-1);
             document.walls.Clear();
             document.rooms.Clear();
+            ForgetRemovedRooms();
             foreach (CadWallSegment segment in parsed.Segments)
             {
                 if (AddWall(segment.Start, segment.End))
