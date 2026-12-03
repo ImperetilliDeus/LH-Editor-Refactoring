@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { modifierBits, type LhEditor } from '../core/lhCore';
 import type { RoomWallTab } from './RoomWallList';
 import type { OverlayPicture } from '../overlay/overlaySource';
-import type { EditResult, FloorPlan, PlanOverlaySolution, PlanPoint } from './types';
+import type { EditResult, FloorPlan, PlanOverlaySolution, PlanPoint, PlanSnap, SnappedPoint } from './types';
 
 // Screen position = (x * scale + offsetX, -y * scale + offsetY): world +Z points up the screen, as in the editor's
 // top view.
@@ -36,6 +36,9 @@ const MinGridPixels = 8;
 // Pixels per world unit. Bounded so zooming or a tiny canvas never reaches zero, which would stall the grid loop.
 const MinScale = 1e-4;
 const MaxScale = 1e4;
+// How far, in screen pixels, a wall drawing point or a dragged handle reaches for something to snap to.
+const DrawSnapPixels = 12;
+
 const Colors = {
   background: '#f4f4f2',
   gridMinor: 'rgba(0, 0, 0, 0.07)',
@@ -61,6 +64,8 @@ const Colors = {
   handleStroke: '#2b2b2b',
   splitHandle: '#d64541',
   preview: '#2f80ed',
+  snapMark: '#e67e22',
+  snapGuide: 'rgba(230, 126, 34, 0.75)',
   // The selected room's walls (or, in the baseboard tab, walls with its baseboard on), walls its baseboard could
   // follow but does not, and the wall under the pointer in the room wall list.
   roomWall: '#d4a20c',
@@ -131,6 +136,10 @@ export function PlanCanvas({
   const [anchor, setAnchor] = useState<PlanPoint | null>(null);
   const [roomDraft, setRoomDraft] = useState<PlanPoint[]>([]);
   const [cursor, setCursor] = useState<PlanPoint | null>(null);
+  // What the wall drawing cursor snapped to.
+  const [drawSnap, setDrawSnap] = useState<PlanSnap | null>(null);
+  // Where the dragged handle snapped, while it is dragged.
+  const [handleSnap, setHandleSnap] = useState<SnappedPoint | null>(null);
   const [pointerWall, setPointerWall] = useState(-1);
   const picking = roomWallPicking && tool === 'select' && plan !== null && plan.selectedRoom >= 0;
 
@@ -219,13 +228,17 @@ export function PlanCanvas({
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawPlan(context, size.width, size.height, plan, view, { tab: roomWallTab, hoveredWall: hoveredWall >= 0 ? hoveredWall : picking ? pointerWall : -1 }, overlay);
     if (tool === 'draw' && cursor) {
-      drawPreview(context, view, anchor, cursor);
+      drawPreview(context, view, anchor, cursor, drawSnap);
+    }
+
+    if (handleSnap) {
+      drawSnapMarks(context, view, handleSnap.point, handleSnap.snap);
     }
 
     if (tool === 'room') {
       drawRoomDraft(context, view, roomDraft, cursor);
     }
-  }, [plan, size, view, tool, anchor, cursor, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
+  }, [plan, size, view, tool, anchor, cursor, drawSnap, handleSnap, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
 
   const toPlan = (event: React.PointerEvent<HTMLCanvasElement>): PlanPoint => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -350,7 +363,7 @@ export function PlanCanvas({
         return;
       }
 
-      const snapped = editor.snapDrawPoint(point, anchor, modifierBits(event));
+      const snapped = editor.snapDrawPoint(point, anchor, modifierBits(event), DrawSnapPixels / view.scale).point;
       if (!anchor) {
         setAnchor(snapped);
         return;
@@ -418,7 +431,9 @@ export function PlanCanvas({
     }
 
     if (tool === 'draw' && editor) {
-      setCursor(editor.snapDrawPoint(toPlan(event), anchor, modifierBits(event)));
+      const snapped = editor.snapDrawPoint(toPlan(event), anchor, modifierBits(event), DrawSnapPixels / view.scale);
+      setCursor(snapped.point);
+      setDrawSnap(snapped.snap);
     }
 
     if (tool === 'room' && editor) {
@@ -474,7 +489,8 @@ export function PlanCanvas({
     }
 
     if (gesture.kind === 'handle') {
-      apply(editor.drag(toPlan(event), modifierBits(event)));
+      const result = apply(editor.drag(toPlan(event), modifierBits(event), DrawSnapPixels / view.scale));
+      setHandleSnap(result.ok && result.point && result.snap ? { point: result.point, snap: result.snap } : null);
     } else if (gesture.kind === 'opening') {
       apply(editor.dragOpening(toPlan(event)));
     } else if (gesture.kind === 'room') {
@@ -488,6 +504,7 @@ export function PlanCanvas({
 
   const handlePointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
     panRef.current = null;
+    setHandleSnap(null);
     const gesture = gestureRef.current;
     gestureRef.current = null;
     if (!gesture || !editor) {
@@ -707,8 +724,14 @@ function screenOf(view: View, point: PlanPoint) {
   return { x: point.x * view.scale + view.offsetX, y: -point.y * view.scale + view.offsetY };
 }
 
-function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: PlanPoint | null, cursor: PlanPoint) {
+// The line being drawn with its length, and what its end snapped to: guide lines from what it lined up with, a
+// square on a wall end and a diamond on a wall line.
+function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: PlanPoint | null, cursor: PlanPoint, snap: PlanSnap | null) {
   const end = screenOf(view, cursor);
+  if (snap) {
+    drawSnapMarks(context, view, cursor, snap);
+  }
+
   if (anchor) {
     const start = screenOf(view, anchor);
     context.setLineDash([6, 4]);
@@ -726,6 +749,30 @@ function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: Plan
   context.arc(end.x, end.y, 4, 0, Math.PI * 2);
   context.fillStyle = Colors.preview;
   context.fill();
+}
+
+// Guide lines from what the point lined up with, a square on a wall end and a diamond on a wall line.
+function drawSnapMarks(context: CanvasRenderingContext2D, view: View, point: PlanPoint, snap: PlanSnap) {
+  const at = screenOf(view, point);
+  context.setLineDash([3, 4]);
+  for (const guide of snap.guides) {
+    strokeLine(context, screenOf(view, guide.from), screenOf(view, guide.to), Colors.snapGuide, 1);
+  }
+
+  context.setLineDash([]);
+  context.strokeStyle = Colors.snapMark;
+  context.lineWidth = 2;
+  if (snap.kind === 'Vertex') {
+    context.strokeRect(at.x - 6, at.y - 6, 12, 12);
+  } else if (snap.kind === 'Wall') {
+    context.beginPath();
+    context.moveTo(at.x, at.y - 7);
+    context.lineTo(at.x + 7, at.y);
+    context.lineTo(at.x, at.y + 7);
+    context.lineTo(at.x - 7, at.y);
+    context.closePath();
+    context.stroke();
+  }
 }
 
 function clampScale(scale: number): number {

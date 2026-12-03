@@ -47,18 +47,36 @@ public class EditSessionTests
     }
 
     [Test]
-    public void SnapDrawPoint_FirstClickOnlySnapsToTheGrid()
+    public void SnapDrawPoint_SnapsWithoutModifiersAndTheGridWinsWithAlt()
     {
         EditSession session = NewSession();
         session.AddWall(P(0f, 3f), P(20f, 3f));
 
-        Vector3 first = session.SnapDrawPoint(P(14f, 2f), null, default);
-        Vector3 firstGrid = session.SnapDrawPoint(P(14f, 2f), null, new EditModifiers { Grid = true });
-        Vector3 next = session.SnapDrawPoint(P(14f, 2f), P(0f, -20f), default);
+        WallDrawSnapResult first = session.SnapDrawPoint(P(14f, 2f), null, default, 2f);
+        WallDrawSnapResult corner = session.SnapDrawPoint(P(19f, 4f), null, default, 2f);
+        WallDrawSnapResult far = session.SnapDrawPoint(P(14f, -10f), null, default, 2f);
+        WallDrawSnapResult grid = session.SnapDrawPoint(P(14f, 2f), null, new EditModifiers { Grid = true }, 2f);
 
-        AssertXZ(first, 14f, 2f);
-        AssertXZ(firstGrid, 10f, 0f);
-        AssertXZ(next, 14f, 3f);
+        AssertXZ(first.Point, 14f, 3f);
+        Assert.That(first.Kind, Is.EqualTo(WallDrawSnapKind.Wall), "the first click snaps too");
+        AssertXZ(corner.Point, 20f, 3f);
+        Assert.That(corner.Kind, Is.EqualTo(WallDrawSnapKind.Vertex));
+        AssertXZ(far.Point, 14f, -10f);
+        Assert.That(far.Kind, Is.EqualTo(WallDrawSnapKind.None));
+        AssertXZ(grid.Point, 10f, 0f);
+        Assert.That(grid.Kind, Is.EqualTo(WallDrawSnapKind.Grid));
+    }
+
+    [Test]
+    public void SnapDrawPoint_ShiftKeepsTheLineLevelWhateverIsNear()
+    {
+        EditSession session = NewSession();
+        session.AddWall(P(10f, 5f), P(10f, 20f));
+
+        WallDrawSnapResult locked = session.SnapDrawPoint(P(9.5f, 4f), P(0f, 0f), new EditModifiers { Axis = true }, 2f);
+
+        AssertXZ(locked.Point, 10f, 0f);
+        Assert.That(locked.Kind, Is.EqualTo(WallDrawSnapKind.Align), "level with the start, lined up with the wall end");
     }
 
     [Test]
@@ -95,6 +113,43 @@ public class EditSessionTests
         AssertXZ(session.Document.walls[0].end.ToVector3(), 20f, 0f);
         Assert.That(session.Document.walls[0].endVertexId, Is.EqualTo(target));
         Assert.That(session.CollectHandles().Count, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void Drag_WithASnapRadiusLandsOnAnotherCornerWithoutCtrlAndJoinsIt()
+    {
+        EditSession session = NewSession();
+        session.AddWall(P(0f, 0f), P(10f, 0f));
+        session.AddWall(P(20f, 0f), P(20f, 10f));
+        int target = session.Document.walls[1].startVertexId;
+        int dragged = session.Document.walls[0].endVertexId;
+
+        session.BeginDrag(dragged);
+        Vector3 point = session.Drag(P(19.3f, 0.6f), default, 1f);
+        WallDrawSnapKind kind = session.LastDragSnap.Kind;
+        session.EndDrag();
+
+        AssertXZ(point, 20f, 0f);
+        Assert.That(kind, Is.EqualTo(WallDrawSnapKind.Vertex));
+        Assert.That(session.Document.walls[0].endVertexId, Is.EqualTo(target));
+    }
+
+    [Test]
+    public void Drag_WithASnapRadiusNeverLandsOnTheFarEndOfItsOwnWallButLinesUpWithIt()
+    {
+        EditSession session = NewSession();
+        session.AddWall(P(0f, 0f), P(10f, 0f));
+        int dragged = session.Document.walls[0].endVertexId;
+
+        session.BeginDrag(dragged);
+        Vector3 nearFarEnd = session.Drag(P(0.4f, 0.3f), default, 1f);
+        Vector3 plumb = session.Drag(P(0.6f, 15f), default, 1f);
+        WallDrawSnapKind plumbKind = session.LastDragSnap.Kind;
+        session.EndDrag();
+
+        Assert.That(Mathf.Abs(nearFarEnd.x) + Mathf.Abs(nearFarEnd.z), Is.GreaterThan(0.1f), "the wall keeps a length");
+        AssertXZ(plumb, 0f, 15f);
+        Assert.That(plumbKind, Is.EqualTo(WallDrawSnapKind.Align), "straight above the far end");
     }
 
     [Test]

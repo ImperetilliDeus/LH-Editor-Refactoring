@@ -128,12 +128,25 @@ export interface PlanHandle {
   isSplitPoint: boolean;
 }
 
+// What a drawing point snapped to (EditApi.cs PlanSnap), with guide lines from what it lined up with.
+export interface PlanSnap {
+  kind: 'None' | 'Vertex' | 'Wall' | 'Align' | 'Axis' | 'Grid';
+  guides: { from: PlanPoint; to: PlanPoint }[];
+}
+
+// A snapped drawing point and what it snapped to.
+export interface SnappedPoint {
+  point: PlanPoint;
+  snap: PlanSnap;
+}
+
 // web/LH.Web.Plan/EditApi.cs EditResult.
 export interface EditResult {
   ok: boolean;
   error: string;
   plan: FloorPlan | null;
   point: PlanPoint | null;
+  snap: PlanSnap | null;
   text: string;
   openingTypes: PlanOpeningType[] | null;
   roomTypes: string[] | null;

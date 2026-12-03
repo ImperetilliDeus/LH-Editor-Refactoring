@@ -11,6 +11,8 @@ namespace LH.Web.Plan
         public string Error { get; set; } = string.Empty;
         public FloorPlan? Plan { get; set; }
         public PlanPoint? Point { get; set; }
+        // What a drawing point snapped to, for the page to show.
+        public PlanSnap? Snap { get; set; }
         public string Text { get; set; } = string.Empty;
         // What a command did, for the page to show (straightening walls).
         public string Message { get; set; } = string.Empty;
@@ -36,6 +38,20 @@ namespace LH.Web.Plan
         public string BaseboardExcludingKeyword { get; set; } = string.Empty;
         public bool Valid { get; set; }
         public int Index { get; set; } = -1;
+    }
+
+    // What a drawing point snapped to: a WallDrawSnapKind name ("None", "Vertex", "Wall", "Align", "Axis", "Grid")
+    // and the guide lines to draw from what it lined up with.
+    public sealed class PlanSnap
+    {
+        public string Kind { get; set; } = string.Empty;
+        public List<PlanSnapGuide> Guides { get; set; } = new List<PlanSnapGuide>();
+    }
+
+    public sealed class PlanSnapGuide
+    {
+        public PlanPoint From { get; set; } = new PlanPoint();
+        public PlanPoint To { get; set; } = new PlanPoint();
     }
 
     // A catalog piece the furniture menu offers.
@@ -124,14 +140,26 @@ namespace LH.Web.Plan
             return Run(WithPlan);
         }
 
-        public static string SnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers)
+        // snapRadius is the snap reach in plan units (the page turns screen pixels into it).
+        public static string SnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers, double snapRadius)
         {
             return Run(() =>
             {
                 Vector3? anchor = hasAnchor ? ToWorld(anchorX, anchorY) : (Vector3?)null;
-                Vector3 point = Session.SnapDrawPoint(ToWorld(x, y), anchor, ToModifiers(modifiers));
-                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(point) };
+                WallDrawSnapResult snapped = Session.SnapDrawPoint(ToWorld(x, y), anchor, ToModifiers(modifiers), (float)snapRadius);
+                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(snapped.Point), Snap = ToPlanSnap(snapped) };
             });
+        }
+
+        private static PlanSnap ToPlanSnap(WallDrawSnapResult snapped)
+        {
+            var snap = new PlanSnap { Kind = snapped.Kind.ToString() };
+            foreach (WallSnapGuide guide in snapped.Guides)
+            {
+                snap.Guides.Add(new PlanSnapGuide { From = FloorPlanBuilder.ToPoint(guide.From), To = FloorPlanBuilder.ToPoint(guide.To) });
+            }
+
+            return snap;
         }
 
         public static string AddWall(double startX, double startY, double endX, double endY)
@@ -167,13 +195,15 @@ namespace LH.Web.Plan
             return Run(() => Session.BeginDrag(vertexId) ? WithPlan() : Fail("이 점은 옮길 수 없습니다."));
         }
 
-        public static string Drag(double x, double y, int modifiers)
+        // snapRadius is the snap reach in plan units (the page turns screen pixels into it); 0 snaps as the editor.
+        public static string Drag(double x, double y, int modifiers, double snapRadius)
         {
             return Run(() =>
             {
-                Vector3 point = Session.Drag(ToWorld(x, y), ToModifiers(modifiers));
+                Vector3 point = Session.Drag(ToWorld(x, y), ToModifiers(modifiers), (float)snapRadius);
                 EditResult result = WithPlan();
                 result.Point = FloorPlanBuilder.ToPoint(point);
+                result.Snap = ToPlanSnap(Session.LastDragSnap);
                 return result;
             });
         }

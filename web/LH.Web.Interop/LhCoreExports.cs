@@ -40,8 +40,8 @@ namespace LH.Web.Interop
         public static string EditPlan() => EditApi.Plan();
 
         [JSExport]
-        public static string EditSnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers) =>
-            EditApi.SnapDrawPoint(x, y, hasAnchor, anchorX, anchorY, modifiers);
+        public static string EditSnapDrawPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, int modifiers, double snapRadius) =>
+            EditApi.SnapDrawPoint(x, y, hasAnchor, anchorX, anchorY, modifiers, snapRadius);
 
         [JSExport]
         public static string EditAddWall(double startX, double startY, double endX, double endY) => EditApi.AddWall(startX, startY, endX, endY);
@@ -56,7 +56,7 @@ namespace LH.Web.Interop
         public static string EditBeginDrag(int vertexId) => EditApi.BeginDrag(vertexId);
 
         [JSExport]
-        public static string EditDrag(double x, double y, int modifiers) => EditApi.Drag(x, y, modifiers);
+        public static string EditDrag(double x, double y, int modifiers, double snapRadius) => EditApi.Drag(x, y, modifiers, snapRadius);
 
         [JSExport]
         public static string EditEndDrag() => EditApi.EndDrag();

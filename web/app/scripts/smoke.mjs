@@ -58,16 +58,18 @@ const broken = JSON.parse(core.LoadPlan('{ not json'));
 console.log(`${broken.ok ? 'FAIL' : 'ok  '} unreadable text is reported: ${broken.error}`);
 failed ||= broken.ok;
 
-// Editing: draw two walls end to end, drag their shared vertex, save, and open the saved text again.
+// Editing: draw two walls end to end (the second click snaps onto the first wall's end without a modifier key),
+// drag their shared vertex, save, and open the saved text again.
 {
   JSON.parse(core.EditNew());
   JSON.parse(core.EditAddWall(0, 0, 10, 0));
-  const drawn = JSON.parse(core.EditAddWall(10, 0, 10, 10));
+  const snapped = JSON.parse(core.EditSnapDrawPoint(10.4, 0.3, false, 0, 0, 0, 1));
+  const drawn = JSON.parse(core.EditAddWall(snapped.point.x, snapped.point.y, 10, 10));
   const shared = drawn.ok ? drawn.plan.handles.find((handle) => handle.point.x === 10 && handle.point.y === 0) : null;
-  let ok = drawn.ok && drawn.plan.handles.length === 3 && shared !== undefined;
+  let ok = snapped.ok && snapped.snap.kind === 'Vertex' && drawn.ok && drawn.plan.handles.length === 3 && shared !== undefined;
   if (ok) {
     JSON.parse(core.EditBeginDrag(shared.vertexId));
-    JSON.parse(core.EditDrag(12, 1, 0));
+    JSON.parse(core.EditDrag(12, 1, 0, 0));
     const released = JSON.parse(core.EditEndDrag());
     ok = released.ok && released.plan.walls[1].segments[0].start.x === 12;
   }
@@ -75,7 +77,7 @@ failed ||= broken.ok;
   const saved = JSON.parse(core.EditSave());
   const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
   ok &&= reopened.ok && reopened.plan.walls.length === 2 && reopened.plan.handles.length === 3;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: draw, drag, save and reopen ${reopened.ok ? '' : reopened.error}`);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: draw with a snap, drag, save and reopen ${reopened.ok ? '' : reopened.error}`);
   failed ||= !ok;
 }
 
@@ -110,7 +112,7 @@ failed ||= broken.ok;
   let ok = split.ok && split.plan.walls.length === 2 && handle !== undefined && Math.abs(handle.point.x - 8) < 1e-4;
   if (ok) {
     JSON.parse(core.EditBeginDrag(handle.vertexId));
-    const dragged = JSON.parse(core.EditDrag(12, 5, 0));
+    const dragged = JSON.parse(core.EditDrag(12, 5, 0, 0));
     JSON.parse(core.EditEndDrag());
     ok = dragged.ok && Math.abs(dragged.point.x - 12) < 1e-4 && Math.abs(dragged.point.y) < 1e-4;
   }

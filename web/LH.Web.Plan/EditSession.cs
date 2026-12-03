@@ -144,22 +144,20 @@ namespace LH.Web.Plan
             return LhWorkStateSaveSnapshotBuilder.Save(document, catalog, true, out error);
         }
 
-        // Where a click while drawing lands. The first click of a line (no anchor) only snaps to the grid.
-        public Vector3 SnapDrawPoint(Vector3 raw, Vector3? anchor, EditModifiers modifiers)
+        // Where a click while drawing walls lands. Unlike the editor, snapping needs no modifier key (WallDrawSnap):
+        // wall ends, wall lines, level or plumb with the line start and lining up with wall ends, within radius world
+        // units, which the page sizes from screen pixels. The Alt grid wins outright and Shift keeps the line level
+        // or plumb, as in the editor; the first click of a line snaps too.
+        public WallDrawSnapResult SnapDrawPoint(Vector3 raw, Vector3? anchor, EditModifiers modifiers, float radius)
         {
             raw.y = PlaneY;
-            if (!anchor.HasValue)
+            if (modifiers.Grid)
             {
-                return modifiers.Grid ? WallSnapRules.ApplyGrid(raw, SnapSettings.GridSize) : raw;
+                Vector3 gridded = WallSnapRules.BasePoint(raw, anchor ?? raw, modifiers.Axis && anchor.HasValue, true, SnapSettings.GridSize);
+                return new WallDrawSnapResult { Point = gridded, Kind = WallDrawSnapKind.Grid };
             }
 
-            return WallSnapRules.SnapWallDrawPoint(
-                raw,
-                anchor.Value,
-                ToSnapModifiers(modifiers),
-                SnapSettings,
-                CollectVertexPoints(0),
-                CollectSnapSegments(-1)).Point;
+            return WallDrawSnap.Snap(raw, anchor, CollectVertexPoints(0), CollectSnapSegments(-1), Mathf.Max(0f, radius), modifiers.Axis && anchor.HasValue);
         }
 
         // A new wall from start to end, as one click of the polyline tool confirms it. False when it is too short.
@@ -1566,10 +1564,17 @@ namespace LH.Web.Plan
             return true;
         }
 
+        // What the last handle drag frame snapped to (WallDrawSnap), for the page to show.
+        public WallDrawSnapResult LastDragSnap { get; private set; } = new WallDrawSnapResult();
+
         // Moves the dragged group to the snapped point and returns that point. Every frame starts again from the
-        // drag-start walls, as the editor measures walls with openings from the drag-start layout.
-        public Vector3 Drag(Vector3 raw, EditModifiers modifiers)
+        // drag-start walls, as the editor measures walls with openings from the drag-start layout. With a snap radius
+        // (world units; the page sizes it from screen pixels) the point snaps without modifier keys as wall drawing
+        // does, measured from the drag start, and never onto the far end of a wall on the dragged corner; without
+        // one it snaps as the editor's handle drag does (Ctrl for vertices). Alt's grid wins either way.
+        public Vector3 Drag(Vector3 raw, EditModifiers modifiers, float snapRadius = 0f)
         {
+            LastDragSnap = new WallDrawSnapResult { Point = raw };
             if (!IsDragging || dragBaseline == null)
             {
                 return raw;
@@ -1582,15 +1587,48 @@ namespace LH.Web.Plan
             }
 
             RestoreBaseline();
-            Vector3 snapped = WallSnapRules.SnapHandleDragPoint(
-                raw,
-                dragAnchor,
-                ToSnapModifiers(modifiers),
-                SnapSettings,
-                CollectVertexPoints(draggingVertexId),
-                CollectSnapSegments(draggingVertexId)).Point;
+            Vector3 snapped;
+            if (snapRadius > 0f && !modifiers.Grid)
+            {
+                List<Vector3> farEnds = FarEndsOf(draggingVertexId);
+                List<Vector3> vertices = CollectVertexPoints(draggingVertexId);
+                vertices.RemoveAll(vertex => farEnds.Exists(end => FlatLength(end, vertex) <= EndpointMergeThreshold));
+                LastDragSnap = WallDrawSnap.Snap(raw, dragAnchor, vertices, CollectSnapSegments(draggingVertexId), snapRadius, modifiers.Axis, farEnds);
+                snapped = LastDragSnap.Point;
+            }
+            else
+            {
+                snapped = WallSnapRules.SnapHandleDragPoint(
+                    raw,
+                    dragAnchor,
+                    ToSnapModifiers(modifiers),
+                    SnapSettings,
+                    CollectVertexPoints(draggingVertexId),
+                    CollectSnapSegments(draggingVertexId)).Point;
+                LastDragSnap = new WallDrawSnapResult { Point = snapped, Kind = modifiers.Grid ? WallDrawSnapKind.Grid : WallDrawSnapKind.None };
+            }
+
             ApplyVertexDrag(draggingVertexId, snapped);
             return snapped;
+        }
+
+        // The other ends of the walls that meet at the vertex.
+        private List<Vector3> FarEndsOf(int vertexId)
+        {
+            var ends = new List<Vector3>();
+            foreach (LhWorkWallDto wall in document.walls)
+            {
+                if (wall.startVertexId == vertexId && wall.endVertexId != vertexId)
+                {
+                    ends.Add(wall.end.ToVector3());
+                }
+                else if (wall.endVertexId == vertexId && wall.startVertexId != vertexId)
+                {
+                    ends.Add(wall.start.ToVector3());
+                }
+            }
+
+            return ends;
         }
 
         // Released near another group (within 0.12), the dragged ends land on that group's first end and take its id.

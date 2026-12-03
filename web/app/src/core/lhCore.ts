@@ -9,6 +9,7 @@ import type {
   PlanRasterCalibration,
   PlanRasterSettings,
   PlanSurfaceTexture,
+  SnappedPoint,
 } from '../plan/types';
 
 export type ExportMode = 'legacy' | 'extended';
@@ -30,12 +31,12 @@ interface LhCoreExports {
   EditNew(): string;
   EditOpen(lhsceneText: string): string;
   EditPlan(): string;
-  EditSnapDrawPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, modifiers: number): string;
+  EditSnapDrawPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, modifiers: number, snapRadius: number): string;
   EditAddWall(startX: number, startY: number, endX: number, endY: number): string;
   EditSelect(wallIndex: number): string;
   EditDeleteSelected(): string;
   EditBeginDrag(vertexId: number): string;
-  EditDrag(x: number, y: number, modifiers: number): string;
+  EditDrag(x: number, y: number, modifiers: number, snapRadius: number): string;
   EditEndDrag(): string;
   EditSetLength(millimetres: number, keepsStartFixed: boolean): string;
   EditSetHeight(height: number): string;
@@ -116,12 +117,15 @@ export interface LhEditor {
   newDocument(): EditResult;
   open(lhsceneText: string): EditResult;
   plan(): EditResult;
-  snapDrawPoint(point: PlanPoint, anchor: PlanPoint | null, modifiers: number): PlanPoint;
+  // Where a wall drawing click lands and what it snapped to; snapRadius is the snap reach in plan units.
+  snapDrawPoint(point: PlanPoint, anchor: PlanPoint | null, modifiers: number, snapRadius: number): SnappedPoint;
   addWall(start: PlanPoint, end: PlanPoint): EditResult;
   select(wallIndex: number): EditResult;
   deleteSelected(): EditResult;
   beginDrag(vertexId: number): EditResult;
-  drag(point: PlanPoint, modifiers: number): EditResult;
+  // Moves the dragged handle; snapRadius (plan units) snaps it without modifier keys as wall drawing does, and the
+  // result's snap says to what.
+  drag(point: PlanPoint, modifiers: number, snapRadius: number): EditResult;
   endDrag(): EditResult;
   setLength(millimetres: number, keepsStartFixed: boolean): EditResult;
   setHeight(height: number): EditResult;
@@ -245,15 +249,15 @@ function createEditor(core: LhCoreExports): LhEditor {
     newDocument: () => parse(core.EditNew()),
     open: (text) => parse(core.EditOpen(text)),
     plan: () => parse(core.EditPlan()),
-    snapDrawPoint: (point, anchor, modifiers) => {
-      const result = parse(core.EditSnapDrawPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, modifiers));
-      return result.point ?? point;
+    snapDrawPoint: (point, anchor, modifiers, snapRadius) => {
+      const result = parse(core.EditSnapDrawPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, modifiers, snapRadius));
+      return { point: result.point ?? point, snap: result.snap ?? { kind: 'None', guides: [] } };
     },
     addWall: (start, end) => parse(core.EditAddWall(start.x, start.y, end.x, end.y)),
     select: (wallIndex) => parse(core.EditSelect(wallIndex)),
     deleteSelected: () => parse(core.EditDeleteSelected()),
     beginDrag: (vertexId) => parse(core.EditBeginDrag(vertexId)),
-    drag: (point, modifiers) => parse(core.EditDrag(point.x, point.y, modifiers)),
+    drag: (point, modifiers, snapRadius) => parse(core.EditDrag(point.x, point.y, modifiers, snapRadius)),
     endDrag: () => parse(core.EditEndDrag()),
     setLength: (millimetres, keepsStartFixed) => parse(core.EditSetLength(millimetres, keepsStartFixed)),
     setHeight: (height) => parse(core.EditSetHeight(height)),

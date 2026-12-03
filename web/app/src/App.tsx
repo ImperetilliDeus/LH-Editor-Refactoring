@@ -872,7 +872,7 @@ export function App() {
                 {tool === 'draw' && (
                   <>
                     <li>클릭할 때마다 벽이 이어집니다. 오른쪽 클릭이나 Esc로 끝냅니다.</li>
-                    <li>Alt: 격자, Shift: 축 고정, Ctrl: 꼭짓점 스냅</li>
+                    <li>꼭짓점·벽·수평/수직·정렬에 저절로 붙습니다(주황 표시). Alt: 격자, Shift: 축 고정</li>
                   </>
                 )}
                 {tool === 'split' && (
