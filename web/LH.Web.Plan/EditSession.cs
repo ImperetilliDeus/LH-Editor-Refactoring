@@ -165,6 +165,11 @@ namespace LH.Web.Plan
         // A new wall from start to end, as one click of the polyline tool confirms it. False when it is too short.
         public bool AddWall(Vector3 start, Vector3 end)
         {
+            return AddWall(start, end, WallThickness);
+        }
+
+        private bool AddWall(Vector3 start, Vector3 end, float thickness)
+        {
             start.y = PlaneY;
             end.y = PlaneY;
             if (FlatLength(start, end) < MinimumWallLength)
@@ -178,7 +183,7 @@ namespace LH.Web.Plan
                 name = string.Empty,
                 start = LhWorkVector3Dto.FromVector3(start),
                 end = LhWorkVector3Dto.FromVector3(end),
-                thickness = WallThickness,
+                thickness = thickness,
                 height = WallHeight,
                 centerY = PlaneY + WallHeight * 0.5f + WallSurfaceOffset,
                 textureCode = newWallTextureCode,
@@ -578,7 +583,15 @@ namespace LH.Web.Plan
                 return string.Empty;
             }
 
-            var room = new LhWorkRoomDto
+            AppendRoom(sanitized);
+            SelectRoom(document.rooms.Count - 1);
+            return string.Empty;
+        }
+
+        // A room on a prepared outline, with the editor's defaults for a hand-drawn room.
+        private void AppendRoom(List<Vector3> sanitized)
+        {
+            document.rooms.Add(new LhWorkRoomDto
             {
                 name = UnusedRoomName(),
                 floorTextureCode = RoomTextureCodes.Effective(null, catalog.defaultFloorTextureCode),
@@ -586,10 +599,7 @@ namespace LH.Web.Plan
                 isManualRoom = true,
                 placementOffset = catalog.roomDefaults.placementOffset,
                 boundaryVertices = ToDtos(sanitized),
-            };
-            document.rooms.Add(room);
-            SelectRoom(document.rooms.Count - 1);
-            return string.Empty;
+            });
         }
 
         public void SelectRoom(int roomIndex)

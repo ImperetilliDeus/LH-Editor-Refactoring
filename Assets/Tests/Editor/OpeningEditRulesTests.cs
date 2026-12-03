@@ -120,6 +120,37 @@ public class OpeningEditRulesTests
     }
 
     [Test]
+    public void TryCreateAt_FillsTheGivenStretchWithTheDefaultHeight()
+    {
+        bool created = OpeningEditRules.TryCreateAt(
+            MakeContainer(20f), new List<OpeningData>(), OpeningPlacementType.Window, "WINDOW", null, Defaults, 6f, 4f, out OpeningData window);
+
+        Assert.That(created, Is.True);
+        Assert.That(window.windowTypeKey, Is.EqualTo("WINDOW"));
+        Assert.That(window.centerDistance, Is.EqualTo(6f).Within(Tolerance));
+        Assert.That(window.width, Is.EqualTo(4f).Within(Tolerance));
+        Assert.That(window.height, Is.EqualTo(8f).Within(Tolerance));
+        Assert.That(window.bottomY, Is.EqualTo(8f).Within(Tolerance));
+    }
+
+    [Test]
+    public void TryCreateAt_StaysOnTheWallAndClearOfANeighbour()
+    {
+        var openings = new List<OpeningData> { MakeDoor(10f, 4f) };
+
+        bool created = OpeningEditRules.TryCreateAt(
+            MakeContainer(20f), openings, OpeningPlacementType.Door, "DOOR", null, Defaults, 7f, 4f, out OpeningData door);
+        bool pastTheEnd = OpeningEditRules.TryCreateAt(
+            MakeContainer(20f), new List<OpeningData>(), OpeningPlacementType.Door, "DOOR", null, Defaults, 19f, 4f, out OpeningData atEnd);
+
+        Assert.That(created, Is.True);
+        Assert.That(door.centerDistance + door.width * 0.5f, Is.LessThanOrEqualTo(8f - MinSegment + Tolerance));
+        Assert.That(door.width, Is.EqualTo(4f).Within(Tolerance));
+        Assert.That(pastTheEnd, Is.True);
+        Assert.That(atEnd.centerDistance + atEnd.width * 0.5f, Is.LessThanOrEqualTo(20f - MinSegment + Tolerance));
+    }
+
+    [Test]
     public void TryResolveWidth_StopsAtTheNeighbourAroundTheFixedCenter()
     {
         var openings = new List<OpeningData> { MakeDoor(5f, 2f), MakeDoor(10f, 2f) };

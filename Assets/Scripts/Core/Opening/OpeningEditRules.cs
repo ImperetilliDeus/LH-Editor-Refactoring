@@ -96,6 +96,62 @@ public static class OpeningEditRules
         return true;
     }
 
+    // A new opening over a known stretch of the wall (a gap found in a drawing): the default or catalog height,
+    // depth and bottom as for TryCreate, the given width (a reference-sized model keeps its own) and centre, kept on
+    // the wall and clear of the other openings. Fails when no height or no width is left.
+    public static bool TryCreateAt(
+        OpeningContainerData container,
+        IReadOnlyList<OpeningData> sortedOpenings,
+        OpeningPlacementType type,
+        string typeKey,
+        OpeningSizeDefinition? definition,
+        OpeningEditDefaults defaults,
+        float centerDistance,
+        float desiredWidth,
+        out OpeningData opening)
+    {
+        opening = default;
+        bool isDoor = type == OpeningPlacementType.Door;
+        if (!OpeningNewSizeRules.TryResolve(
+                container,
+                desiredWidth,
+                isDoor ? defaults.DoorHeight : defaults.WindowHeight,
+                isDoor ? defaults.DoorDepth : defaults.WindowDepth,
+                isDoor ? defaults.DoorBottomOffset : defaults.WindowBottomOffset,
+                definition.HasValue,
+                definition ?? default,
+                defaults.MinimumSegmentLength,
+                out float width,
+                out float height,
+                out float depth,
+                out float bottomY))
+        {
+            return false;
+        }
+
+        float minimumSideWall = Mathf.Max(defaults.MinimumSideWall, defaults.MinimumSegmentLength);
+        OpeningSizeLimits? limits = definition.HasValue ? definition.Value.sizeLimits : (OpeningSizeLimits?)null;
+        float center = OpeningLayoutService.ClampCenterDistance(container, sortedOpenings, -1, width, centerDistance, minimumSideWall);
+        width = OpeningLayoutService.ClampWidth(container, sortedOpenings, -1, center, width, minimumSideWall, defaults.MinimumSegmentLength, limits);
+        if (width <= defaults.MinimumSegmentLength)
+        {
+            return false;
+        }
+
+        opening.Initialize(
+            type,
+            isDoor ? typeKey : string.Empty,
+            isDoor ? string.Empty : typeKey,
+            false,
+            false,
+            center,
+            width,
+            height,
+            depth,
+            bottomY);
+        return true;
+    }
+
     // A typed width, kept clear of the neighbours and wall ends around the fixed center. The opening itself, at
     // index in openings (or -1 when it is not listed), is not its own neighbour. Refused when nothing wider than a
     // wall piece is left.

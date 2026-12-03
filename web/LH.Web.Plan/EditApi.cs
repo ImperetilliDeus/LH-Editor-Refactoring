@@ -26,6 +26,10 @@ namespace LH.Web.Plan
         // The drawing overlay: a solved calibration, or the panel's starting values.
         public PlanOverlaySolution? Overlay { get; set; }
         public PlanOverlayDefaults? OverlayDefaults { get; set; }
+        // Wall recognition from the drawing picture: the preview walls, and the settings the dialog starts with.
+        public List<PlanRasterWall>? RasterWalls { get; set; }
+        public List<PlanRasterOpening>? RasterOpenings { get; set; }
+        public PlanRasterSettings? RasterDefaults { get; set; }
         public List<PlanDefectOption>? DefectOptions { get; set; }
         public List<PlanRoomWallRow>? RoomWallRows { get; set; }
         // Why the selected room gets no baseboard: the room type keyword that keeps it off, or empty.
@@ -631,15 +635,7 @@ namespace LH.Web.Plan
         {
             return Run(() =>
             {
-                var document = new DrawingOverlayDocument();
-                document.source.pixelWidth = pixelWidth;
-                document.source.pixelHeight = pixelHeight;
-                document.calibration.anchorPixelA = new Vector2((float)ax, (float)ay);
-                document.calibration.anchorPixelB = new Vector2((float)bx, (float)by);
-                document.calibration.hasAnchorA = true;
-                document.calibration.hasAnchorB = true;
-                document.calibration.realDistanceMm = (float)realDistanceMm;
-                document.calibration.manualRotationOffsetDeg = (float)manualRotationDeg;
+                DrawingOverlayDocument document = EditSession.OverlayDocument(pixelWidth, pixelHeight, ax, ay, bx, by, realDistanceMm, manualRotationDeg);
                 if (pixelWidth <= 0 || pixelHeight <= 0 || !DrawingOverlayCalibrationService.TrySolve(document, out DrawingOverlayTransform solved))
                 {
                     return Fail("두 기준점을 서로 떨어지게 찍고, 실제 거리를 0보다 크게 넣으세요.");
@@ -678,6 +674,106 @@ namespace LH.Web.Plan
                     },
                 };
             });
+        }
+
+        // Recognises walls in the calibrated drawing picture for a preview; requestJson is a PlanRasterRequest and
+        // gray the picture's luminance, width x height bytes.
+        public static string RecognizeWalls(byte[] gray, int width, int height, string requestJson)
+        {
+            return Run(() =>
+            {
+                PlanRasterRequest? request = string.IsNullOrWhiteSpace(requestJson)
+                    ? null
+                    : System.Text.Json.JsonSerializer.Deserialize(requestJson, FloorPlanJsonContext.Default.PlanRasterRequest);
+                RasterRecognizeOutcome outcome = Session.RasterRecognize(gray, width, height, request!);
+                if (!outcome.Ok)
+                {
+                    return Fail(outcome.Error);
+                }
+
+                return new EditResult
+                {
+                    Ok = true,
+                    RasterWalls = outcome.Walls,
+                    RasterOpenings = outcome.Openings,
+                    Warnings = outcome.Warnings,
+                    Message = outcome.Walls.Count > 0
+                        ? $"벽 {outcome.Walls.Count}개, 문 {outcome.Openings.FindAll(opening => !opening.IsWindow).Count}개, 창 {outcome.Openings.FindAll(opening => opening.IsWindow).Count}개를 찾았습니다."
+                        : "벽을 찾지 못했습니다. 설정을 바꿔 보세요.",
+                };
+            });
+        }
+
+        public static string ApplyRecognizedWalls(bool createRooms)
+        {
+            return Run(() =>
+            {
+                if (Session.IsInGesture)
+                {
+                    return Fail("끄는 동안에는 적용할 수 없습니다. 마우스를 놓은 뒤 적용하세요.");
+                }
+
+                RasterApplyOutcome outcome = Session.RasterApply(createRooms);
+                if (!outcome.Ok)
+                {
+                    return Fail(outcome.Error);
+                }
+
+                EditResult done = WithPlan();
+                string made = $"벽 {outcome.WallCount}개, 문 {outcome.DoorCount}개, 창 {outcome.WindowCount}개";
+                done.Message = createRooms
+                    ? $"도면 그림에서 {made}, 방 {outcome.RoomCount}개를 만들었습니다. 방 이름과 종류는 방을 골라 정하세요."
+                    : $"도면 그림에서 {made}를 만들었습니다.";
+                return done;
+            });
+        }
+
+        public static string CloseRecognizedWalls()
+        {
+            return Run(() =>
+            {
+                Session.RasterClose();
+                return new EditResult { Ok = true };
+            });
+        }
+
+        // Adds a room for every area the walls close off that no room covers yet.
+        public static string AutoCreateRooms()
+        {
+            return Run(() =>
+            {
+                if (Session.IsInGesture)
+                {
+                    return Fail("끄는 동안에는 방을 만들 수 없습니다. 마우스를 놓은 뒤 다시 누르세요.");
+                }
+
+                AutoRoomOutcome outcome = Session.AutoCreateRooms();
+                EditResult done = WithPlan();
+                var parts = new List<string>
+                {
+                    outcome.CreatedCount > 0
+                        ? $"방 {outcome.CreatedCount}개를 만들었습니다. 방 이름과 종류는 방을 골라 정하세요."
+                        : "새로 만들 방이 없습니다. 벽으로 닫힌 영역(2.4m 이하 문 자리는 닫힌 것으로 봄)이 없거나 이미 방이 있습니다.",
+                };
+                if (outcome.KeptCount > 0)
+                {
+                    parts.Add($"이미 방이 있는 영역 {outcome.KeptCount}개는 건너뛰었습니다.");
+                }
+
+                if (outcome.InvalidCount > 0)
+                {
+                    parts.Add($"모양이 올바르지 않은 영역 {outcome.InvalidCount}개는 건너뛰었습니다.");
+                }
+
+                done.Message = string.Join(" ", parts);
+                return done;
+            });
+        }
+
+        // What the recognition dialog starts with.
+        public static string RasterDefaults()
+        {
+            return Run(() => new EditResult { Ok = true, RasterDefaults = new PlanRasterSettings() });
         }
 
         // Reads a DWG or DXF drawing (extension ".dwg" or ".dxf") and lists its layers; the drawing is kept for CadImport.

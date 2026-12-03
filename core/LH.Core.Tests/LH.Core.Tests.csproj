@@ -46,6 +46,8 @@
     <Compile Include="../../Assets/Tests/Editor/DoorSillLayoutXZTests.cs" Link="Editor/DoorSillLayoutXZTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/WallFinishLayoutXZTests.cs" Link="Editor/WallFinishLayoutXZTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/WallFinishExportTests.cs" Link="Editor/WallFinishExportTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/RasterWallRecognizerTests.cs" Link="Editor/RasterWallRecognizerTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/RoomAutoDetectTests.cs" Link="Editor/RoomAutoDetectTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

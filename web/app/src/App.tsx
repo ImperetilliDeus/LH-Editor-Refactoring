@@ -5,6 +5,8 @@ import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
 import { OverlayCalibrationDialog, type OverlayCalibration } from './overlay/OverlayCalibrationDialog';
 import { OverlayPanel } from './overlay/OverlayPanel';
+import { WallRecognitionDialog } from './overlay/WallRecognitionDialog';
+import type { PictureLuminance } from './overlay/wallRecognition';
 import { isPdf, loadImage, openPdf, renderPdfPage, type OverlayPicture, type OverlaySource } from './overlay/overlaySource';
 import { CadImportDialog } from './plan/CadImportDialog';
 import { RoomPanel } from './plan/RoomPanel';
@@ -18,6 +20,7 @@ import type {
   PlanOpeningType,
   PlanOverlayDefaults,
   PlanOverlaySolution,
+  PlanRasterSettings,
   PlanSurfaceTexture,
 } from './plan/types';
 
@@ -77,6 +80,8 @@ export function App() {
   const [cadImport, setCadImport] = useState<{ fileName: string; layers: PlanCadLayer[]; scale: number; error: string } | null>(null);
   const [overlay, setOverlay] = useState<OverlayState | null>(null);
   const [calibratingOverlay, setCalibratingOverlay] = useState(false);
+  // The wall recognition dialog: open with the settings it starts from, and why the last apply was refused.
+  const [wallRecognition, setWallRecognition] = useState<{ settings: PlanRasterSettings; error: string } | null>(null);
   const [overlayError, setOverlayError] = useState('');
   const [overlayDefaults, setOverlayDefaults] = useState<PlanOverlayDefaults>(FallbackOverlayDefaults);
   const [menuCode, setMenuCode] = useState('');
@@ -400,7 +405,71 @@ export function App() {
     }
   };
 
+  // Recognition previews in the core; the overlay's calibration places the walls under the picture.
+  const recognizeWalls = (luminance: PictureLuminance, settings: PlanRasterSettings): EditResult => {
+    if (!core || !overlay || !overlay.solution || !overlay.calibration.a || !overlay.calibration.b) {
+      return { ok: false, error: '도면 그림을 먼저 보정하세요.' } as EditResult;
+    }
+
+    const { a, b, distanceMeters, rotationDeg } = overlay.calibration;
+    return core.editor.recognizeWalls(
+      luminance.gray,
+      luminance.width,
+      luminance.height,
+      {
+        pixelWidth: Math.round(overlay.picture.width),
+        pixelHeight: Math.round(overlay.picture.height),
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        realDistanceMm: distanceMeters * 1000,
+        rotationDeg,
+      },
+      settings,
+    );
+  };
+
+  // Like the DWG/DXF import, the recognised walls replace the walls and rooms; the picture stays to check them by.
+  const applyRecognizedWalls = (createRooms: boolean) => {
+    if (!core || !wallRecognition) {
+      return;
+    }
+
+    if (plan && !confirmDiscard()) {
+      return;
+    }
+
+    if (!plan) {
+      const started = core.editor.newDocument();
+      if (!started.ok) {
+        setWallRecognition({ ...wallRecognition, error: started.error });
+        return;
+      }
+    }
+
+    const result = core.editor.applyRecognizedWalls(createRooms);
+    if (!result.ok) {
+      setWallRecognition({ ...wallRecognition, error: result.error });
+      return;
+    }
+
+    savedText.current = null;
+    setWallRecognition(null);
+    setError('');
+    setPlan(result.plan);
+    setTool('select');
+    setMessages([result.message]);
+  };
+
+  const closeWallRecognition = () => {
+    core?.editor.closeRecognizedWalls();
+    setWallRecognition(null);
+  };
+
   function clearOverlay() {
+    core?.editor.closeRecognizedWalls();
+    setWallRecognition(null);
     setOverlay((current) => {
       if (current?.source.kind === 'pdf') {
         void current.source.document.destroy();
@@ -506,6 +575,19 @@ export function App() {
     }
   };
 
+  // Rooms for the closed areas; the rooms already there stay.
+  const handleAutoRooms = () => {
+    if (!editor) {
+      return;
+    }
+
+    const result = editor.autoCreateRooms();
+    handleResult(result);
+    if (result.ok) {
+      setMessages([result.message]);
+    }
+  };
+
   const baseName = () => fileName.replace(/\.[^.]+$/, '') || 'scene';
 
   const download = (text: string, name: string, type: string) => {
@@ -597,6 +679,15 @@ export function App() {
         >
           벽 곧게 펴기
         </button>
+        <button
+          type="button"
+          className="export-button"
+          disabled={!editor}
+          title="벽으로 닫힌 영역마다 방을 만듭니다. 2.4m 이하 문 자리는 닫힌 것으로 봅니다. 이미 방이 있는 영역은 건너뜁니다."
+          onClick={handleAutoRooms}
+        >
+          방 자동 생성
+        </button>
         <span className="toolbar-separator" />
         <div className="tool-group" role="group" aria-label="도구">
           <button type="button" className={`tool-button${tool === 'select' ? ' active' : ''}`} disabled={!editor} onClick={() => setTool('select')}>
@@ -661,6 +752,7 @@ export function App() {
               onOpacity={(opacity) => setOverlay({ ...overlay, opacity })}
               onVisible={(visible) => setOverlay({ ...overlay, visible })}
               onRecalibrate={() => setCalibratingOverlay(true)}
+              onRecognizeWalls={() => core && setWallRecognition({ settings: core.editor.rasterDefaults(), error: '' })}
               onClear={clearOverlay}
             />
           )}
@@ -794,6 +886,17 @@ export function App() {
           onApply={applyOverlay}
           onDone={() => setCalibratingOverlay(false)}
           onCancel={cancelOverlayCalibration}
+        />
+      )}
+      {overlay && overlay.solution && wallRecognition && (
+        <WallRecognitionDialog
+          picture={overlay.picture}
+          name={overlay.source.kind === 'pdf' ? `${overlay.source.name} · ${overlay.source.page}쪽` : overlay.source.name}
+          initialSettings={wallRecognition.settings}
+          error={wallRecognition.error}
+          onRecognize={recognizeWalls}
+          onApply={applyRecognizedWalls}
+          onCancel={closeWallRecognition}
         />
       )}
       {cadImport && (

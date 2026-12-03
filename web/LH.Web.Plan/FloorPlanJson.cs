@@ -8,6 +8,7 @@ namespace LH.Web.Plan
     [JsonSerializable(typeof(PlanLoadResult))]
     [JsonSerializable(typeof(SceneExportResult))]
     [JsonSerializable(typeof(EditResult))]
+    [JsonSerializable(typeof(PlanRasterRequest))]
     internal sealed partial class FloorPlanJsonContext : JsonSerializerContext
     {
     }

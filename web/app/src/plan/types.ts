@@ -145,6 +145,10 @@ export interface EditResult {
   // The drawing overlay: a solved calibration, or the calibration panel's starting values.
   overlay: PlanOverlaySolution | null;
   overlayDefaults: PlanOverlayDefaults | null;
+  // Wall recognition from the drawing picture: the preview walls, and the settings the dialog starts with.
+  rasterWalls: PlanRasterWall[] | null;
+  rasterOpenings: PlanRasterOpening[] | null;
+  rasterDefaults: PlanRasterSettings | null;
   cadScale: number;
   warnings: string[] | null;
   roomWallRows: PlanRoomWallRow[] | null;
@@ -169,6 +173,52 @@ export interface PlanOverlayDefaults {
   realDistanceMeters: number;
   fineRotationLimitDegrees: number;
   pdfLongestSidePixels: number;
+}
+
+// The wall recognition settings (EditSession.Raster.cs PlanRasterRequest without the calibration).
+export interface PlanRasterSettings {
+  darkThreshold: number;
+  minThicknessMm: number;
+  maxThicknessMm: number;
+  minLengthMm: number;
+  bridgeGaps: boolean;
+  maxGapMm: number;
+  // Doors and windows in the bridged gaps.
+  placeOpenings: boolean;
+}
+
+// The calibration a recognition uses, in the calibrated picture's pixels, as solveOverlay takes it.
+export interface PlanRasterCalibration {
+  pixelWidth: number;
+  pixelHeight: number;
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  realDistanceMm: number;
+  rotationDeg: number;
+}
+
+// A recognised wall in the calibrated picture's pixels from the top left (EditSession.Raster.cs PlanRasterWall).
+export interface PlanRasterWall {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  thicknessPx: number;
+  thicknessMm: number;
+}
+
+// A door or window found in a recognised wall's gap, on its centre line in the calibrated picture's pixels
+// (EditSession.Raster.cs PlanRasterOpening).
+export interface PlanRasterOpening {
+  wallIndex: number;
+  kind: 'Door' | 'EntranceDoor' | 'Window' | 'BalconyWindow';
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  widthMm: number;
 }
 
 // A layer of a DWG/DXF drawing being imported (EditSession.Cad.cs PlanCadLayer).

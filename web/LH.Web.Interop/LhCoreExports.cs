@@ -191,6 +191,22 @@ namespace LH.Web.Interop
         [JSExport]
         public static string EditOverlayDefaults() => EditApi.OverlayDefaults();
 
+        // The picture's luminance arrives as a copy of the page's Uint8Array.
+        [JSExport]
+        public static string EditRecognizeWalls(byte[] gray, int width, int height, string requestJson) => EditApi.RecognizeWalls(gray, width, height, requestJson);
+
+        [JSExport]
+        public static string EditApplyRecognizedWalls(bool createRooms) => EditApi.ApplyRecognizedWalls(createRooms);
+
+        [JSExport]
+        public static string EditAutoCreateRooms() => EditApi.AutoCreateRooms();
+
+        [JSExport]
+        public static string EditCloseRecognizedWalls() => EditApi.CloseRecognizedWalls();
+
+        [JSExport]
+        public static string EditRasterDefaults() => EditApi.RasterDefaults();
+
         [JSExport]
         public static string EditRoomWallRows() => EditApi.RoomWallRows();
 

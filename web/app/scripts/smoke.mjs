@@ -267,4 +267,43 @@ for (const name of ['walls.dxf', 'walls.dwg']) {
   failed ||= !ok;
 }
 
+// Wall recognition: a 2000 x 1400 picture (the size the page scales pictures down to) of a room with 30 px walls and
+// one partition, 10 mm a pixel, a 900 mm door gap in the partition and a 1.5 m window gap with grey frame lines in
+// the top wall; preview, apply with the door, the window and the two rooms, save and reopen. Also shows how long the
+// browser core takes.
+{
+  const width = 2000;
+  const height = 1400;
+  const gray = new Uint8Array(width * height).fill(255);
+  const fill = (x0, y0, x1, y1, value = 0) => {
+    for (let y = y0; y < y1; y++) {
+      gray.fill(value, y * width + x0, y * width + x1);
+    }
+  };
+  fill(100, 100, 1900, 130);
+  fill(100, 1270, 1900, 1300);
+  fill(100, 100, 130, 1300);
+  fill(1870, 100, 1900, 1300);
+  fill(900, 130, 920, 1270);
+  fill(900, 500, 920, 590, 255);
+  fill(300, 100, 450, 130, 255);
+  fill(300, 106, 450, 108, 120);
+  fill(300, 122, 450, 124, 120);
+  JSON.parse(core.EditNew());
+  const request = { pixelWidth: width, pixelHeight: height, ax: 0, ay: 0, bx: 100, by: 0, realDistanceMm: 1000, rotationDeg: 0 };
+  const started = performance.now();
+  const recognized = JSON.parse(core.EditRecognizeWalls(gray, width, height, JSON.stringify({ ...JSON.parse(core.EditRasterDefaults()).rasterDefaults, ...request })));
+  const elapsed = Math.round(performance.now() - started);
+  const applied = recognized.ok ? JSON.parse(core.EditApplyRecognizedWalls(true)) : { ok: false, error: recognized.error };
+  const kinds = (recognized.rasterOpenings ?? []).map((opening) => opening.kind).sort().join(',');
+  const openings = (plan) => plan.walls.reduce((count, wall) => count + wall.openings.length, 0);
+  let ok = recognized.ok && recognized.rasterWalls.length === 5 && kinds === 'Door,Window';
+  ok &&= applied.ok && applied.plan.walls.length === 5 && applied.plan.rooms.length === 2 && openings(applied.plan) === 2;
+  const saved = JSON.parse(core.EditSave());
+  const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
+  ok &&= reopened.ok && reopened.plan.walls.length === 5 && reopened.plan.rooms.length === 2 && openings(reopened.plan) === 2;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} raster: recognise walls in ${elapsed} ms, apply with a door, a window and rooms, save and reopen ${applied.ok ? `(${kinds})` : applied.error}`);
+  failed ||= !ok;
+}
+
 process.exit(failed ? 1 : 0);

@@ -4,7 +4,7 @@
 
 ## 현재 단계: 웹 4 (도면 가져오기·도면 그림)
 
-평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집, 재질 선택·벽 곧게 펴기, DWG/DXF 가져오기, 이미지·PDF 도면 그림(오버레이)을 더했습니다.
+평면도 뷰어(웹 1)와 export(웹 2)에 벽 편집과 `.lhscene` 저장(웹 3a), 문·창 편집(웹 3b-1), 분할점 만들기·드래그(웹 3b-2), 방 편집(웹 3c-1), 가구 배치·편집(웹 3c-2), 가구 하자 편집, 방의 벽 목록 편집, 재질 선택·벽 곧게 펴기, DWG/DXF 가져오기, 이미지·PDF 도면 그림(오버레이), 도면 그림에서 벽·문·창 자동 인식, 방 자동 생성을 더했습니다.
 
 ### 도면 그림 (오버레이)
 
@@ -25,6 +25,46 @@
   - 편집기는 PDF 첫 쪽만 씁니다. 웹은 쪽을 고를 수 있습니다.
   - 편집기 화면은 미세 회전을 계산과 반대 방향으로 그리는 것으로 보입니다(`docs/code-reduction-roadmap.md` 8절). 웹은 계산대로 그립니다. 그래서 미세 회전을 넣으면 두 화면의 기울기 방향이 다를 수 있습니다.
   - 편집기의 "잠금" 버튼은 아무 효과가 없어 웹에는 없습니다.
+
+### 벽 자동 인식 (도면 그림)
+
+- 보정을 적용한 도면 그림의 "도면 그림" 막대에서 "벽 자동 인식"을 누르면 인식 창이 뜹니다. 위에서 본 평면도(LH 평형도처럼 벽을 검정으로 채운 그림)가 대상입니다.
+  - 창을 열면 바로 한 번 인식하고, 그림 위에 인식한 벽(파란 띠: 두께, 빨간 선: 중심선)과 문·창(굵은 선: 문 자주, 현관문 초록, 창 하늘, 발코니 창호 주황)을 보여 줍니다. 휠로 확대하고 끌어서 옮깁니다.
+  - 설정: 어두움 기준(0~255, 처음 50), 최소 벽 두께(처음 80mm), 최대 벽 두께(처음 600mm), 최소 벽 길이(처음 150mm), 문·창 틈 메우기(처음 켬)와 메울 최대 틈(처음 4000mm, 거실 창까지 잇도록), 틈에 문·창 놓기(처음 켬, 틈 메우기가 켜져 있을 때만). 바꾼 뒤 "다시 인식"을 누릅니다.
+  - 벽으로 읽지 못한 어두운 영역이 3%를 넘으면 경고합니다(사선 벽, 아주 두꺼운 벽, 어두운 가구 등).
+- "적용"하면 지금 문서의 벽과 방을 지우고(가구 유지) 인식한 벽을 만듭니다. DWG/DXF 가져오기와 달리 도면 그림은 남기고, 벽은 그림과 겹치는 자리에 둡니다(원점으로 옮기지 않음). 그림과 비교하며 기존 도구로 고칩니다.
+  - "틈에 문·창 놓기"가 켜져 있으면 이은 틈마다 문이나 창을 그 틈의 폭과 자리에 놓습니다(아래 "문·창 자리 판단").
+  - "방도 만들기"(처음 켬)가 켜져 있으면 이어서 방 자동 생성(아래)을 합니다.
+  - 벽 두께는 그림에서 잰 값을 10mm 단위로 반올림합니다(최소 50mm). 높이는 새로 그리는 벽과 같습니다(22).
+  - 두께가 바뀌는 벽은 조각마다 제 두께를 갖되 중심선을 하나로 맞추고 끝을 붙입니다(방이 닫히도록).
+  - ㄱ자 모서리는 두 벽 중심선이 만나는 점에서 꼭짓점을 함께 씁니다. T자로 만나는 벽은 상대 벽 중심선 위에서 끝나고, 상대 벽은 나누지 않습니다(편집기의 T 이음과 같음).
+- 인식 방법
+  - 어두운 픽셀만 남기고, 최소 두께보다 얇은 것(글자, 치수선, 창틀 선)을 지운 뒤, 남은 띠를 가로·세로 벽으로 나눠 중심선과 두께를 잽니다. 두께가 바뀌는 곳에서는 벽을 나눕니다.
+  - 같은 줄·같은 두께 벽 사이의 틈은 교차하는 벽 자리면 늘 잇고, 밝은 틈(문·창 자리)이면 틈 메우기가 켜져 있고 최대 틈 안일 때만 잇습니다. 문 없는 통로도 이어질 수 있으니 결과를 확인합니다.
+  - 가로·세로 벽만 읽습니다. 사선 벽과 비스듬히 본 3D 그림은 아직 지원하지 않습니다.
+- 문·창 자리 판단
+  - 대상은 폭 400mm 이상인 밝은 틈입니다. 하나는 틈 메우기로 이은 같은 줄 벽 사이의 틈입니다.
+  - 다른 하나는 벽 끝의 문 자리입니다. 다른 벽에 닿지 않은 벽 끝은 앞쪽 1.5m 안에 직각 벽이 있고 그 사이가 밝으면 그 벽 중심선까지 늘이고, 늘인 구간을 문·창 자리로 봅니다. 앞 벽이 이 벽 줄에 조금 못 미치면 그 끝도 맞춰 ㄱ자로 만납니다. 문·창 놓기가 꺼져 있으면 벽을 늘이지 않습니다.
+  - 틈 양쪽(벽 면에서 300mm 밖)을 봐서 한쪽이라도 벽으로 닫힌 영역 밖이면 바깥벽으로 보고 창(`W001` 창문, 기본 높이 800mm·바닥에서 800mm)을 놓습니다.
+  - 다만 바깥벽의 벽 끝 문 자리(1.5m 이하) 바깥에 문짝 선이 그려져 있으면 현관문(`E003`, 카탈로그 폭 800~1100mm)을 놓습니다. 틈 폭만큼의 바깥 칸에서 벽 쪽 30%를 뺀 곳에 그려진(밝기 225 미만) 픽셀이 1% 이상이면 문짝으로 봅니다(LH 평면도는 현관문이 바깥으로 열리게 그림).
+  - 안쪽 벽이면 폭 1.5m 이하는 문(`F001` 여닫이문)입니다. 그보다 넓으면 틈 안에 벽을 따라 창틀 선이 보일 때 발코니 창호(`S003` 창호, 바닥부터 2.1m)를, 창틀 없이 바닥만 보이면 열린 통로로 보고 아무것도 놓지 않습니다. 창틀 선은 틈 안 벽 띠의 줄별 평균 밝기 차이(40 이상)로 봅니다.
+  - 문의 여는 방향, 미닫이 같은 종류, 창 높이는 그림에서 읽지 않습니다. 적용한 뒤 문·창을 골라 모델과 크기를 고칩니다.
+  - 판단 규칙은 코어의 `RasterWallRecognizer.ClassifyOpening`, 정한 자리에 놓는 계산은 `OpeningEditRules.TryCreateAt`입니다.
+  - 계산은 코어의 `RasterWallRecognizer`(`Assets/Scripts/Core/Import`)입니다. 페이지는 그림을 긴 변 2000px 안으로 줄여 밝기 배열로 넘기고, 코어가 도면 그림 보정(`DrawingOverlayCalibrationService.PixelToWorldXZ`)으로 월드 좌표에 놓습니다.
+- 편집기에는 없는 기능입니다.
+
+### 방 자동 생성
+
+- 툴바의 "방 자동 생성"은 벽으로 닫힌 영역마다 방을 만듭니다. 벽 자동 인식 창의 "방도 만들기"도 같은 일을 합니다. DWG/DXF로 가져오거나 손으로 그린 벽에도 쓸 수 있습니다.
+  - 방 외곽선은 벽 중심선 위에 놓입니다(편집기의 방과 같음).
+  - 문 자리처럼 끝이 아무 벽에도 닿지 않은 벽은 그 방향으로 2.4m 안에서 처음 만나는 벽까지 이어 영역을 닫습니다. 이 선은 방 모양을 정할 때만 쓰고 벽을 만들지 않습니다.
+  - 0.5㎡보다 작은 영역은 건너뜁니다. 덕트처럼 그보다 큰 닫힌 칸은 방이 되므로 필요 없으면 지웁니다.
+  - 벽이 없는 곳(거실과 주방처럼 트인 공간)은 한 방이 됩니다. 나누려면 방을 고치거나 벽을 그립니다.
+- 만든 방은 손으로 그린 방과 같습니다(`isManualRoom`, 이름 "방 N", 종류 없음, 편집기 기본 바닥·천장 재질). 이름과 종류는 방을 골라 정합니다.
+- 이미 방이 있는 영역과 겹치는 영역은 건너뛰므로 여러 번 눌러도 방이 겹치지 않습니다.
+- 동작 방식
+  - 계산은 코어의 `RoomAutoDetect`(`Assets/Scripts/Core/Room`)입니다. 서로 닿는 벽 무리마다 기존 방 그래프(`RoomBoundaryGraph`)로 면을 찾고, 무리의 바깥 면은 버립니다.
+- 편집기의 자동 방 생성(`RoomManager.allowAutomaticRoomGeneration`)은 SampleScene에서 꺼져 있고 벽이 바뀔 때마다 방을 다시 만드는 방식입니다. 웹은 누를 때 한 번만 만들고, 저장하면 손으로 그린 방과 같게 저장됩니다.
 
 ### DWG/DXF 가져오기
 
@@ -328,6 +368,8 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 |---|---|
 | `web/LH.Web.Plan` | `.lhscene`(`LhWorkStateDto`)을 평면도 데이터(`FloorPlan`)로 바꾸는 .NET 라이브러리. 코어(`core/LH.Core`)를 참조하고, JSON은 System.Text.Json 소스 생성으로 씁니다 |
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
+| `web/LH.Web.Plan/EditSession.Raster.cs` | 도면 그림 벽 인식 미리보기·적용(`EditRecognizeWalls`, `EditApplyRecognizedWalls`) |
+| `web/LH.Web.Plan/EditSession.AutoRooms.cs` | 방 자동 생성(`EditAutoCreateRooms`) |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
 | `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`, `RoomWallListEditSessionTests`) |
@@ -369,11 +411,12 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름, 도면 그림 두 점 보정 계산도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름, 도면 그림 두 점 보정 계산, 합성 그림(2000×1400)에서 벽을 인식해 문·창·방과 함께 적용하고 저장·다시 여는 흐름(걸린 시간 표시)도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`(모두 양쪽에서 실행)에 있습니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`, `RasterWallRecognizerTests`, `RoomAutoDetectTests`(모두 양쪽에서 실행)에 있습니다. 벽 인식과 방 자동 생성의 세션 흐름은 웹 `RasterWallImportEditSessionTests`, `AutoRoomEditSessionTests`가 확인합니다.
 
 ## 다음 단계
 
+- 벽 자동 인식 다음 단계: 방 이름·종류와 치수 글자 읽기(AI, 서버 필요), 문 여는 방향 읽기, 비스듬히 본 3D 그림(벽 윗면 네 점을 찍어 펴기)
 - 3D 보기(형태만 보는 1단계부터)
 - 남은 차이는 각 "편집기와 다른 점" 절에 있습니다.

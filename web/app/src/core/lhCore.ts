@@ -6,6 +6,8 @@ import type {
   PlanOpeningType,
   PlanOverlayDefaults,
   PlanPoint,
+  PlanRasterCalibration,
+  PlanRasterSettings,
   PlanSurfaceTexture,
 } from '../plan/types';
 
@@ -78,6 +80,11 @@ interface LhCoreExports {
   EditCadClose(): string;
   EditSolveOverlay(pixelWidth: number, pixelHeight: number, ax: number, ay: number, bx: number, by: number, realDistanceMm: number, manualRotationDeg: number): string;
   EditOverlayDefaults(): string;
+  EditRecognizeWalls(gray: Uint8Array, width: number, height: number, requestJson: string): string;
+  EditApplyRecognizedWalls(createRooms: boolean): string;
+  EditAutoCreateRooms(): string;
+  EditCloseRecognizedWalls(): string;
+  EditRasterDefaults(): string;
   EditRoomWallRows(): string;
   EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
   EditFindRoomPerimeterWalls(): string;
@@ -161,6 +168,16 @@ export interface LhEditor {
   // The drawing overlay stays on the page; the core only solves its two-point calibration (pixels from the top left).
   solveOverlay(pixelWidth: number, pixelHeight: number, a: PlanPoint, b: PlanPoint, realDistanceMm: number, manualRotationDeg: number): EditResult;
   overlayDefaults(): PlanOverlayDefaults;
+  // Wall recognition from the calibrated drawing picture: recognizeWalls previews walls from the picture's
+  // luminance (width x height, possibly scaled down from the calibrated size); applyRecognizedWalls replaces the
+  // walls and rooms with them, with createRooms also adding the rooms they close off; closeRecognizedWalls drops
+  // the preview.
+  recognizeWalls(gray: Uint8Array, width: number, height: number, calibration: PlanRasterCalibration, settings: PlanRasterSettings): EditResult;
+  applyRecognizedWalls(createRooms: boolean): EditResult;
+  // Adds a room for every area the walls close off (door gaps up to 2.4 m count as closed) that has no room yet.
+  autoCreateRooms(): EditResult;
+  closeRecognizedWalls(): void;
+  rasterDefaults(): PlanRasterSettings;
   // Turns walls within a degree of an axis onto it; message says what changed.
   straightenWalls(): EditResult;
   // The selected room's wall list; every change below returns the rows again.
@@ -283,6 +300,15 @@ function createEditor(core: LhCoreExports): LhEditor {
     solveOverlay: (width, height, a, b, distance, rotation) => parse(core.EditSolveOverlay(Math.round(width), Math.round(height), a.x, a.y, b.x, b.y, distance, rotation)),
     overlayDefaults: () =>
       parse(core.EditOverlayDefaults()).overlayDefaults ?? { opacity: 0.18, realDistanceMeters: 3, fineRotationLimitDegrees: 5, pdfLongestSidePixels: 2048 },
+    recognizeWalls: (gray, width, height, calibration, settings) =>
+      parse(core.EditRecognizeWalls(gray, width, height, JSON.stringify({ ...settings, ...calibration }))),
+    applyRecognizedWalls: (createRooms) => parse(core.EditApplyRecognizedWalls(createRooms)),
+    autoCreateRooms: () => parse(core.EditAutoCreateRooms()),
+    closeRecognizedWalls: () => {
+      core.EditCloseRecognizedWalls();
+    },
+    rasterDefaults: () =>
+      parse(core.EditRasterDefaults()).rasterDefaults ?? { darkThreshold: 50, minThicknessMm: 80, maxThicknessMm: 600, minLengthMm: 150, bridgeGaps: true, maxGapMm: 4000, placeOpenings: true },
     roomWallRows: () => parse(core.EditRoomWallRows()),
     setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
     findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),
