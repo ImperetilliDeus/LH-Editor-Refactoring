@@ -468,13 +468,14 @@ namespace LH.Web.Plan
             return Run(() => new EditResult { Ok = true, Index = Session.RoomAt(ToWorld(x, y)) });
         }
 
-        public static string SnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers)
+        // snapRadius is the snap reach in plan units (the page turns screen pixels into it).
+        public static string SnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers, double snapRadius)
         {
             return Run(() =>
             {
                 Vector3? anchor = hasAnchor ? ToWorld(anchorX, anchorY) : (Vector3?)null;
-                Vector3 point = Session.SnapRoomPoint(ToWorld(x, y), anchor, ParsePoints(draftJson), ToModifiers(modifiers));
-                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(point) };
+                WallDrawSnapResult snapped = Session.SnapRoomDrawPoint(ToWorld(x, y), anchor, ParsePoints(draftJson), ToModifiers(modifiers), (float)snapRadius);
+                return new EditResult { Ok = true, Point = FloorPlanBuilder.ToPoint(snapped.Point), Snap = ToPlanSnap(snapped) };
             });
         }
 
@@ -516,13 +517,14 @@ namespace LH.Web.Plan
             return Run(() => Session.BeginRoomVertexDrag(vertexIndex) ? WithPlan() : Fail("이 꼭짓점은 옮길 수 없습니다."));
         }
 
-        public static string DragRoomVertex(double x, double y, int modifiers)
+        public static string DragRoomVertex(double x, double y, int modifiers, double snapRadius)
         {
             return Run(() =>
             {
-                Vector3 point = Session.DragRoomVertex(ToWorld(x, y), ToModifiers(modifiers));
+                Vector3 point = Session.DragRoomVertex(ToWorld(x, y), ToModifiers(modifiers), (float)snapRadius);
                 EditResult result = WithPlan();
                 result.Point = FloorPlanBuilder.ToPoint(point);
+                result.Snap = ToPlanSnap(Session.LastRoomVertexSnap);
                 return result;
             });
         }

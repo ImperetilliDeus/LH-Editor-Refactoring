@@ -65,13 +65,13 @@ interface LhCoreExports {
   EditDeleteSelectedFurniture(): string;
   EditRoomTypes(): string;
   EditRoomAt(x: number, y: number): string;
-  EditSnapRoomPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, draftJson: string, modifiers: number): string;
+  EditSnapRoomPoint(x: number, y: number, hasAnchor: boolean, anchorX: number, anchorY: number, draftJson: string, modifiers: number, snapRadius: number): string;
   EditAddRoom(pointsJson: string): string;
   EditSelectRoom(roomIndex: number): string;
   EditBeginRoomDrag(roomIndex: number, x: number, y: number, modifiers: number): string;
   EditDragRoom(x: number, y: number, modifiers: number): string;
   EditBeginRoomVertexDrag(vertexIndex: number): string;
-  EditDragRoomVertex(x: number, y: number, modifiers: number): string;
+  EditDragRoomVertex(x: number, y: number, modifiers: number, snapRadius: number): string;
   EditEndRoomDrag(): string;
   EditSetRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): string;
   EditSetRoomType(typeKey: string): string;
@@ -158,13 +158,14 @@ export interface LhEditor {
   deleteSelectedFurniture(): EditResult;
   roomTypes(): string[];
   roomAt(point: PlanPoint): number;
-  snapRoomPoint(point: PlanPoint, anchor: PlanPoint | null, draft: PlanPoint[], modifiers: number): PlanPoint;
+  // Where a room drawing click lands and what it snapped to, as wall drawing snaps; snapRadius in plan units.
+  snapRoomPoint(point: PlanPoint, anchor: PlanPoint | null, draft: PlanPoint[], modifiers: number, snapRadius: number): SnappedPoint;
   addRoom(points: PlanPoint[]): EditResult;
   selectRoom(roomIndex: number): EditResult;
   beginRoomDrag(roomIndex: number, start: PlanPoint, modifiers: number): EditResult;
   dragRoom(point: PlanPoint, modifiers: number): EditResult;
   beginRoomVertexDrag(vertexIndex: number): EditResult;
-  dragRoomVertex(point: PlanPoint, modifiers: number): EditResult;
+  dragRoomVertex(point: PlanPoint, modifiers: number, snapRadius: number): EditResult;
   endRoomDrag(): EditResult;
   setRoomMetadata(name: string, roomCode: string, nativeCode: string, floorTextureCode: string, ceilingTextureCode: string): EditResult;
   setRoomType(typeKey: string): EditResult;
@@ -291,16 +292,16 @@ function createEditor(core: LhCoreExports): LhEditor {
     deleteSelectedFurniture: () => parse(core.EditDeleteSelectedFurniture()),
     roomTypes: () => parse(core.EditRoomTypes()).roomTypes ?? [],
     roomAt: (point) => parse(core.EditRoomAt(point.x, point.y)).index,
-    snapRoomPoint: (point, anchor, draft, modifiers) => {
-      const result = parse(core.EditSnapRoomPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, flatPoints(draft), modifiers));
-      return result.point ?? point;
+    snapRoomPoint: (point, anchor, draft, modifiers, snapRadius) => {
+      const result = parse(core.EditSnapRoomPoint(point.x, point.y, anchor !== null, anchor?.x ?? 0, anchor?.y ?? 0, flatPoints(draft), modifiers, snapRadius));
+      return { point: result.point ?? point, snap: result.snap ?? { kind: 'None', guides: [] } };
     },
     addRoom: (points) => parse(core.EditAddRoom(flatPoints(points))),
     selectRoom: (roomIndex) => parse(core.EditSelectRoom(roomIndex)),
     beginRoomDrag: (roomIndex, start, modifiers) => parse(core.EditBeginRoomDrag(roomIndex, start.x, start.y, modifiers)),
     dragRoom: (point, modifiers) => parse(core.EditDragRoom(point.x, point.y, modifiers)),
     beginRoomVertexDrag: (vertexIndex) => parse(core.EditBeginRoomVertexDrag(vertexIndex)),
-    dragRoomVertex: (point, modifiers) => parse(core.EditDragRoomVertex(point.x, point.y, modifiers)),
+    dragRoomVertex: (point, modifiers, snapRadius) => parse(core.EditDragRoomVertex(point.x, point.y, modifiers, snapRadius)),
     endRoomDrag: () => parse(core.EditEndRoomDrag()),
     setRoomMetadata: (name, roomCode, nativeCode, floor, ceiling) => parse(core.EditSetRoomMetadata(name, roomCode, nativeCode, floor, ceiling)),
     setRoomType: (typeKey) => parse(core.EditSetRoomType(typeKey)),

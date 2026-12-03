@@ -94,6 +94,16 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// Room drawing snap: a room outline point snaps onto a wall end without a modifier key.
+{
+  JSON.parse(core.EditNew());
+  JSON.parse(core.EditAddWall(0, 0, 10, 0));
+  const snapped = JSON.parse(core.EditSnapRoomPoint(10.3, 0.4, false, 0, 0, '[]', 0, 1));
+  const ok = snapped.ok && snapped.snap.kind === 'Vertex' && snapped.point.x === 10 && snapped.point.y === 0;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} edit: snap a room point ${snapped.ok ? '' : snapped.error}`);
+  failed ||= !ok;
+}
+
 // Doors and windows: add the first catalog door to a wall, widen it, flip it, save, and open the saved text again.
 {
   const types = JSON.parse(core.EditOpeningTypes());

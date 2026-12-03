@@ -143,8 +143,8 @@ namespace LH.Web.Interop
         public static string EditRoomAt(double x, double y) => EditApi.RoomAt(x, y);
 
         [JSExport]
-        public static string EditSnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers) =>
-            EditApi.SnapRoomPoint(x, y, hasAnchor, anchorX, anchorY, draftJson, modifiers);
+        public static string EditSnapRoomPoint(double x, double y, bool hasAnchor, double anchorX, double anchorY, string draftJson, int modifiers, double snapRadius) =>
+            EditApi.SnapRoomPoint(x, y, hasAnchor, anchorX, anchorY, draftJson, modifiers, snapRadius);
 
         [JSExport]
         public static string EditAddRoom(string pointsJson) => EditApi.AddRoom(pointsJson);
@@ -162,7 +162,7 @@ namespace LH.Web.Interop
         public static string EditBeginRoomVertexDrag(int vertexIndex) => EditApi.BeginRoomVertexDrag(vertexIndex);
 
         [JSExport]
-        public static string EditDragRoomVertex(double x, double y, int modifiers) => EditApi.DragRoomVertex(x, y, modifiers);
+        public static string EditDragRoomVertex(double x, double y, int modifiers, double snapRadius) => EditApi.DragRoomVertex(x, y, modifiers, snapRadius);
 
         [JSExport]
         public static string EditEndRoomDrag() => EditApi.EndRoomDrag();

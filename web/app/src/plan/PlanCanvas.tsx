@@ -195,10 +195,10 @@ export function PlanCanvas({
     setRoomDraft([]);
   }, [tool, fitKey]);
 
-  // A typed length belongs to the line it was typed for.
+  // A typed length belongs to the line (or room edge) it was typed for.
   useEffect(() => {
     setLengthText('');
-  }, [anchor, tool, fitKey]);
+  }, [anchor, roomDraft.length, tool, fitKey]);
 
   // Ending the line forgets where it started.
   useEffect(() => {
@@ -228,9 +228,9 @@ export function PlanCanvas({
     setChain((current) => ({ start: current?.start ?? from, count: (current?.count ?? 0) + 1 }));
   };
 
-  // Esc drops what is being drawn; Enter closes a room outline of three or more points. While a wall line is being
-  // drawn, digits type its length (mm): Enter lays the wall that long toward the pointer, Backspace edits and Esc
-  // drops only the typed length. Keys typed into a page field are left alone.
+  // Esc drops what is being drawn; Enter closes a room outline of three or more points. While a wall line or a room
+  // outline is being drawn, digits type the next length (mm): Enter lays the wall or edge that long toward the
+  // pointer, Backspace edits and Esc drops only the typed length. Keys typed into a page field are left alone.
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -238,7 +238,8 @@ export function PlanCanvas({
         return;
       }
 
-      if (tool === 'draw' && anchor && !event.ctrlKey && !event.altKey && !event.metaKey) {
+      const lineStart = tool === 'draw' ? anchor : tool === 'room' && roomDraft.length > 0 ? roomDraft[roomDraft.length - 1] : null;
+      if (lineStart && !event.ctrlKey && !event.altKey && !event.metaKey) {
         if (/^[0-9.]$/.test(event.key)) {
           event.preventDefault();
           setLengthText((current) => (current.length < 8 && !(event.key === '.' && current.includes('.')) ? current + event.key : current));
@@ -258,9 +259,12 @@ export function PlanCanvas({
 
         if (event.key === 'Enter' && lengthText) {
           event.preventDefault();
-          const end = cursor ? typedEnd(anchor, cursor, lengthText) : null;
-          if (end) {
-            continueLine(anchor, end);
+          const end = cursor ? typedEnd(lineStart, cursor, lengthText) : null;
+          if (end && tool === 'draw') {
+            continueLine(lineStart, end);
+            setCursor(end);
+          } else if (end && Math.hypot(end.x - lineStart.x, end.y - lineStart.y) >= RoomMinimumEdge) {
+            setRoomDraft([...roomDraft, end]);
             setCursor(end);
           }
 
@@ -312,7 +316,9 @@ export function PlanCanvas({
     }
 
     if (tool === 'room') {
-      drawRoomDraft(context, view, roomDraft, cursor);
+      const last = roomDraft.length > 0 ? roomDraft[roomDraft.length - 1] : null;
+      const typed = last && cursor ? typedEnd(last, cursor, lengthText) : null;
+      drawRoomDraft(context, view, roomDraft, typed ?? cursor, typed ? null : drawSnap, lengthText);
     }
   }, [plan, size, view, tool, anchor, cursor, chain, drawSnap, lengthText, handleSnap, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
 
@@ -395,7 +401,7 @@ export function PlanCanvas({
       }
 
       const last = roomDraft.length > 0 ? roomDraft[roomDraft.length - 1] : null;
-      const snapped = editor.snapRoomPoint(point, last, roomDraft, modifierBits(event));
+      const snapped = editor.snapRoomPoint(point, last, roomDraft, modifierBits(event), DrawSnapPixels / view.scale).point;
       if (roomDraft.length >= 3) {
         const first = roomDraft[0];
         const worldClose = Math.hypot(snapped.x - first.x, snapped.y - first.y) <= RoomCloseDistance;
@@ -511,7 +517,9 @@ export function PlanCanvas({
 
     if (tool === 'room' && editor) {
       const last = roomDraft.length > 0 ? roomDraft[roomDraft.length - 1] : null;
-      setCursor(editor.snapRoomPoint(toPlan(event), last, roomDraft, modifierBits(event)));
+      const snapped = editor.snapRoomPoint(toPlan(event), last, roomDraft, modifierBits(event), DrawSnapPixels / view.scale);
+      setCursor(snapped.point);
+      setDrawSnap(snapped.snap);
     }
 
     if (tool === 'furniture' && editor && placingFurniture) {
@@ -571,7 +579,8 @@ export function PlanCanvas({
     } else if (gesture.kind === 'furniture') {
       apply(editor.moveFurniture(toPlan(event)));
     } else {
-      apply(editor.dragRoomVertex(toPlan(event), modifierBits(event)));
+      const result = apply(editor.dragRoomVertex(toPlan(event), modifierBits(event), DrawSnapPixels / view.scale));
+      setHandleSnap(result.ok && result.point && result.snap ? { point: result.point, snap: result.snap } : null);
     }
   };
 
@@ -717,7 +726,13 @@ function findRoomVertex(plan: FloorPlan, point: PlanPoint, scale: number): numbe
   return best;
 }
 
-function drawRoomDraft(context: CanvasRenderingContext2D, view: View, draft: PlanPoint[], cursor: PlanPoint | null) {
+// The outline drawn so far, the edge to the pointer with its length (or the length being typed), and what the
+// pointer snapped to.
+function drawRoomDraft(context: CanvasRenderingContext2D, view: View, draft: PlanPoint[], cursor: PlanPoint | null, snap: PlanSnap | null, lengthText: string) {
+  if (cursor && snap) {
+    drawSnapMarks(context, view, cursor, snap);
+  }
+
   if (draft.length === 0) {
     if (cursor) {
       const end = screenOf(view, cursor);
@@ -761,6 +776,12 @@ function drawRoomDraft(context: CanvasRenderingContext2D, view: View, draft: Pla
     context.lineWidth = 1.5;
     context.stroke();
   });
+
+  if (cursor) {
+    const last = draft[draft.length - 1];
+    const closing = draft.length >= 3 && Math.hypot(cursor.x - draft[0].x, cursor.y - draft[0].y) < 1e-3;
+    drawLengthLabel(context, screenOf(view, cursor), Math.hypot(cursor.x - last.x, cursor.y - last.y) * 100, lengthText, closing, Colors.roomDraft);
+  }
 }
 
 // The opening whose drawn span is under the point, with the same reach as a wall.
@@ -841,29 +862,34 @@ function drawPreview(
     strokeLine(context, start, end, Colors.preview, 2);
     context.setLineDash([]);
     const length = Math.hypot(cursor.x - anchor.x, cursor.y - anchor.y) * 100;
-    context.font = '12px sans-serif';
-    context.textAlign = 'left';
-    context.textBaseline = 'bottom';
-    if (lengthText) {
-      const label = `${lengthText}| mm (Enter)`;
-      const width = context.measureText(label).width;
-      context.fillStyle = '#ffffff';
-      context.fillRect(end.x + 4, end.y - 24, width + 10, 20);
-      context.strokeStyle = Colors.preview;
-      context.lineWidth = 1;
-      context.strokeRect(end.x + 4.5, end.y - 23.5, width + 9, 19);
-      context.fillStyle = Colors.preview;
-      context.fillText(label, end.x + 9, end.y - 8);
-    } else {
-      context.fillStyle = Colors.preview;
-      context.fillText(closing ? `${Math.round(length)} mm · 닫기` : `${Math.round(length)} mm`, end.x + 8, end.y - 6);
-    }
+    drawLengthLabel(context, end, length, lengthText, closing, Colors.preview);
   }
 
   context.beginPath();
   context.arc(end.x, end.y, 4, 0, Math.PI * 2);
   context.fillStyle = Colors.preview;
   context.fill();
+}
+
+// The length (mm) beside a line end, or the length being typed in a box; closing adds that the click closes.
+function drawLengthLabel(context: CanvasRenderingContext2D, end: { x: number; y: number }, lengthMm: number, lengthText: string, closing: boolean, color: string) {
+  context.font = '12px sans-serif';
+  context.textAlign = 'left';
+  context.textBaseline = 'bottom';
+  if (lengthText) {
+    const label = `${lengthText}| mm (Enter)`;
+    const width = context.measureText(label).width;
+    context.fillStyle = '#ffffff';
+    context.fillRect(end.x + 4, end.y - 24, width + 10, 20);
+    context.strokeStyle = color;
+    context.lineWidth = 1;
+    context.strokeRect(end.x + 4.5, end.y - 23.5, width + 9, 19);
+    context.fillStyle = color;
+    context.fillText(label, end.x + 9, end.y - 8);
+  } else {
+    context.fillStyle = color;
+    context.fillText(closing ? `${Math.round(lengthMm)} mm · 닫기` : `${Math.round(lengthMm)} mm`, end.x + 8, end.y - 6);
+  }
 }
 
 // Guide lines from what the point lined up with, a square on a wall end and a diamond on a wall line.

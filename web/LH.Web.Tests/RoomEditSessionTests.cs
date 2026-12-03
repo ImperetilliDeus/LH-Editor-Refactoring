@@ -106,6 +106,50 @@ public class RoomEditSessionTests
     }
 
     [Test]
+    public void SnapRoomDrawPoint_SnapsOntoCornersDraftPointsAndWallLinesWithoutModifiers()
+    {
+        EditSession session = NewSession();
+        session.AddWall(new Vector3(0f, 0f, 20f), new Vector3(30f, 0f, 20f));
+        session.AddRoom(Square(0f, 0f, 10f));
+        var draft = new List<Vector3> { new Vector3(40f, 0f, 0f) };
+
+        WallDrawSnapResult corner = session.SnapRoomDrawPoint(new Vector3(10.3f, 0f, 9.8f), null, draft, default, 1f);
+        WallDrawSnapResult onWall = session.SnapRoomDrawPoint(new Vector3(15f, 0f, 20.4f), null, draft, default, 1f);
+        WallDrawSnapResult draftPoint = session.SnapRoomDrawPoint(new Vector3(40.2f, 0f, 0.3f), null, draft, default, 1f);
+
+        AssertPoint(corner, 10f, 10f, WallDrawSnapKind.Vertex);
+        AssertPoint(onWall, 15f, 20f, WallDrawSnapKind.Wall);
+        AssertPoint(draftPoint, 40f, 0f, WallDrawSnapKind.Vertex);
+    }
+
+    [Test]
+    public void DragRoomVertex_WithASnapRadiusSnapsWithoutModifiersButNeverOntoItsOwnCorners()
+    {
+        EditSession session = NewSession();
+        session.AddWall(new Vector3(0f, 0f, 20f), new Vector3(30f, 0f, 20f));
+        session.AddRoom(Square(0f, 0f, 10f));
+        session.SelectRoom(0);
+
+        session.BeginRoomVertexDrag(2);
+        Vector3 wallEnd = session.DragRoomVertex(new Vector3(29.5f, 0f, 19.6f), default, 1f);
+        WallDrawSnapKind wallEndKind = session.LastRoomVertexSnap.Kind;
+        Vector3 nearOwnCorner = session.DragRoomVertex(new Vector3(0.4f, 0f, 10.3f), default, 1f);
+        session.EndRoomDrag();
+
+        Assert.That(wallEnd.x, Is.EqualTo(30f).Within(Tolerance));
+        Assert.That(wallEnd.z, Is.EqualTo(20f).Within(Tolerance));
+        Assert.That(wallEndKind, Is.EqualTo(WallDrawSnapKind.Vertex));
+        Assert.That(nearOwnCorner.x, Is.GreaterThan(0.1f), "the corner next to it stays a separate corner");
+    }
+
+    private static void AssertPoint(WallDrawSnapResult result, float x, float z, WallDrawSnapKind kind)
+    {
+        Assert.That(result.Kind, Is.EqualTo(kind));
+        Assert.That(result.Point.x, Is.EqualTo(x).Within(Tolerance));
+        Assert.That(result.Point.z, Is.EqualTo(z).Within(Tolerance));
+    }
+
+    [Test]
     public void DragRoomVertex_WithShiftLandsOnTheClosestWallFace()
     {
         EditSession session = NewSession();

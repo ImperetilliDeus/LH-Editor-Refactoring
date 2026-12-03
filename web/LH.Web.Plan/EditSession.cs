@@ -539,6 +539,33 @@ namespace LH.Web.Plan
         public Vector3 SnapRoomPoint(Vector3 raw, Vector3? anchor, IReadOnlyList<Vector3>? draft, EditModifiers modifiers, int ignoredRoom = -1)
         {
             raw.y = PlaneY;
+            return WallSnapRules.SnapWallDrawPoint(
+                raw,
+                anchor ?? raw,
+                ToSnapModifiers(modifiers),
+                SnapSettings,
+                RoomSnapVertices(ignoredRoom, draft),
+                CollectSnapSegments(-1)).Point;
+        }
+
+        // Where a click while drawing a room lands on the web: as wall drawing snaps (WallDrawSnap, no modifier keys,
+        // radius in world units sized from screen pixels), onto wall ends, room corners and the outline drawn so far,
+        // and wall centre lines, where room outlines lie. The Alt grid wins and Shift keeps the edge level or plumb.
+        public WallDrawSnapResult SnapRoomDrawPoint(Vector3 raw, Vector3? anchor, IReadOnlyList<Vector3>? draft, EditModifiers modifiers, float radius)
+        {
+            raw.y = PlaneY;
+            if (modifiers.Grid)
+            {
+                Vector3 gridded = WallSnapRules.BasePoint(raw, anchor ?? raw, modifiers.Axis && anchor.HasValue, true, SnapSettings.GridSize);
+                return new WallDrawSnapResult { Point = gridded, Kind = WallDrawSnapKind.Grid };
+            }
+
+            return WallDrawSnap.Snap(raw, anchor, RoomSnapVertices(-1, draft), CollectSnapSegments(-1), Mathf.Max(0f, radius), modifiers.Axis && anchor.HasValue);
+        }
+
+        // Wall ends, the corners of every room but ignoredRoom, and the draft outline's points.
+        private List<Vector3> RoomSnapVertices(int ignoredRoom, IReadOnlyList<Vector3>? draft)
+        {
             List<Vector3> vertices = CollectVertexPoints(0);
             for (int i = 0; i < document.rooms.Count; i++)
             {
@@ -556,13 +583,7 @@ namespace LH.Web.Plan
                 vertices.AddRange(draft);
             }
 
-            return WallSnapRules.SnapWallDrawPoint(
-                raw,
-                anchor ?? raw,
-                ToSnapModifiers(modifiers),
-                SnapSettings,
-                vertices,
-                CollectSnapSegments(-1)).Point;
+            return vertices;
         }
 
         // A hand-drawn room from the clicked outline (RoomManager.CreateRoomFromPolygon): cleaned up, checked, and
@@ -1145,9 +1166,15 @@ namespace LH.Web.Plan
             return true;
         }
 
-        public Vector3 DragRoomVertex(Vector3 raw, EditModifiers modifiers)
+        // What the last room corner drag frame snapped to, for the page to show.
+        public WallDrawSnapResult LastRoomVertexSnap { get; private set; } = new WallDrawSnapResult();
+
+        // With a snap radius (the web), a corner with no modifier snaps as wall drawing does, from where the drag
+        // started; it lines up with the room's other corners but never lands on one (or on a wall end there).
+        public Vector3 DragRoomVertex(Vector3 raw, EditModifiers modifiers, float snapRadius = 0f)
         {
             raw.y = PlaneY;
+            LastRoomVertexSnap = new WallDrawSnapResult { Point = raw };
             if (roomDragBaseline == null || roomDragVertex < 0 || SelectedRoom < 0)
             {
                 return raw;
@@ -1159,11 +1186,29 @@ namespace LH.Web.Plan
             if (modifiers.Grid)
             {
                 point = WallSnapRules.BasePoint(raw, anchor, modifiers.Axis, true, SnapSettings.GridSize);
+                LastRoomVertexSnap = new WallDrawSnapResult { Point = point, Kind = WallDrawSnapKind.Grid };
             }
             else if (modifiers.Axis && RoomEditRules.TryClosestWallFacePoint(raw, WallFaceSegments(), catalog.roomDefaults.wallFaceSnapDistance, out Vector3 face))
             {
                 point.x = face.x;
                 point.z = face.z;
+                LastRoomVertexSnap = new WallDrawSnapResult { Point = point, Kind = WallDrawSnapKind.Wall };
+            }
+            else if (!modifiers.Axis && snapRadius > 0f)
+            {
+                var ownCorners = new List<Vector3>();
+                for (int i = 0; i < roomDragBaseline.Count; i++)
+                {
+                    if (i != roomDragVertex)
+                    {
+                        ownCorners.Add(roomDragBaseline[i]);
+                    }
+                }
+
+                List<Vector3> vertices = RoomSnapVertices(SelectedRoom, null);
+                vertices.RemoveAll(vertex => ownCorners.Exists(corner => FlatLength(corner, vertex) <= EndpointMergeThreshold));
+                LastRoomVertexSnap = WallDrawSnap.Snap(raw, roomDragBaseline[roomDragVertex], vertices, CollectSnapSegments(-1), snapRadius, false, ownCorners);
+                point = LastRoomVertexSnap.Point;
             }
 
             if (RoomEditRules.TryMoveVertex(roomDragBaseline, roomDragVertex, point, catalog.roomDefaults.cornerMinimumEdgeLength, out List<Vector3> moved))
