@@ -2,14 +2,6 @@ using UnityEngine;
 
 public sealed partial class ParametricOpeningModel
 {
-    private void ApplyApartmentVentWindowLayout(Vector3 targetSize)
-    {
-        EnsureApartmentVentWindowBladeParts(ApartmentVentWindowOpeningLayout.ResolveBladeCount(targetSize, MinimumSize));
-        placements.Clear();
-        ApartmentVentWindowOpeningLayout.Build(targetSize, MinimumSize, placements);
-        ApplyPlacements(placements);
-    }
-
     private void EnsureApartmentVentWindowBladeParts(int requiredBladeCount)
     {
         int existingCount = CountApartmentVentWindowBladeParts();
@@ -29,7 +21,7 @@ public sealed partial class ParametricOpeningModel
             Transform clone = Instantiate(sourcePart.Transform.gameObject, sourcePart.Transform.parent).transform;
             clone.name = ApartmentVentWindowOpeningLayout.BladeName(i);
             clone.gameObject.SetActive(true);
-            parts.Add(new PartState(clone, authoredSize, ApartmentVentWindowProfile, false));
+            parts.Add(new PartState(clone));
         }
     }
 

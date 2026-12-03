@@ -16,23 +16,28 @@ public struct ParametricPartSource
 }
 
 // Where a part ends up for an opening size. Source is the authored part it shows: itself, or the part a louver
-// blade or railing bar was copied from. Rotation Original means the source's authored rotation.
+// blade or railing bar was copied from. Rotation Original means the source's authored rotation. VisibilitySet and
+// TransformSet tell what the size decided: a part the layout leaves alone keeps its authored values here, and the
+// editor, which resizes one instance again and again, leaves it as it is.
 public sealed class ParametricPartPose
 {
     public string Name = string.Empty;
     public string Source = string.Empty;
     public bool Active;
+    public bool VisibilitySet;
+    public bool TransformSet;
     public Vector3 Position;
     public Vector3 Scale;
     public ParametricPartRotation Rotation;
     public Vector3 EulerAngles;
 }
 
-// The part transforms ParametricOpeningModel.ApplyOpeningSize gives a freshly placed prefab, worked out from the
-// authored parts alone so the web can pose the exported model the same way. It follows the editor's steps: part
-// snapshots (stretch rules, anchors, authored part sizes or mesh bounds), the profile's layout written in order,
-// louver blades copied from the first blade, and for profiles without a layout the generic stretch and the railing
-// bars. Sizes are the opening's (width, height, depth); the editor applies the result to the prefab root's children.
+// The part transforms of a parametric door or window model for an opening size, from its parts alone:
+// ParametricOpeningModel.ApplyOpeningSize writes them to the prefab instance, and the web poses the exported model
+// with them. The steps are the editor's: part snapshots (stretch rules, anchors, authored part sizes or mesh
+// bounds), the profile's layout written in order, louver blades copied from the first blade when there are too few
+// (the editor copies them itself first, from the blade as it is, and passes them in), and for profiles without a
+// layout the generic stretch and the railing bars. Sizes are the opening's (width, height, depth).
 public static class ParametricOpeningSolver
 {
     public const float MinimumSize = 0.0001f;
@@ -289,6 +294,7 @@ public static class ParametricOpeningSolver
 
             if (ParametricPartVisibility.Keep != placement.visibility)
             {
+                part.Pose.VisibilitySet = true;
                 part.Pose.Active = ParametricPartVisibility.Show == placement.visibility;
                 if (!part.Pose.Active)
                 {
@@ -296,6 +302,7 @@ public static class ParametricOpeningSolver
                 }
             }
 
+            part.Pose.TransformSet = true;
             part.Pose.Position = placement.position;
             part.Pose.Scale = ParametricPartStretch.ScaleForSize(part.Snapshot, placement.size, MinimumSize);
             part.Pose.Rotation = placement.rotation;
@@ -310,6 +317,7 @@ public static class ParametricOpeningSolver
         foreach (Part part in parts)
         {
             ParametricPartStretch.Resolve(part.Snapshot, reference, target, ratio, MinimumSize, out Vector3 position, out Vector3 scale);
+            part.Pose.TransformSet = true;
             part.Pose.Position = position;
             part.Pose.Scale = scale;
             part.Pose.Rotation = ParametricPartRotation.Original;
@@ -355,6 +363,7 @@ public static class ParametricOpeningSolver
         for (int i = 0; i < slots.Count; i++)
         {
             ParametricPartPose bar = slots[i];
+            bar.VisibilitySet = true;
             bar.Active = i < barCount;
             if (!bar.Active)
             {
@@ -363,6 +372,7 @@ public static class ParametricOpeningSolver
 
             Vector3 position = templatePosition;
             position.x = RailingBarLayout.ResolveBarX(left, endGap, pitch, i);
+            bar.TransformSet = true;
             bar.Position = position;
             bar.Rotation = ParametricPartRotation.Original;
             bar.Scale = template.Snapshot.localScale;

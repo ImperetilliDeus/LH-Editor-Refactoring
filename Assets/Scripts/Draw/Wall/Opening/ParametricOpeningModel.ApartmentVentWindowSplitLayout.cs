@@ -2,23 +2,6 @@ using UnityEngine;
 
 public sealed partial class ParametricOpeningModel
 {
-    // Clones run before any part is written: the upper and lower source blades are not touched by the layout
-    // writes that used to come first, so the clones and their snapshots are the same.
-    private void ApplyApartmentVentWindowSplitLayout(Vector3 targetSize)
-    {
-        int bladeCount = ApartmentVentWindowSplitOpeningLayout.ResolveBladeCount(targetSize);
-        EnsureApartmentVentWindowSplitBladeParts(ApartmentVentWindowSplitGeometry.UpperBladePrefix, bladeCount);
-        EnsureApartmentVentWindowSplitBladeParts(ApartmentVentWindowSplitGeometry.LowerBladePrefix, bladeCount);
-        placements.Clear();
-        ApartmentVentWindowSplitOpeningLayout.Build(
-            targetSize,
-            MinimumSize,
-            CountApartmentVentWindowSplitBladeParts(ApartmentVentWindowSplitGeometry.UpperBladePrefix),
-            CountApartmentVentWindowSplitBladeParts(ApartmentVentWindowSplitGeometry.LowerBladePrefix),
-            placements);
-        ApplyPlacements(placements);
-    }
-
     private void EnsureApartmentVentWindowSplitBladeParts(string prefix, int requiredCount)
     {
         int existingCount = CountApartmentVentWindowSplitBladeParts(prefix);
@@ -38,7 +21,7 @@ public sealed partial class ParametricOpeningModel
             Transform clone = Instantiate(sourcePart.Transform.gameObject, sourcePart.Transform.parent).transform;
             clone.name = ApartmentVentWindowSplitGeometry.BladeName(prefix, i);
             clone.gameObject.SetActive(true);
-            parts.Add(new PartState(clone, authoredSize, ApartmentVentWindowSplitProfile, false));
+            parts.Add(new PartState(clone));
         }
     }
 

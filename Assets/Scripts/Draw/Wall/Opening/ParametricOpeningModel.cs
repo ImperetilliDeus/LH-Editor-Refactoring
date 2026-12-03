@@ -27,7 +27,6 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
     [SerializeField] private string profileKey = string.Empty;
 
     private readonly List<PartState> parts = new List<PartState>();
-    private readonly List<PartState> railingVerticalBars = new List<PartState>();
     private bool cached;
     private bool usesBlenderLocalAxes;
     private bool cachedUsesBlenderLocalAxes;
@@ -58,6 +57,10 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
         ApplyOpeningSize(targetSize, referenceSize, false, profileKey);
     }
 
+    // Sizes the instance's parts for the opening (width, height, depth) with ParametricOpeningSolver. The parts
+    // are cached once per profile from the prefab as it was, louver blades are copied from the first blade as it
+    // is now when there are too few, and only what the size decides is written: parts the layout leaves alone, and
+    // the visibility of parts it does not show or hide, stay as they are.
     public void ApplyOpeningSize(
         Vector3 targetSize,
         Vector3 referenceSize,
@@ -68,102 +71,22 @@ public sealed partial class ParametricOpeningModel : MonoBehaviour
         Vector3 effectiveReferenceSize = ResolveReferenceSize(referenceSize);
         usesBlenderLocalAxes = useBlenderLocalAxes;
 
-        Vector3 targetLocalSize = ToRootLocalSize(ToModelLocalSize(targetSize));
-        Vector3 referenceLocalSize = ToRootLocalSize(ToModelLocalSize(effectiveReferenceSize));
-
-        EnsureCached(referenceLocalSize, profileKey, usesBlenderLocalAxes);
+        EnsureCached(profileKey, usesBlenderLocalAxes);
         if (parts.Count == 0)
         {
             return;
         }
 
         ApplyProfileMaterials(profileKey);
-
-        Vector3 safeReference = ClampSize(referenceLocalSize);
-        Vector3 safeTarget = ClampSize(targetLocalSize);
-        Vector3 ratio = new Vector3(
-            safeTarget.x / safeReference.x,
-            safeTarget.y / safeReference.y,
-            safeTarget.z / safeReference.z);
-
-        if (IsSingleEntranceDoorProfile(profileKey))
-        {
-            ApplySingleEntranceDoorLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, WhiteOneSlidingDoorProfile, StringComparison.Ordinal))
-        {
-            ApplyWhiteOneSlidingDoorLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, WhiteSwingDoorProfile, StringComparison.Ordinal))
-        {
-            ApplyWhiteSwingDoorLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, WhiteGlassFrameDoorProfile, StringComparison.Ordinal))
-        {
-            ApplyWhiteGlassFrameDoorLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, WhiteTwoPanelWindowProfile, StringComparison.Ordinal))
-        {
-            ApplyWhiteTwoPanelWindowLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, ApartmentVentWindowProfile, StringComparison.Ordinal))
-        {
-            ApplyApartmentVentWindowLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, ApartmentVentWindowType2Profile, StringComparison.Ordinal))
-        {
-            ApplyApartmentVentWindowType2Layout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, ApartmentVentWindowSplitProfile, StringComparison.Ordinal))
-        {
-            ApplyApartmentVentWindowSplitLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, ElevationSplitWindowProfile, StringComparison.Ordinal))
-        {
-            ApplyElevationSplitWindowLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, PantryDoubleSwingProfile, StringComparison.Ordinal))
-        {
-            ApplyPantryDoubleSwingLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, TripleSlidingPartitionProfile, StringComparison.Ordinal))
-        {
-            ApplyTripleSlidingPartitionLayout(safeTarget);
-            return;
-        }
-
-        if (string.Equals(profileKey, IvoryEntranceKeypadProfile, StringComparison.Ordinal))
-        {
-            ApplyIvoryEntranceLayout(safeTarget);
-            return;
-        }
-
-        for (int i = 0; i < parts.Count; i++)
-        {
-            ApplyPart(parts[i], safeReference, safeTarget, ratio);
-        }
-
-        ApplyRailingVerticalBars(safeReference, safeTarget);
+        EnsureCopiedParts(ClampSize(ToRootLocalSize(ToModelLocalSize(targetSize))));
+        ApplyPoses(ParametricOpeningSolver.Solve(
+            profileKey,
+            usesBlenderLocalAxes,
+            transform.localScale,
+            railingBarPitch,
+            CollectSources(),
+            targetSize,
+            effectiveReferenceSize));
     }
 
     private static bool IsParametricPartName(string partName)

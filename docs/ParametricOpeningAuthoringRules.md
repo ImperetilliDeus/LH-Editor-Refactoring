@@ -327,7 +327,7 @@ Fixed_PantryHinge_LeftUpper / LeftLower / RightUpper / RightLower
 
 규칙:
 
-- 치수 계산은 `PantryDoubleSwingGeometry`(`ParametricOpeningModel.PantryDoubleSwingLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 치수 계산은 `PantryDoubleSwingGeometry`(`Assets/Scripts/Core/Opening/PantryDoubleSwingGeometry.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
 - 프로필 키에 `DOOR`를 넣지 않는다. `IsDoorProfile`은 키에 `DOOR`가 들어 있으면 현관문용 파트 치수(`EntranceDoorOpeningPartSizes`)와 문 재질 덮어쓰기(`ParametricOpeningMaterialRules`)를 자동으로 적용하는데, 이 모델은 메시 크기 기준으로 스케일을 계산하므로 그 규칙과 맞지 않는다.
 - 문틀(폭 0.35)은 좌·우·상부만 있고 바닥 문틀은 없다. 문틀 깊이는 opening 깊이를 채운다.
 - 두 문짝 폭은 항상 같다. 문짝 폭 = (폭 − 문틀×2 − 양끝 틈 0.03×2 − 가운데 틈 0.03) / 2이므로, 폭이 늘면 각 문짝이 늘어난 폭의 절반씩 커진다.
@@ -376,7 +376,7 @@ Stretch_TriplePanel{n}_Bar_01 .. Bar_08
 
 규칙:
 
-- 치수 계산은 `TripleSlidingPartitionGeometry`(`ParametricOpeningModel.TripleSlidingPartitionLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 치수 계산은 `TripleSlidingPartitionGeometry`(`Assets/Scripts/Core/Opening/TripleSlidingPartitionGeometry.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
 - 프로필 키에 `DOOR`와 `WINDOW`를 넣지 않는다. 두 단어는 각각 `IsDoorProfile`·`IsWindowProfile`을 통해 파트 이름 기준의 치수·재질·변형 규칙을 자동으로 붙이는데, 이 모델은 메시 크기 기준으로 스케일을 계산한다(4.5절과 같은 이유).
 - 문틀(폭 0.4)은 좌·우·상부에 있고 깊이는 opening 깊이를 채운다. 바닥에는 높이 0.1의 레일(`Stretch_TripleTrack_Bottom`)이 있다.
 - 세 문짝은 깊이 방향으로 레일 하나씩 차지한다. 레일 간격 = 깊이 / 3, 문짝 두께 = 레일 간격 × 0.7이고, 왼쪽 문짝이 앞(−Z) 레일이다.
@@ -500,7 +500,7 @@ Fixed_SplitHinge_Upper / Fixed_SplitHinge_Lower
 
 규칙:
 
-- 치수와 살 개수 계산은 `ApartmentVentWindowSplitGeometry`(`ParametricOpeningModel.ApartmentVentWindowSplitLayout.cs`) 하나에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 치수와 살 개수 계산은 `ApartmentVentWindowSplitGeometry`(`Assets/Scripts/Core/Opening/ApartmentVentWindowSplitGeometry.cs`) 하나에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
 - 외곽 프레임(0.45)과 가운데 가로대(0.45)의 두께는 고정한다. 가운데 가로대는 항상 y = 0에 있다.
 - 살 간격(pitch)은 0.7(7cm)로 고정한다. 높이가 늘어나면 간격은 그대로 두고 살 개수가 늘어난다.
 - 구간(위·아래) 높이 = (안쪽 높이 − 가운데 가로대) / 2이다. 구간당 살 개수 = floor((구간 높이 − 여백 0.2 − 살의 세로 투영 길이) / pitch) + 1이며 최소 3개다. 살 묶음은 구간 가운데에 놓고, 남는 길이는 위아래에 반씩 나눈다.
@@ -547,7 +547,7 @@ Stretch_ElevGlass_Upper_01~03 / Stretch_ElevGlass_Lower_01~03
 
 규칙:
 
-- 치수와 칸 계산은 `ElevationSplitWindowGeometry`(`ParametricOpeningModel.ElevationSplitWindowLayout.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
+- 치수와 칸 계산은 `ElevationSplitWindowGeometry`(`Assets/Scripts/Core/Opening/ElevationSplitWindowGeometry.cs`)에서 정의한다. 생성기와 런타임 레이아웃이 같은 값을 쓴다.
 - 외곽 프레임 0.6, 세로 살대 0.5, 가로대 0.5의 두께는 고정한다. 프레임 깊이는 min(창 깊이, 0.9)이고, 유리(두께 0.06)는 깊이 가운데에 둔다.
 - 폭 24(240cm) 미만이면 가로 2칸으로 나누고, 두 칸의 유리 폭은 같다. 이때 `Fixed_ElevMullion_02`와 `*_03` 유리는 비활성화한다.
 - 폭 24 이상이면 가로 3칸이다. 양옆 유리 폭은 6.5(65cm)로 고정하고, 가운데 유리가 남는 폭을 모두 흡수한다.
@@ -748,7 +748,7 @@ fitWidth/fitHeight/fitDepth
 
 현재 도구(`Assets/Scripts/Editor/OpeningModelViewerSyncWindow.cs`, 메뉴 `LH > Opening Models`)는 다음처럼 동작한다.
 
-- 런타임 스크립트: `ParametricOpeningModel*.cs`와 이 partial들이 쓰는 보조 스크립트(`ParametricOpeningProfileKeys.cs`, `RailingBarLayout.cs`)를 뷰어 `Assets/Scripts/Room/Opening/`에 복사한다. 새 보조 타입을 별도 파일로 만들면 도구의 `RuntimeSupportScriptNames`에도 추가한다.
+- 런타임 스크립트(`Sync Runtime Script`, 기본 꺼짐): `ParametricOpeningModel*.cs`와 보조 스크립트(`ParametricOpeningProfileKeys.cs`, `RailingBarLayout.cs`)를 뷰어 `Assets/Scripts/Room/Opening/`에 복사한다. 편집기의 `ParametricOpeningModel`은 부품 계산을 코어 `ParametricOpeningSolver`(와 `Core/Opening`의 프로필 배치)에 맡기므로, 이 파일들만 복사하면 뷰어 빌드가 깨진다. 뷰어는 손으로 맞춘 자체 사본을 유지한다.
 - 스크립트 `.meta`: 뷰어에 이미 있는 `.meta`는 덮어쓰지 않는다. 뷰어 prefab이 메인 스크립트를 뷰어 GUID로 참조하고, 일부 보조 스크립트는 뷰어에서 다른 GUID로 만들어졌기 때문이다. 뷰어에 없는 스크립트만 Editor `.meta`를 함께 복사한다.
 - prefab 루트: 목록(`Door.asset`/`Window.asset`)과 manifest에는 부모가 없는 Transform의 GameObject fileID를 기록한다(`PrefabYamlRootLocator`). YAML의 첫 GameObject는 자식일 수 있다.
 - 재질: 뷰어는 Built-in 파이프라인이므로 복사한 URP/Lit `.mat`은 `ViewerMaterialShaderConverter`로 Standard 셰이더로 바꾼다.
