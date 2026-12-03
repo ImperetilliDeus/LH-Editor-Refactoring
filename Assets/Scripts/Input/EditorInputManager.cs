@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public sealed class EditorInputManager : MonoBehaviour
 {
@@ -129,6 +131,9 @@ public sealed class EditorInputManager : MonoBehaviour
         }
 
         bool pointerOverUI = hasPointer && inputProvider.IsPointerOverUI(EventSystem.current, uiRaycastResults);
+        // Keys typed into a text field are text, not shortcuts: Delete would remove the selected wall or piece and Q/E
+        // would turn the piece being placed.
+        bool shortcutsEnabled = !IsTextInputFocused();
 
         return new EditorInputFrame(
             mode,
@@ -146,12 +151,30 @@ public sealed class EditorInputManager : MonoBehaviour
             pointerDelta,
             inputProvider.GetScrollDeltaY(),
             // Backspace is not a delete key: it leaks in from text editing in native file dialogs.
-            inputProvider.WasKeyPressedThisFrame(Key.Delete),
-            inputProvider.WasKeyPressedThisFrame(Key.Escape),
-            inputProvider.WasKeyPressedThisFrame(Key.Q),
-            inputProvider.IsKeyPressed(Key.Q),
-            inputProvider.WasKeyPressedThisFrame(Key.E),
-            inputProvider.IsKeyPressed(Key.E));
+            shortcutsEnabled && inputProvider.WasKeyPressedThisFrame(Key.Delete),
+            shortcutsEnabled && inputProvider.WasKeyPressedThisFrame(Key.Escape),
+            shortcutsEnabled && inputProvider.WasKeyPressedThisFrame(Key.Q),
+            shortcutsEnabled && inputProvider.IsKeyPressed(Key.Q),
+            shortcutsEnabled && inputProvider.WasKeyPressedThisFrame(Key.E),
+            shortcutsEnabled && inputProvider.IsKeyPressed(Key.E));
+    }
+
+    private static bool IsTextInputFocused()
+    {
+        GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        if (selected == null)
+        {
+            return false;
+        }
+
+        TMP_InputField textMeshProField = selected.GetComponent<TMP_InputField>();
+        if (textMeshProField != null)
+        {
+            return textMeshProField.isFocused;
+        }
+
+        InputField legacyField = selected.GetComponent<InputField>();
+        return legacyField != null && legacyField.isFocused;
     }
 
     private void ResolveReferences()

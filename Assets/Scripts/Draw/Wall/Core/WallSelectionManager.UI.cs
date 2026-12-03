@@ -26,6 +26,13 @@ public partial class WallSelectionManager
     private void HandleSelectionUiModeChanged(EditorMode mode)
     {
         selectionUiPositionsDirty = true;
+
+        // Walls are selected only in detail edit. A selection carried into default mode is hidden there, and the
+        // Delete key would then remove a wall the user cannot see.
+        if (mode != EditorMode.DetailEdit && selectionState.HasSelection)
+        {
+            ClearAllSelectionState();
+        }
     }
 
     private void HandleSelectionUiOpeningSelectionChanged(WallOpening opening)

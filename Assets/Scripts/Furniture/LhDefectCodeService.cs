@@ -14,6 +14,7 @@ public class LhDefectCodeService : MonoBehaviour
     [Header("Request")]
     [SerializeField] private string endpointUrl = ProductionEndpoint;
     [SerializeField] private bool requestOnStart = true;
+    [SerializeField, Min(1)] private int requestTimeoutSeconds = 15;
 
     [Header("Room Types")]
     [SerializeField] private RoomTypePreset roomTypePreset;
@@ -64,7 +65,15 @@ public class LhDefectCodeService : MonoBehaviour
 
     public void LoadFromJson(string json)
     {
-        if (TryParseDefectCodes(json, out LhDefectMaterialCodeList parsed, out string error))
+        bool parsedOk = TryParseDefectCodes(json, out LhDefectMaterialCodeList parsed, out string error);
+        if (parsedOk && parsed.mtrlList.Count == 0)
+        {
+            // An error or maintenance answer can parse to an empty list; the codes already loaded stay.
+            parsedOk = false;
+            error = "Defect code response has no codes.";
+        }
+
+        if (parsedOk)
         {
             loadedCodes = parsed;
             if (applyRoomCodesToRoomTypePreset)
@@ -91,12 +100,7 @@ public class LhDefectCodeService : MonoBehaviour
             return;
         }
 
-        if (targetPreset.presets == null)
-        {
-            targetPreset.presets = new List<RoomTypePreset.RoomType>();
-        }
-
-        targetPreset.presets.Clear();
+        var rebuilt = new List<RoomTypePreset.RoomType>();
         HashSet<int> addedCodes = new HashSet<int>();
         IReadOnlyList<LhRoomCodeOption> roomCodes = codes.GetRoomCodes();
         for (int i = 0; i < roomCodes.Count; i++)
@@ -107,17 +111,50 @@ public class LhDefectCodeService : MonoBehaviour
                 continue;
             }
 
-            targetPreset.presets.Add(new RoomTypePreset.RoomType
+            rebuilt.Add(new RoomTypePreset.RoomType
             {
                 name = !string.IsNullOrWhiteSpace(roomCode.displayName) ? roomCode.displayName : roomCode.code,
                 code = parsedCode,
             });
         }
 
+        // The asset is saved to disk in the editor, so an answer without room codes must not empty it, and an
+        // unchanged list is not written again.
+        if (rebuilt.Count == 0)
+        {
+            LogWarning("Defect codes have no room codes; the room type preset is kept.");
+            return;
+        }
+
+        if (HasSameRoomTypes(targetPreset.presets, rebuilt))
+        {
+            return;
+        }
+
+        targetPreset.presets = rebuilt;
+
 #if UNITY_EDITOR
         UnityEditor.EditorUtility.SetDirty(targetPreset);
         UnityEditor.AssetDatabase.SaveAssets();
 #endif
+    }
+
+    private static bool HasSameRoomTypes(List<RoomTypePreset.RoomType> current, List<RoomTypePreset.RoomType> next)
+    {
+        if (current == null || current.Count != next.Count)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < next.Count; i++)
+        {
+            if (current[i] == null || current[i].code != next[i].code || !string.Equals(current[i].name, next[i].name, StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static bool TryParseDefectCodes(string json, out LhDefectMaterialCodeList parsed, out string error)
@@ -164,6 +201,8 @@ public class LhDefectCodeService : MonoBehaviour
         {
             request.uploadHandler = new UploadHandlerRaw(jsonBytes);
             request.downloadHandler = new DownloadHandlerBuffer();
+            // Without a timeout an unanswered request waits forever and RequestFailed never comes.
+            request.timeout = requestTimeoutSeconds;
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("Accept", "application/json");
 

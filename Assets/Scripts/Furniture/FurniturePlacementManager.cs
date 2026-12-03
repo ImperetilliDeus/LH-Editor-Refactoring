@@ -66,6 +66,11 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
     private IEditorInputProvider inputProvider;
     private EditorInputFrame lastInputFrame;
 
+    // A placed piece picked up to move and where it stood, so cancelling puts it back instead of deleting it.
+    private FurnitureInstance repositioningInstance;
+    private Vector3 repositionStartPosition;
+    private Quaternion repositionStartRotation;
+
     public FurnitureInstance SelectedFurniture => state == PlacementState.PlacedSelected ? activeInstance : null;
     public event Action<FurnitureInstance> SelectedFurnitureChanged;
 
@@ -256,6 +261,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
         }
 
         activeInstance.SetPlaced(true);
+        repositioningInstance = null;
         // The same rule save, load and export use; the room the preview showed covers what it cannot decide.
         Room placementRoom = FurniturePlacementRules.CommitRoom(ResolveFurnitureRoom(activeInstance), lastPlacementRoom);
         activeInstance.SetCurrentRoom(placementRoom);
@@ -273,12 +279,29 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
 
     private void CancelCurrentPlacement()
     {
-        if (state == PlacementState.PreviewFollowing && activeInstance != null && !activeInstance.IsPlaced)
+        if (!TryRestoreRepositionedInstance() &&
+            state == PlacementState.PreviewFollowing && activeInstance != null && !activeInstance.IsPlaced)
         {
             Destroy(activeInstance.gameObject);
         }
 
         ClearSelectionState();
+    }
+
+    // A piece being moved goes back to where it stood, placed again; a new preview is not affected.
+    private bool TryRestoreRepositionedInstance()
+    {
+        FurnitureInstance instance = repositioningInstance;
+        repositioningInstance = null;
+        if (instance == null || instance != activeInstance)
+        {
+            return false;
+        }
+
+        instance.transform.SetPositionAndRotation(repositionStartPosition, repositionStartRotation);
+        instance.SetPlaced(true);
+        ClearPreviewTint();
+        return true;
     }
 
     private void ClearSelectionState()
@@ -303,7 +326,7 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        if (!activeInstance.IsPlaced)
+        if (!TryRestoreRepositionedInstance() && !activeInstance.IsPlaced)
         {
             Destroy(activeInstance.gameObject);
         }
@@ -511,13 +534,16 @@ public class FurniturePlacementManager : MonoBehaviour, IEditorModeInputHandler
             return;
         }
 
-        if (activeInstance != null && activeInstance != instance && !activeInstance.IsPlaced)
+        if (activeInstance != null && activeInstance != instance && !TryRestoreRepositionedInstance() && !activeInstance.IsPlaced)
         {
             Destroy(activeInstance.gameObject);
         }
 
         activeItem = null;
         activeInstance = instance;
+        repositioningInstance = instance;
+        repositionStartPosition = instance.transform.position;
+        repositionStartRotation = instance.transform.rotation;
         currentYaw = activeInstance.transform.eulerAngles.y;
         CachePreviewRenderers(activeInstance.gameObject);
         activeInstance.SetPlaced(false);
