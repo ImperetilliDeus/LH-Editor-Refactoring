@@ -1,19 +1,23 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { FloorPlan, PlanPoint } from './types';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import type { FloorPlan, PlanFurniture, PlanPoint, PlanSurfaceTexture } from './types';
 
 interface View3DProps {
   plan: FloorPlan;
+  // The catalog's wall, floor and ceiling materials, for the walls' and floors' pictures.
+  textures: PlanSurfaceTexture[];
 }
 
-// Shapes only (stage 1): walls as boxes split around their doors and windows, the parts of a wall above and below
-// an opening, doors and windows as see-through panels, room floors, and furniture as its catalog box stood up on its
-// floor outline. World units as the editor's (1 = 100 mm); Unity's left-handed X, Y, Z show as three.js X, Y, -Z so
-// the plan is not mirrored. Drag turns, right-drag pans, the wheel zooms.
-export function View3D({ plan }: View3DProps) {
+// The plan in 3D: walls split around their doors and windows (with the wall below and above each opening) in their
+// wall material, doors and windows as see-through panels, room floors in their floor material, and furniture as
+// its catalog model (GLB exported from the prefab), or as its catalog box stood up on its floor outline when it has
+// none. World units as the editor's (1 = 100 mm); Unity's left-handed X, Y, Z show as three.js X, Y, -Z so the plan
+// is not mirrored. Drag turns, right-drag pans, the wheel zooms.
+export function View3D({ plan, textures }: View3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; scene: THREE.Scene } | null>(null);
+  const viewRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; scene: THREE.Scene; render(): void } | null>(null);
   const contentRef = useRef<THREE.Group | null>(null);
   const framedRef = useRef(false);
 
@@ -28,16 +32,15 @@ export function View3D({ plan }: View3DProps) {
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(Colors.background);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.2));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.4));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
     sun.position.set(0.6, 1, 0.35);
     scene.add(sun);
-    const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 5000);
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 10000);
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = false;
     const render = () => renderer.render(scene, camera);
     controls.addEventListener('change', render);
-    viewRef.current = { renderer, camera, controls, scene };
+    viewRef.current = { renderer, camera, controls, scene, render };
 
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
@@ -74,7 +77,7 @@ export function View3D({ plan }: View3DProps) {
       disposeGroup(contentRef.current);
     }
 
-    const content = buildScene(plan);
+    const content = buildScene(plan, textures, view.render);
     view.scene.add(content);
     contentRef.current = content;
     if (!framedRef.current) {
@@ -82,12 +85,12 @@ export function View3D({ plan }: View3DProps) {
       framedRef.current = true;
     }
 
-    view.renderer.render(view.scene, view.camera);
-  }, [plan]);
+    view.render();
+  }, [plan, textures]);
 
   return (
     <div className="view-3d" ref={hostRef}>
-      <p className="view-3d-hint">끌어서 돌리기, 오른쪽 끌기로 이동, 휠로 확대. 모양만 보는 1단계입니다(재질·실제 모델 없음).</p>
+      <p className="view-3d-hint">끌어서 돌리기, 오른쪽 끌기로 이동, 휠로 확대. 문·창은 판으로, 모델이 없는 가구는 상자로 보입니다.</p>
     </div>
   );
 }
@@ -95,7 +98,8 @@ export function View3D({ plan }: View3DProps) {
 const Colors = {
   background: 0xf4f4f2,
   wall: 0xe8e4dc,
-  selectedWall: 0xe67e22,
+  wallEdge: 0xd8d2c6,
+  selectedWall: 0xffb070,
   door: 0x8a5a2b,
   window: 0x8fc3ea,
   floor: 0xc9b89a,
@@ -104,23 +108,32 @@ const Colors = {
 
 // Lift of the floors off the ground, so walls standing on it do not flicker against them.
 const FloorLift = 0.02;
+// The editor lays wall and floor pictures out at 0.01 texture units per world unit; the material's tiling repeats
+// the picture that many times within one texture unit.
+const TextureUnitsPerWorldUnit = 0.01;
 
-function buildScene(plan: FloorPlan): THREE.Group {
+function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], render: () => void): THREE.Group {
   const group = new THREE.Group();
-  const wallMaterial = new THREE.MeshLambertMaterial({ color: Colors.wall });
-  const selectedMaterial = new THREE.MeshLambertMaterial({ color: Colors.selectedWall });
+  const surfaces = new SurfaceMaterials(textures, render);
+  const edgeMaterial = new THREE.MeshLambertMaterial({ color: Colors.wallEdge });
   const doorMaterial = new THREE.MeshLambertMaterial({ color: Colors.door, transparent: true, opacity: 0.55 });
   const windowMaterial = new THREE.MeshLambertMaterial({ color: Colors.window, transparent: true, opacity: 0.35 });
-  const floorMaterial = new THREE.MeshLambertMaterial({ color: Colors.floor, side: THREE.DoubleSide });
   const furnitureMaterial = new THREE.MeshLambertMaterial({ color: Colors.furniture, transparent: true, opacity: 0.8 });
 
   plan.walls.forEach((wall, wallIndex) => {
-    const material = wallIndex === plan.selectedWall ? selectedMaterial : wallMaterial;
+    const faceMaterial = surfaces.get('Wall', wall.textureCode, wallIndex === plan.selectedWall ? Colors.selectedWall : Colors.wall);
     const bottom = wall.bottomY;
     const top = wall.bottomY + wall.height;
+    const origin = wall.segments.length > 0 ? wall.segments[0].start : null;
+    const piece = (start: PlanPoint, end: PlanPoint, from: number, to: number) => {
+      if (origin) {
+        group.add(wallPiece(start, end, origin, wall.thickness, from, to, faceMaterial, edgeMaterial));
+      }
+    };
+
     for (const segment of wall.segments) {
       if (!segment.isOpeningSpan) {
-        addPrism(group, strip(segment.start, segment.end, wall.thickness), bottom, top, material);
+        piece(segment.start, segment.end, bottom, top);
         continue;
       }
 
@@ -131,11 +144,11 @@ function buildScene(plan: FloorPlan): THREE.Group {
 
       const openingTop = Math.min(top, opening.bottomY + opening.height);
       if (opening.bottomY > bottom + 1e-3) {
-        addPrism(group, strip(segment.start, segment.end, wall.thickness), bottom, opening.bottomY, material);
+        piece(segment.start, segment.end, bottom, opening.bottomY);
       }
 
       if (openingTop < top - 1e-3) {
-        addPrism(group, strip(segment.start, segment.end, wall.thickness), openingTop, top, material);
+        piece(segment.start, segment.end, openingTop, top);
       }
 
       const panel = Math.max(0.05, Math.min(wall.thickness, opening.depth || 0.3));
@@ -146,7 +159,7 @@ function buildScene(plan: FloorPlan): THREE.Group {
   for (const room of plan.rooms) {
     if (room.outline.length >= 3) {
       const shape = new THREE.Shape(room.outline.map((point) => new THREE.Vector2(point.x, point.y)));
-      const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape), floorMaterial);
+      const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape), surfaces.get('Floor', room.floorTextureCode, Colors.floor, true));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = FloorLift;
       group.add(floor);
@@ -154,12 +167,150 @@ function buildScene(plan: FloorPlan): THREE.Group {
   }
 
   for (const piece of plan.furniture) {
-    if (piece.footprint.length >= 3 && piece.topY > piece.bottomY) {
+    if (piece.model) {
+      addModel(group, piece, render);
+    } else if (piece.footprint.length >= 3 && piece.topY > piece.bottomY) {
       addPrism(group, piece.footprint, piece.bottomY, piece.topY, furnitureMaterial);
     }
   }
 
   return group;
+}
+
+// Wall and floor materials by code, with the code-less surfaces showing the editor's default of their category. A
+// material without a picture (or before it loads) shows the fallback colour.
+class SurfaceMaterials {
+  private readonly materials = new Map<string, THREE.Material>();
+
+  constructor(
+    private readonly textures: PlanSurfaceTexture[],
+    private readonly render: () => void,
+  ) {}
+
+  get(category: PlanSurfaceTexture['category'], code: string, fallback: number, doubleSided = false): THREE.Material {
+    const entry =
+      this.textures.find((texture) => texture.category === category && texture.code === code.trim()) ??
+      (code.trim() ? undefined : this.textures.find((texture) => texture.category === category && texture.isDefault));
+    const key = `${category}/${entry?.code ?? ''}/${fallback}/${doubleSided}`;
+    let material = this.materials.get(key);
+    if (!material) {
+      const side = doubleSided ? THREE.DoubleSide : THREE.FrontSide;
+      if (entry?.texture) {
+        material = new THREE.MeshLambertMaterial({ color: fallback === Colors.selectedWall ? fallback : 0xffffff, side, map: surfaceTexture(entry, this.render) });
+      } else {
+        material = new THREE.MeshLambertMaterial({ color: fallback, side });
+      }
+
+      this.materials.set(key, material);
+    }
+
+    return material;
+  }
+}
+
+const textureCache = new Map<string, THREE.Texture>();
+
+// One repeating texture per catalog material, kept for the page's life (materials using it come and go).
+function surfaceTexture(entry: PlanSurfaceTexture, render: () => void): THREE.Texture {
+  const key = `${entry.category}/${entry.code}`;
+  let texture = textureCache.get(key);
+  if (!texture) {
+    texture = new THREE.TextureLoader().load(entry.texture, render);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.repeat.set((entry.tilingX || 1) * TextureUnitsPerWorldUnit, (entry.tilingY || 1) * TextureUnitsPerWorldUnit);
+    textureCache.set(key, texture);
+  }
+
+  return texture;
+}
+
+const modelCache = new Map<string, Promise<THREE.Group>>();
+
+// Loads the piece's GLB once per page and places a copy with the piece's world transform. The model is in the
+// prefab root's space with Z already turned; Unity's Euler angles (applied Z, X, Y) become three.js YXZ angles with
+// X and Y negated, which is the same turn seen through the Z mirror.
+function addModel(group: THREE.Group, piece: PlanFurniture, render: () => void) {
+  let loading = modelCache.get(piece.model);
+  if (!loading) {
+    loading = new GLTFLoader().loadAsync(piece.model).then((gltf) => {
+      gltf.scene.traverse((object) => {
+        object.userData.cached = true;
+      });
+      return gltf.scene;
+    });
+    modelCache.set(piece.model, loading);
+  }
+
+  const holder = new THREE.Group();
+  const p = piece.worldPosition;
+  const e = piece.eulerAngles;
+  holder.position.set(p.x, p.y, -p.z);
+  holder.rotation.copy(new THREE.Euler(THREE.MathUtils.degToRad(-e.x), THREE.MathUtils.degToRad(-e.y), THREE.MathUtils.degToRad(e.z), 'YXZ'));
+  holder.scale.set(piece.scale.x, piece.scale.y, piece.scale.z);
+  group.add(holder);
+  loading
+    .then((model) => {
+      holder.add(model.clone(true));
+      render();
+    })
+    .catch(() => {
+      // A missing or broken model leaves the place empty; the plan still shows the piece.
+    });
+}
+
+// One stretch of a wall from start to end (plan coordinates) between bottom and top: both faces in the wall's
+// material with the picture laid out along the wall from origin and up from the floor, the ends and top in a plain
+// colour.
+function wallPiece(start: PlanPoint, end: PlanPoint, origin: PlanPoint, thickness: number, bottom: number, top: number, face: THREE.Material, edge: THREE.Material): THREE.Mesh {
+  const corners = strip(start, end, thickness);
+  const geometry = new THREE.BufferGeometry();
+  if (corners.length < 4 || top - bottom < 1e-4) {
+    return new THREE.Mesh(geometry, face);
+  }
+
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  const along = (start.x - origin.x) * (dx / length) + (start.y - origin.y) * (dy / length);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const quad = (a: PlanPoint, b: PlanPoint, uA: number, uB: number, low: number, high: number, vLow: number, vHigh: number) => {
+    const points = [
+      [a.x, low, -a.y, uA, vLow],
+      [b.x, low, -b.y, uB, vLow],
+      [b.x, high, -b.y, uB, vHigh],
+      [a.x, high, -a.y, uA, vHigh],
+    ];
+    for (const index of [0, 1, 2, 0, 2, 3]) {
+      positions.push(points[index][0], points[index][1], points[index][2]);
+      uvs.push(points[index][3], points[index][4]);
+    }
+  };
+
+  // corners: start + n, end + n, end - n, start - n.
+  quad(corners[0], corners[1], along, along + length, bottom, top, bottom, top);
+  quad(corners[2], corners[3], along + length, along, bottom, top, bottom, top);
+  geometry.addGroup(0, 12, 0);
+  quad(corners[1], corners[2], 0, 1, bottom, top, 0, 1);
+  quad(corners[3], corners[0], 0, 1, bottom, top, 0, 1);
+  for (const [y, order] of [
+    [top, [0, 1, 2, 0, 2, 3]],
+    [bottom, [0, 2, 1, 0, 3, 2]],
+  ] as const) {
+    for (const index of order) {
+      positions.push(corners[index].x, y, -corners[index].y);
+      uvs.push(0, 0);
+    }
+  }
+
+  geometry.addGroup(12, positions.length / 3 - 12, 1);
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.computeVertexNormals();
+  const mesh = new THREE.Mesh(geometry, [face, edge]);
+  return mesh;
 }
 
 // The outline of a wall piece thickness wide along start to end, in plan coordinates.
@@ -210,12 +361,11 @@ function frame(camera: THREE.PerspectiveCamera, controls: OrbitControls, content
     camera.position.set(center.x - reach * 0.6, center.y + reach * 0.9, center.z + reach * 0.9);
   }
 
-  camera.near = 0.5;
-  camera.far = 10000;
   camera.updateProjectionMatrix();
   controls.update();
 }
 
+// Frees what this build made; models and wall and floor pictures are cached for the page and stay.
 function disposeGroup(group: THREE.Group | null) {
   if (!group) {
     return;
@@ -223,7 +373,7 @@ function disposeGroup(group: THREE.Group | null) {
 
   const materials = new Set<THREE.Material>();
   group.traverse((object) => {
-    if (object instanceof THREE.Mesh) {
+    if (object instanceof THREE.Mesh && !object.userData.cached) {
       object.geometry.dispose();
       const material = object.material;
       (Array.isArray(material) ? material : [material]).forEach((item) => materials.add(item));

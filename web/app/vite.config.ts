@@ -5,6 +5,6 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
-  // three.js (the 3D view, about 520 kB) is its own chunk, loaded only when the view first opens.
-  build: { chunkSizeWarningLimit: 600 },
+  // three.js with its GLB loader (the 3D view, about 620 kB) is its own chunk, loaded only when the view first opens.
+  build: { chunkSizeWarningLimit: 700 },
 });

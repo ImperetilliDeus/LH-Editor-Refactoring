@@ -73,6 +73,25 @@ public class SurfaceTextureEditSessionTests
         Assert.That(items.RootElement.GetProperty("furnitureItems")[0].GetProperty("thumbnail").GetString(), Does.StartWith("catalog/furniture/"));
     }
 
+    [Test]
+    public void EditApi_GivesThe3DViewTexturesTilingAndOneDefaultPerCategory()
+    {
+        using JsonDocument textures = JsonDocument.Parse(EditApi.SurfaceTextures());
+        JsonElement[] list = textures.RootElement.GetProperty("surfaceTextures").EnumerateArray().ToArray();
+
+        foreach (string category in new[] { LhWebSurfaceTexture.Wall, LhWebSurfaceTexture.Floor })
+        {
+            JsonElement[] defaults = list.Where(texture => texture.GetProperty("category").GetString() == category && texture.GetProperty("isDefault").GetBoolean()).ToArray();
+            Assert.That(defaults.Length, Is.EqualTo(1), category);
+        }
+
+        foreach (JsonElement texture in list)
+        {
+            Assert.That(texture.GetProperty("texture").GetString(), Does.StartWith("catalog/textures3d/"));
+            Assert.That(texture.GetProperty("tilingX").GetSingle(), Is.GreaterThan(0f));
+        }
+    }
+
     private static string[] WallCodes()
     {
         return SceneExporter.Catalog.surfaceTextures.Where(texture => texture.category == LhWebSurfaceTexture.Wall).Select(texture => texture.code).ToArray();

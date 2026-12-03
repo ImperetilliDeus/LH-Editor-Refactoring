@@ -772,7 +772,7 @@ export function App() {
       <main className="workspace">
         {showing3D && plan && (
           <Suspense fallback={<div className="view-3d">3D 보기를 불러오는 중…</div>}>
-            <View3D plan={plan} />
+            <View3D plan={plan} textures={surfaceTextures} />
           </Suspense>
         )}
         <div className="plan-switch" style={{ display: showing3D && plan ? 'none' : 'contents' }}>

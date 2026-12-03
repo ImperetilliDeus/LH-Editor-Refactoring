@@ -1539,6 +1539,10 @@ namespace LH.Web.Plan
                     Bounds bounds = LhWebFurnitureGeometry.WorldBounds(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3());
                     planPiece.BottomY = bounds.min.y;
                     planPiece.TopY = bounds.max.y;
+                    planPiece.Model = item.model ?? string.Empty;
+                    planPiece.WorldPosition = PlanVector3.From(piece.position.ToVector3());
+                    planPiece.EulerAngles = PlanVector3.From(piece.eulerAngles.ToVector3());
+                    planPiece.Scale = PlanVector3.From(piece.localScale.ToVector3());
                 }
             }
 

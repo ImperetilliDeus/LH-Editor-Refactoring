@@ -207,6 +207,28 @@ public class FurnitureEditSessionTests
     }
 
     [Test]
+    public void BuildPlan_GivesAPlacedPieceItsModelAndWorldTransform()
+    {
+        EditSession session = SessionWithRoom();
+        LhWebFurnitureItem item = SceneExporter.Catalog.furniture.First(candidate => candidate.model.Length > 0);
+        session.BeginFurniturePlacement(item.code, "");
+        session.PreviewFurniture(new Vector3(100f, 0f, 100f));
+        session.RotateFurniture(1);
+        session.CommitFurniture();
+        LhWorkFurnitureDto saved = session.Document.furniture[0];
+
+        PlanFurniture piece = session.BuildPlan().Furniture[0];
+
+        Assert.That(piece.Model, Is.EqualTo(item.model));
+        Assert.That(piece.Model, Does.StartWith("catalog/models/").And.EndWith(".glb"));
+        Assert.That(piece.WorldPosition.X, Is.EqualTo(saved.position.x));
+        Assert.That(piece.WorldPosition.Y, Is.EqualTo(saved.position.y));
+        Assert.That(piece.WorldPosition.Z, Is.EqualTo(saved.position.z));
+        Assert.That(piece.EulerAngles.Y, Is.EqualTo(saved.eulerAngles.y));
+        Assert.That(piece.Scale.X, Is.EqualTo(saved.localScale.x));
+    }
+
+    [Test]
     public void EditApi_ListsThePiecesAndShowsThePreview()
     {
         EditApi.New();

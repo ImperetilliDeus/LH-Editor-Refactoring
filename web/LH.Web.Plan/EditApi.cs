@@ -101,6 +101,12 @@ namespace LH.Web.Plan
         public string Code { get; set; } = string.Empty;
         // The picture path below the page's public folder, or empty.
         public string Image { get; set; } = string.Empty;
+        // The 3D view's picture and how often it repeats over 100 world units (see LhWebSurfaceTexture).
+        public string Texture { get; set; } = string.Empty;
+        public float TilingX { get; set; } = 1f;
+        public float TilingY { get; set; } = 1f;
+        // The editor's default for its category: surfaces with no code show it.
+        public bool IsDefault { get; set; }
     }
 
     // A door or window model the page offers, from the catalog.
@@ -276,7 +282,16 @@ namespace LH.Web.Plan
                 {
                     if (texture != null && !string.IsNullOrEmpty(texture.code))
                     {
-                        textures.Add(new PlanSurfaceTexture { Category = texture.category, Code = texture.code, Image = texture.image ?? string.Empty });
+                        textures.Add(new PlanSurfaceTexture
+                        {
+                            Category = texture.category,
+                            Code = texture.code,
+                            Image = texture.image ?? string.Empty,
+                            Texture = texture.texture ?? string.Empty,
+                            TilingX = texture.tilingX,
+                            TilingY = texture.tilingY,
+                            IsDefault = string.Equals(texture.code, Session.DefaultTextureCode(texture.category), StringComparison.Ordinal),
+                        });
                     }
                 }
 

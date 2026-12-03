@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace LH.Web.Plan
 {
@@ -117,6 +118,12 @@ namespace LH.Web.Plan
         // The world heights of the piece's catalog box with the footprint (editing only; both 0 otherwise).
         public float BottomY { get; set; }
         public float TopY { get; set; }
+        // The catalog GLB below the page's public folder (editing only; empty without one), and the piece's world
+        // transform to place it with: position, Euler angles in degrees (Unity order Z, X, Y) and scale.
+        public string Model { get; set; } = string.Empty;
+        public PlanVector3 WorldPosition { get; set; } = new PlanVector3();
+        public PlanVector3 EulerAngles { get; set; } = new PlanVector3();
+        public PlanVector3 Scale { get; set; } = new PlanVector3 { X = 1f, Y = 1f, Z = 1f };
         public string CatalogCode { get; set; } = string.Empty;
         public string ExportCode { get; set; } = string.Empty;
         public PlanPoint Position { get; set; } = new PlanPoint();
@@ -124,6 +131,19 @@ namespace LH.Web.Plan
         public float RotationY { get; set; }
         public bool IsPlaced { get; set; }
         public string RoomName { get; set; } = string.Empty;
+    }
+
+    // A Unity world vector (X, Y up, Z).
+    public sealed class PlanVector3
+    {
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+
+        public static PlanVector3 From(Vector3 vector)
+        {
+            return new PlanVector3 { X = vector.x, Y = vector.y, Z = vector.z };
+        }
     }
 
     public sealed class PlanPoint

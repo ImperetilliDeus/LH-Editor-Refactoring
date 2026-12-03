@@ -71,6 +71,12 @@ export interface PlanFurniture {
   // World heights of the piece's catalog box, with the footprint (editing only).
   bottomY: number;
   topY: number;
+  // The catalog GLB (editing only, empty without one) and the piece's world transform to place it with: Euler
+  // angles in degrees, Unity order Z, X, Y.
+  model: string;
+  worldPosition: PlanVector3;
+  eulerAngles: PlanVector3;
+  scale: PlanVector3;
   catalogCode: string;
   exportCode: string;
   position: PlanPoint;
@@ -250,6 +256,19 @@ export interface PlanSurfaceTexture {
   category: 'Wall' | 'Floor' | 'Ceiling';
   code: string;
   image: string;
+  // The 3D view's picture, and how often it repeats over 100 world units.
+  texture: string;
+  tilingX: number;
+  tilingY: number;
+  // The editor's default for its category: surfaces with no code show it.
+  isDefault: boolean;
+}
+
+// A Unity world vector (X, Y up, Z).
+export interface PlanVector3 {
+  x: number;
+  y: number;
+  z: number;
 }
 
 // A defect entry offered for an install location (EditSession.cs PlanDefectOption).

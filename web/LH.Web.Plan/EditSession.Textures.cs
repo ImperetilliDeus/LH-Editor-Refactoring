@@ -13,6 +13,22 @@ namespace LH.Web.Plan
 
         public IReadOnlyList<LhWebSurfaceTexture> SurfaceTextures => catalog.surfaceTextures ?? new List<LhWebSurfaceTexture>();
 
+        // The code a wall, floor or ceiling without one shows (RoomManager's defaults in SampleScene).
+        public string DefaultTextureCode(string category)
+        {
+            switch (category)
+            {
+                case LhWebSurfaceTexture.Wall:
+                    return catalog.defaultWallTextureCode ?? string.Empty;
+                case LhWebSurfaceTexture.Floor:
+                    return catalog.defaultFloorTextureCode ?? string.Empty;
+                case LhWebSurfaceTexture.Ceiling:
+                    return catalog.defaultCeilingTextureCode ?? string.Empty;
+                default:
+                    return string.Empty;
+            }
+        }
+
         public bool SetWallTexture(string code)
         {
             if (SelectedWall < 0 || !IsOfferedTexture(LhWebSurfaceTexture.Wall, code))
