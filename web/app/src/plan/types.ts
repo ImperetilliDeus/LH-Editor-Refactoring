@@ -42,6 +42,18 @@ export interface PlanModelPart {
   position: { x: number; y: number; z: number };
   rotation: number[];
   scale: { x: number; y: number; z: number };
+  // The profile's paint for this part, or null to keep the model's own.
+  material: PlanPartMaterial | null;
+}
+
+// A door or window part's paint (EditApi PlanPartMaterial): colour (r, g, b, a) in sRGB, metallic and smoothness
+// as Unity's Lit material takes them, and whether it is see-through.
+export interface PlanPartMaterial {
+  name: string;
+  color: number[];
+  metallic: number;
+  smoothness: number;
+  transparent: boolean;
 }
 
 export interface PlanWall {

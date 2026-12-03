@@ -148,6 +148,34 @@ namespace LH.Web.Plan
         public PlanVector3 Position { get; set; } = new PlanVector3();
         public List<float> Rotation { get; set; } = new List<float>();
         public PlanVector3 Scale { get; set; } = new PlanVector3();
+
+        // The profile's paint for this part (ParametricOpeningPartMaterials), or null to keep the model's own.
+        public PlanPartMaterial? Material { get; set; }
+    }
+
+    // A door or window part's paint: gamma-space colour (r, g, b, a), metallic and smoothness as URP Lit takes them,
+    // and whether it blends see-through.
+    public sealed class PlanPartMaterial
+    {
+        public string Name { get; set; } = string.Empty;
+        public List<float> Color { get; set; } = new List<float>();
+        public float Metallic { get; set; }
+        public float Smoothness { get; set; }
+        public bool Transparent { get; set; }
+
+        public static PlanPartMaterial? From(ParametricOpeningPartMaterial? material)
+        {
+            return material == null
+                ? null
+                : new PlanPartMaterial
+                {
+                    Name = material.Name,
+                    Color = new List<float> { material.R, material.G, material.B, material.A },
+                    Metallic = material.Metallic,
+                    Smoothness = material.Smoothness,
+                    Transparent = material.Transparent,
+                };
+        }
     }
 
     // A Unity world vector (X, Y up, Z).

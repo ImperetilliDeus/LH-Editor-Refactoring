@@ -1,124 +1,35 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static ParametricOpeningProfiles;
 
+// Unity materials for ParametricOpeningPartMaterials, shared across instances.
 internal static class ParametricOpeningMaterialRules
 {
-    private const string WhiteWindowClearGlassMaterialPath = "OpeningMaterials/WhiteWindow_ClearGlass";
-
-    // White doors (S002, F002) let the character pass, so they are drawn see-through like F003 and S005.
-    // Near-white panels need a lower alpha than F001's wood tone to read as see-through.
-    private const float WhiteDoorAlpha = 0.35f;
-
     private static readonly Dictionary<string, Material> SharedProfileMaterials = new Dictionary<string, Material>();
 
     public static bool ShouldApply(string activeProfileKey)
     {
-        return IsDoorProfile(activeProfileKey) ||
-               string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteTwoPanelWindow, StringComparison.Ordinal);
+        return ParametricOpeningPartMaterials.ShouldApply(activeProfileKey);
     }
 
-    // See-through parts must not cast solid shadows.
     public static bool CastsShadows(string activeProfileKey)
     {
-        return !(IsDoorProfile(activeProfileKey) && IsWhiteDoorProfile(activeProfileKey));
+        return ParametricOpeningPartMaterials.CastsShadows(activeProfileKey);
     }
 
     public static Material ResolveMaterial(string partName, string activeProfileKey)
     {
-        if (string.Equals(activeProfileKey, ParametricOpeningProfileKeys.WhiteTwoPanelWindow, StringComparison.Ordinal))
+        ParametricOpeningPartMaterial spec = ParametricOpeningPartMaterials.Resolve(partName, activeProfileKey);
+        if (spec == null)
         {
-            return ResolveWindowMaterial(partName);
+            return null;
         }
 
-        if (IsDoorProfile(activeProfileKey))
-        {
-            return IsWhiteDoorProfile(activeProfileKey)
-                ? ResolveWhiteDoorMaterial(partName)
-                : ResolveEntranceDoorMaterial(partName, activeProfileKey);
-        }
-
-        return null;
-    }
-
-    private static Material ResolveWindowMaterial(string partName)
-    {
-        if (ContainsAny(partName, "Glass"))
-        {
-            return GetResourceProfileMaterial(WhiteWindowClearGlassMaterialPath) ??
-                   GetTransparentProfileMaterial("WhiteWindow_ClearGlass", new Color(0.78f, 0.9f, 0.96f, 0.28f), 0.0f, 0.9f);
-        }
-
-        if (ContainsAny(partName, "Handle"))
-        {
-            return GetProfileMaterial("WhiteWindow_SatinMetal", new Color(0.68f, 0.69f, 0.66f, 1f), 0.35f, 0.45f);
-        }
-
-        return GetProfileMaterial("WhiteWindow_Frame", new Color(0.88f, 0.86f, 0.78f, 1f), 0.0f, 0.38f);
-    }
-
-    private static Material ResolveWhiteDoorMaterial(string partName)
-    {
-        if (ContainsAny(partName, "Handle", "Knob", "Hinge", "Threshold", "Guide", "Rail"))
-        {
-            return GetTransparentProfileMaterial("WhiteDoor_SatinMetal", new Color(0.68f, 0.69f, 0.66f, WhiteDoorAlpha), 0.35f, 0.42f);
-        }
-
-        if (ContainsAny(partName, "Seal", "RecessLine", "Trim", "Mullion"))
-        {
-            return GetTransparentProfileMaterial("WhiteDoor_LightSeal", new Color(0.72f, 0.73f, 0.69f, WhiteDoorAlpha), 0.0f, 0.38f);
-        }
-
-        if (ContainsAny(partName, "Frame"))
-        {
-            return GetTransparentProfileMaterial("WhiteDoor_Frame", new Color(0.91f, 0.90f, 0.84f, WhiteDoorAlpha), 0.0f, 0.36f);
-        }
-
-        return GetTransparentProfileMaterial("WhiteDoor_Panel", new Color(0.86f, 0.85f, 0.79f, WhiteDoorAlpha), 0.0f, 0.42f);
-    }
-
-    private static Material ResolveEntranceDoorMaterial(string partName, string activeProfileKey)
-    {
-        if (ContainsAny(partName, "Keypad"))
-        {
-            return GetProfileMaterial("EntranceDoor_KeypadBlack", new Color(0.04f, 0.045f, 0.05f, 1f), 0.25f, 0.65f);
-        }
-
-        // The inner lock body is black like the keypad, as on E004; its handle is brushed metal.
-        if (ContainsAny(partName, "InnerLock_Body"))
-        {
-            return GetProfileMaterial("EntranceDoor_KeypadBlack", new Color(0.04f, 0.045f, 0.05f, 1f), 0.25f, 0.65f);
-        }
-
-        if (ContainsAny(partName, "Lock", "Handle", "Hinge", "DoorPlaque", "TopCloser", "Threshold"))
-        {
-            return GetProfileMaterial("EntranceDoor_BrushedMetal", new Color(0.63f, 0.66f, 0.66f, 1f), 0.65f, 0.42f);
-        }
-
-        if (ContainsAny(partName, "DoorSlab_MainPanel"))
-        {
-            return GetProfileMaterial("EntranceDoor_DarkMainPanel", new Color(0.31f, 0.31f, 0.30f, 1f), 0.15f, 0.48f);
-        }
-
-        if (ContainsAny(partName, "VerticalAccent_LeftPanel"))
-        {
-            return GetProfileMaterial("EntranceDoor_LightSidePanel", new Color(0.70f, 0.71f, 0.69f, 1f), 0.2f, 0.38f);
-        }
-
-        // E003 has a light grey-white frame; the other entrance doors keep the dark one.
-        if (ContainsAny(partName, "Frame") &&
-            string.Equals(activeProfileKey, ParametricOpeningProfileKeys.SingleEntranceDoor, StringComparison.Ordinal))
-        {
-            return GetProfileMaterial("EntranceDoor_GreyWhiteFrame", new Color(0.85f, 0.85f, 0.83f, 1f), 0.0f, 0.35f);
-        }
-
-        if (ContainsAny(partName, "Frame", "Seal", "VerticalTrim", "RecessLine"))
-        {
-            return GetProfileMaterial("EntranceDoor_DarkTrim", new Color(0.12f, 0.125f, 0.12f, 1f), 0.25f, 0.35f);
-        }
-
-        return GetProfileMaterial("EntranceDoor_DefaultGray", new Color(0.55f, 0.56f, 0.55f, 1f), 0.1f, 0.35f);
+        var color = new Color(spec.R, spec.G, spec.B, spec.A);
+        return GetResourceProfileMaterial(spec.ResourcePath) ??
+               (spec.Transparent
+                   ? GetTransparentProfileMaterial(spec.Name, color, spec.Metallic, spec.Smoothness)
+                   : GetProfileMaterial(spec.Name, color, spec.Metallic, spec.Smoothness));
     }
 
     private static Material GetResourceProfileMaterial(string resourcePath)

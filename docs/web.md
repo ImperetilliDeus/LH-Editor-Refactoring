@@ -355,7 +355,7 @@
   - 문·창: 카탈로그 모델을 편집기처럼 놓습니다. 위치는 문·창 가운데(벽 중심선, 높이의 가운데)이고, 앞면 방향(뒤집기 포함)을 따라 돌린 뒤 모델을 Y축으로 -90° 돌립니다. 일반 모델(F001·W001·S001)은 크기 ÷ 기준 크기로 늘리고, 파라메트릭 모델 12종은 부품마다 위치·크기·회전·표시를 정합니다(환기창 날개, 난간 살 수도 크기에 따라 바뀜). 모델이 없는 문·창은 반투명 판입니다(문 갈색, 창 하늘색).
     - 부품 계산은 코어의 `ParametricOpeningSolver`입니다. 편집기 `ParametricOpeningModel.ApplyOpeningSize`와 같은 순서(부품 원래 크기, 프로필 배치, 날개 복제, 일반 늘이기와 난간 살)를 프리팹 원래 상태에서 한 번 계산합니다. 편집기 `ParametricOpeningModel`도 같은 solver를 쓰고(인스턴스의 부품을 넘기고 결과 자세를 적용), 편집기 golden(`parametric-*.txt`)은 EditMode `ParametricOpeningLayoutGoldenTests`와 웹 테스트 `ParametricOpeningSolverGoldenTests`가 함께 확인합니다.
     - 모델 위치 계산은 `web/LH.Web.Plan/OpeningModelPose.cs`가 하고, 평면도 데이터의 문·창에 모델 경로(`model`), 프리팹 루트의 월드 행렬(`modelMatrix`), 부품 자세(`modelParts`)로 넣습니다.
-    - 편집기가 프로필별로 바꾸는 재질(`ParametricOpeningModel.MaterialRules`)은 아직 반영하지 않아 프리팹 원래 재질로 보입니다.
+    - 문과 흰 2짝 창(S003)은 편집기처럼 프로필 재질로 칠합니다. 부품 이름으로 재질을 고르는 규칙은 코어 `ParametricOpeningPartMaterials`이고, 편집기(`ParametricOpeningMaterialRules`)도 같은 규칙으로 Unity 재질을 만듭니다. 평면도 데이터의 부품마다 `material`(이름, sRGB 색과 알파, metallic, smoothness, 반투명 여부)이 들어가며 없으면 모델 원래 재질입니다. 흰 문(F002·S002)과 유리는 반투명입니다. 그 밖의 모델(환기창, 난간, 일반 모델)은 원래 재질 그대로입니다.
   - 방 바닥: 방 외곽선에 바닥 재질 그림을 같은 방식으로 깝니다. 천장은 없습니다.
   - 가구: 카탈로그 모델(프리팹을 GLB로 내보낸 것)을 문서의 위치·회전·크기대로 놓습니다. 모델이 없는 가구는 카탈로그 상자 높이의 반투명 빨간 상자입니다.
 - 끌어서 돌리고, 오른쪽 끌기로 옮기고, 휠로 확대합니다. 처음 열 때 남서쪽 위에서 전체가 보이게 맞춥니다.

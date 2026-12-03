@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { FloorPlan, PlanFurniture, PlanOpening, PlanPoint, PlanSurfaceTexture } from './types';
+import type { FloorPlan, PlanFurniture, PlanOpening, PlanPartMaterial, PlanPoint, PlanSurfaceTexture } from './types';
 
 interface View3DProps {
   plan: FloorPlan;
@@ -283,6 +283,14 @@ function addOpeningModel(group: THREE.Group, opening: PlanOpening, render: () =>
           node.quaternion.set(-x, -y, z, w);
           node.scale.set(part.scale.x, part.scale.y, part.scale.z);
           node.visible = part.active;
+          if (part.material) {
+            const material = partMaterial(part.material);
+            node.traverse((object) => {
+              if (object instanceof THREE.Mesh) {
+                object.material = material;
+              }
+            });
+          }
         }
       }
 
@@ -292,6 +300,28 @@ function addOpeningModel(group: THREE.Group, opening: PlanOpening, render: () =>
     .catch(() => {
       // A missing or broken model leaves the opening empty; the plan still shows it.
     });
+}
+
+const partMaterials = new Map<string, THREE.MeshStandardMaterial>();
+
+// A door or window profile's part paint, made once per page and shared like the models. See-through parts blend
+// without writing depth, as the editor's transparent profile materials do.
+function partMaterial(paint: PlanPartMaterial): THREE.MeshStandardMaterial {
+  let material = partMaterials.get(paint.name);
+  if (!material) {
+    const [r, g, b, a] = paint.color;
+    material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setRGB(r, g, b, THREE.SRGBColorSpace),
+      metalness: paint.metallic,
+      roughness: 1 - paint.smoothness,
+      transparent: paint.transparent,
+      opacity: paint.transparent ? a : 1,
+      depthWrite: !paint.transparent,
+    });
+    partMaterials.set(paint.name, material);
+  }
+
+  return material;
 }
 
 // Loads the piece's GLB once per page and places a copy with the piece's world transform. The model is in the

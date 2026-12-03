@@ -57,6 +57,7 @@ namespace LH.Web.Plan
                     sources.Add(part.ToSource());
                 }
 
+                string profileKey = ParametricOpeningProfiles.NormalizeProfileKey(type.parametricProfileKey);
                 List<ParametricPartPose> poses = ParametricOpeningSolver.Solve(
                     type.parametricProfileKey,
                     type.usesBlenderLocalAxes,
@@ -81,6 +82,7 @@ namespace LH.Web.Plan
                         Position = PlanVector3.From(pose.Position),
                         Rotation = new List<float> { (float)rotation.x, (float)rotation.y, (float)rotation.z, (float)rotation.w },
                         Scale = PlanVector3.From(pose.Scale),
+                        Material = PlanPartMaterial.From(ParametricOpeningPartMaterials.Resolve(pose.Name, profileKey)),
                     });
                 }
             }
