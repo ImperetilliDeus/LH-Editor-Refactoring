@@ -193,6 +193,20 @@ public class FurnitureEditSessionTests
     }
 
     [Test]
+    public void BuildPlan_GivesAPlacedPieceTheHeightsOfItsCatalogBox()
+    {
+        EditSession session = SessionWithRoom();
+        session.BeginFurniturePlacement(SomeItem().code, "");
+        session.PreviewFurniture(new Vector3(100f, 0f, 100f));
+        session.CommitFurniture();
+
+        PlanFurniture piece = session.BuildPlan().Furniture[0];
+
+        Assert.That(piece.Footprint.Count, Is.EqualTo(4));
+        Assert.That(piece.TopY, Is.GreaterThan(piece.BottomY), "the 3D view stands the footprint up this high");
+    }
+
+    [Test]
     public void EditApi_ListsThePiecesAndShowsThePreview()
     {
         EditApi.New();

@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { loadCore, type ExportMode, type LhCore } from './core/lhCore';
 import { PlanCanvas, type EditTool } from './plan/PlanCanvas';
+
+// three.js is a separate download, fetched the first time the 3D view opens.
+const View3D = lazy(() => import('./plan/View3D').then((module) => ({ default: module.View3D })));
 import { FurnitureMenu, FurniturePanel } from './plan/FurniturePanel';
 import { OpeningPanel } from './plan/OpeningPanel';
 import { OverlayCalibrationDialog, type OverlayCalibration } from './overlay/OverlayCalibrationDialog';
@@ -72,6 +75,8 @@ export function App() {
   const [error, setError] = useState('');
   const [messages, setMessages] = useState<string[]>([]);
   const [tool, setTool] = useState<EditTool>('select');
+  // The 3D view in place of the plan; the plan stays mounted underneath so its zoom and drawing state survive.
+  const [showing3D, setShowing3D] = useState(false);
   const [fitKey, setFitKey] = useState(0);
   const [openingTypes, setOpeningTypes] = useState<PlanOpeningType[]>([]);
   const [roomTypes, setRoomTypes] = useState<string[]>([]);
@@ -742,6 +747,15 @@ export function App() {
             가구
           </button>
         </div>
+        <button
+          type="button"
+          className={`tool-button${showing3D ? ' active' : ''}`}
+          disabled={!plan}
+          title="벽·문·창·바닥·가구를 모양만 3D로 봅니다. 편집은 평면도에서 합니다."
+          onClick={() => setShowing3D(!showing3D)}
+        >
+          {showing3D ? '평면도' : '3D 보기'}
+        </button>
         <span className="toolbar-separator" />
         <button type="button" className="export-button" disabled={!editor} onClick={() => handleExport('legacy')}>
           내보내기 (legacy)
@@ -756,6 +770,12 @@ export function App() {
         </span>
       </header>
       <main className="workspace">
+        {showing3D && plan && (
+          <Suspense fallback={<div className="view-3d">3D 보기를 불러오는 중…</div>}>
+            <View3D plan={plan} />
+          </Suspense>
+        )}
+        <div className="plan-switch" style={{ display: showing3D && plan ? 'none' : 'contents' }}>
         <PlanCanvas
           plan={plan}
           editor={editor}
@@ -769,6 +789,7 @@ export function App() {
           onResult={handleResult}
           onFurniturePlacementEnded={() => setPlacingCode('')}
         />
+        </div>
         <div className="panel-resizer" role="separator" aria-orientation="vertical" aria-label="패널 폭 조절" onPointerDown={handleResizeStart} />
         <aside className="side-panel" style={{ width: panelWidth }}>
           {fileName && <h2>{fileName}</h2>}

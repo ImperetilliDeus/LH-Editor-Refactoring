@@ -1536,6 +1536,9 @@ namespace LH.Web.Plan
                 {
                     planPiece.DisplayName = string.IsNullOrWhiteSpace(item.displayName) ? item.prefabName : item.displayName;
                     planPiece.Footprint = ToPlanPoints(LhWebFurnitureGeometry.Footprint(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3()));
+                    Bounds bounds = LhWebFurnitureGeometry.WorldBounds(item, piece.position.ToVector3(), piece.eulerAngles.ToVector3(), piece.localScale.ToVector3());
+                    planPiece.BottomY = bounds.min.y;
+                    planPiece.TopY = bounds.max.y;
                 }
             }
 

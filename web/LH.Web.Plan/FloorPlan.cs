@@ -114,6 +114,9 @@ namespace LH.Web.Plan
         public int DefectCount { get; set; }
         // The floor outline when the catalog knows the piece (editing only); empty otherwise.
         public List<PlanPoint> Footprint { get; set; } = new List<PlanPoint>();
+        // The world heights of the piece's catalog box with the footprint (editing only; both 0 otherwise).
+        public float BottomY { get; set; }
+        public float TopY { get; set; }
         public string CatalogCode { get; set; } = string.Empty;
         public string ExportCode { get; set; } = string.Empty;
         public PlanPoint Position { get; set; } = new PlanPoint();

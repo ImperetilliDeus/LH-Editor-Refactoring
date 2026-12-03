@@ -78,6 +78,27 @@ body,
   overflow: hidden;
 }
 
+.view-3d {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.view-3d canvas {
+  display: block;
+}
+
+.view-3d-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: #555;
+  pointer-events: none;
+}
+
 .plan-canvas canvas {
   display: block;
   touch-action: none;

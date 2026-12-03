@@ -68,6 +68,9 @@ export interface PlanFurniture {
   defectCount: number;
   // Floor outline when the catalog knows the piece; empty otherwise.
   footprint: PlanPoint[];
+  // World heights of the piece's catalog box, with the footprint (editing only).
+  bottomY: number;
+  topY: number;
   catalogCode: string;
   exportCode: string;
   position: PlanPoint;
