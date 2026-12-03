@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { FloorPlan, PlanFinish, PlanFurniture, PlanOpening, PlanPartMaterial, PlanPoint, PlanSurfaceTexture } from './types';
 
 interface View3DProps {
@@ -16,10 +17,12 @@ interface View3DProps {
 // wall material, doors and windows as their catalog models, room floors in their floor material with the room
 // finishes (ceilings seen only from below, so looking down from above is not blocked), and furniture as its catalog
 // model (GLB exported from the prefab), or as its catalog box stood up on its floor outline when it has none. World units as the editor's (1 = 100 mm); Unity's left-handed X, Y, Z show as three.js X, Y, -Z so the plan
-// is not mirrored. Drag turns, right-drag pans, the wheel zooms.
+// is not mirrored. Drag turns, right-drag pans, the wheel zooms. Light comes from the sky, a sun that casts soft
+// shadows over the whole plan (walls, doors and windows, furniture and baseboards cast them; see-through parts and
+// ceilings do not), and a soft room environment that metal and glass reflect.
 export function View3D({ plan, textures, finishes }: View3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; scene: THREE.Scene; render(): void } | null>(null);
+  const viewRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; scene: THREE.Scene; sun: THREE.DirectionalLight; render(): void; refresh(): void } | null>(null);
   const contentRef = useRef<THREE.Group | null>(null);
   const framedRef = useRef(false);
 
@@ -31,18 +34,36 @@ export function View3D({ plan, textures, finishes }: View3DProps) {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(window.devicePixelRatio || 1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // The sun and the plan stand still while the camera turns, so the shadows are drawn again only when the content
+    // changes or a model or picture arrives (refresh), not on every turn.
+    renderer.shadowMap.autoUpdate = false;
     host.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(Colors.background);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 2.4));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-    sun.position.set(0.6, 1, 0.35);
+    const environment = new THREE.PMREMGenerator(renderer);
+    const environmentMap = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+    environment.dispose();
+    scene.environment = environmentMap;
+    scene.environmentIntensity = Lighting.environment;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, Lighting.sky));
+    const sun = new THREE.DirectionalLight(0xfff6e8, Lighting.sun);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(Lighting.shadowMapSize, Lighting.shadowMapSize);
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.05;
     scene.add(sun);
+    scene.add(sun.target);
     const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 10000);
     const controls = new OrbitControls(camera, renderer.domElement);
     const render = () => renderer.render(scene, camera);
+    const refresh = () => {
+      renderer.shadowMap.needsUpdate = true;
+      render();
+    };
     controls.addEventListener('change', render);
-    viewRef.current = { renderer, camera, controls, scene, render };
+    viewRef.current = { renderer, camera, controls, scene, sun, render, refresh };
 
     const resize = () => {
       const width = Math.max(1, host.clientWidth);
@@ -61,6 +82,7 @@ export function View3D({ plan, textures, finishes }: View3DProps) {
       controls.dispose();
       disposeGroup(contentRef.current);
       contentRef.current = null;
+      environmentMap.dispose();
       renderer.dispose();
       host.removeChild(renderer.domElement);
       viewRef.current = null;
@@ -79,15 +101,17 @@ export function View3D({ plan, textures, finishes }: View3DProps) {
       disposeGroup(contentRef.current);
     }
 
-    const content = buildScene(plan, textures, finishes, view.render);
+    const content = buildScene(plan, textures, finishes, view.refresh);
+    applyShadows(content);
     view.scene.add(content);
+    fitSun(view.sun, content);
     contentRef.current = content;
     if (!framedRef.current) {
       frame(view.camera, view.controls, content);
       framedRef.current = true;
     }
 
-    view.render();
+    view.refresh();
   }, [plan, textures, finishes]);
 
   return (
@@ -108,6 +132,50 @@ const Colors = {
   ceiling: 0xf2f2ef,
   furniture: 0xc0392b,
 };
+
+const Lighting = {
+  sky: 2.4,
+  sun: 1.8,
+  environment: 0.25,
+  shadowMapSize: 2048,
+  // Where the sun stands, seen from the plan's centre (three.js axes: up is Y).
+  sunDirection: new THREE.Vector3(0.6, 1, 0.35).normalize(),
+};
+
+// Casting and receiving shadows: every mesh receives them; see-through ones, and those marked (floors and
+// ceilings, which would otherwise darken every room under a sun from above), cast none. Models call this as they
+// load.
+function applyShadows(object: THREE.Object3D) {
+  object.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      const materials: THREE.Material[] = Array.isArray(child.material) ? child.material : [child.material];
+      child.receiveShadow = true;
+      child.castShadow = !child.userData.castsNoShadow && materials.every((material) => !material.transparent);
+    }
+  });
+}
+
+// Points the sun at the plan's centre from far enough away, with its shadow box just covering the plan.
+function fitSun(sun: THREE.DirectionalLight, content: THREE.Group) {
+  const box = new THREE.Box3().setFromObject(content);
+  if (box.isEmpty()) {
+    return;
+  }
+
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(box.getSize(new THREE.Vector3()).length() * 0.5, 10);
+  sun.target.position.copy(center);
+  sun.position.copy(center).addScaledVector(Lighting.sunDirection, radius * 2);
+  const shadowCamera = sun.shadow.camera;
+  shadowCamera.left = -radius;
+  shadowCamera.right = radius;
+  shadowCamera.top = radius;
+  shadowCamera.bottom = -radius;
+  shadowCamera.near = radius * 0.5;
+  shadowCamera.far = radius * 3.5;
+  shadowCamera.updateProjectionMatrix();
+  sun.target.updateMatrixWorld();
+}
 
 // The floors' height, as the editor shows them (RoomVisualizer.FloorWorldY) and the export writes them; baseboards and
 // thresholds stand on it.
@@ -173,6 +241,7 @@ function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], finishes: P
       const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape), surfaces.get('Floor', room.floorTextureCode, Colors.floor, true));
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = FloorLift;
+      floor.userData.castsNoShadow = true;
       group.add(floor);
     }
   }
@@ -277,7 +346,9 @@ function addFinishes(group: THREE.Group, finishes: PlanFinish[], surfaces: Surfa
         break;
     }
 
-    group.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.userData.castsNoShadow = finish.kind === 'ceiling';
+    group.add(mesh);
   }
 }
 
@@ -384,6 +455,7 @@ function addOpeningModel(group: THREE.Group, opening: PlanOpening, render: () =>
         }
       }
 
+      applyShadows(instance);
       holder.add(instance);
       render();
     })
@@ -428,7 +500,9 @@ function addModel(group: THREE.Group, piece: PlanFurniture, render: () => void) 
   group.add(holder);
   loading
     .then((model) => {
-      holder.add(model.clone(true));
+      const instance = model.clone(true);
+      applyShadows(instance);
+      holder.add(instance);
       render();
     })
     .catch(() => {
