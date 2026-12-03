@@ -192,6 +192,7 @@ export interface EditResult {
   furnitureItems: PlanFurnitureItem[] | null;
   defectOptions: PlanDefectOption[] | null;
   surfaceTextures: PlanSurfaceTexture[] | null;
+  finishes: PlanFinish[] | null;
   // DWG/DXF import: the drawing's layers with their default ticks, the CAD scale to start with, parser warnings.
   cadLayers: PlanCadLayer[] | null;
   // The drawing overlay: a solved calibration, or the calibration panel's starting values.
@@ -277,6 +278,18 @@ export interface PlanRasterOpening {
 export interface PlanCadLayer {
   name: string;
   ticked: boolean;
+}
+
+// A room finish mesh for the 3D view (EditApi PlanFinish) in Unity world space: positions x, y, z and uvs u, v per
+// vertex, triangles wound as Unity draws them; ceilings carry their ceiling material code and wall finishes their
+// wall material code (their UVs at 0.01 texture units per world unit).
+export interface PlanFinish {
+  kind: 'ceiling' | 'baseboard' | 'threshold' | 'wallFinish';
+  roomIndex: number;
+  textureCode: string;
+  positions: number[];
+  uvs: number[];
+  triangles: number[];
 }
 
 // A wall, floor or ceiling material the pickers offer (EditApi.cs PlanSurfaceTexture); image is below public/.

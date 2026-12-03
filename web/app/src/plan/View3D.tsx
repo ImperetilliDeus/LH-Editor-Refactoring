@@ -2,20 +2,22 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { FloorPlan, PlanFurniture, PlanOpening, PlanPartMaterial, PlanPoint, PlanSurfaceTexture } from './types';
+import type { FloorPlan, PlanFinish, PlanFurniture, PlanOpening, PlanPartMaterial, PlanPoint, PlanSurfaceTexture } from './types';
 
 interface View3DProps {
   plan: FloorPlan;
   // The catalog's wall, floor and ceiling materials, for the walls' and floors' pictures.
   textures: PlanSurfaceTexture[];
+  // Ceilings, baseboards, threshold stones and door sills, and wall finishes, as the export makes them.
+  finishes: PlanFinish[];
 }
 
 // The plan in 3D: walls split around their doors and windows (with the wall below and above each opening) in their
-// wall material, doors and windows as see-through panels, room floors in their floor material, and furniture as
-// its catalog model (GLB exported from the prefab), or as its catalog box stood up on its floor outline when it has
-// none. World units as the editor's (1 = 100 mm); Unity's left-handed X, Y, Z show as three.js X, Y, -Z so the plan
+// wall material, doors and windows as their catalog models, room floors in their floor material with the room
+// finishes (ceilings seen only from below, so looking down from above is not blocked), and furniture as its catalog
+// model (GLB exported from the prefab), or as its catalog box stood up on its floor outline when it has none. World units as the editor's (1 = 100 mm); Unity's left-handed X, Y, Z show as three.js X, Y, -Z so the plan
 // is not mirrored. Drag turns, right-drag pans, the wheel zooms.
-export function View3D({ plan, textures }: View3DProps) {
+export function View3D({ plan, textures, finishes }: View3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<{ renderer: THREE.WebGLRenderer; camera: THREE.PerspectiveCamera; controls: OrbitControls; scene: THREE.Scene; render(): void } | null>(null);
   const contentRef = useRef<THREE.Group | null>(null);
@@ -77,7 +79,7 @@ export function View3D({ plan, textures }: View3DProps) {
       disposeGroup(contentRef.current);
     }
 
-    const content = buildScene(plan, textures, view.render);
+    const content = buildScene(plan, textures, finishes, view.render);
     view.scene.add(content);
     contentRef.current = content;
     if (!framedRef.current) {
@@ -86,7 +88,7 @@ export function View3D({ plan, textures }: View3DProps) {
     }
 
     view.render();
-  }, [plan, textures]);
+  }, [plan, textures, finishes]);
 
   return (
     <div className="view-3d" ref={hostRef}>
@@ -103,16 +105,21 @@ const Colors = {
   door: 0x8a5a2b,
   window: 0x8fc3ea,
   floor: 0xc9b89a,
+  ceiling: 0xf2f2ef,
   furniture: 0xc0392b,
 };
 
-// Lift of the floors off the ground, so walls standing on it do not flicker against them.
-const FloorLift = 0.02;
+// The floors' height, as the editor shows them (RoomVisualizer.FloorWorldY) and the export writes them; baseboards and
+// thresholds stand on it.
+const FloorLift = 0.1;
+// The editor's baseboard and threshold stone colours (BaseboardManager), in sRGB.
+const BaseboardColor = [0.95, 0.95, 0.93];
+const ThresholdColor = [0.86, 0.85, 0.82];
 // The editor lays wall and floor pictures out at 0.01 texture units per world unit; the material's tiling repeats
 // the picture that many times within one texture unit.
 const TextureUnitsPerWorldUnit = 0.01;
 
-function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], render: () => void): THREE.Group {
+function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], finishes: PlanFinish[], render: () => void): THREE.Group {
   const group = new THREE.Group();
   const surfaces = new SurfaceMaterials(textures, render);
   const edgeMaterial = new THREE.MeshLambertMaterial({ color: Colors.wallEdge });
@@ -170,6 +177,8 @@ function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], render: () 
     }
   }
 
+  addFinishes(group, finishes, surfaces);
+
   for (const piece of plan.furniture) {
     if (piece.model) {
       addModel(group, piece, render);
@@ -210,6 +219,87 @@ class SurfaceMaterials {
 
     return material;
   }
+}
+
+// The room finishes, seen through the Z mirror (z negated, triangles wound the other way so their fronts stay).
+// Ceilings take their ceiling material laid out like the floors and show only from below; wall finishes take their
+// wall material (their UVs are in the editor's texture units, the shared textures repeat per world unit).
+function addFinishes(group: THREE.Group, finishes: PlanFinish[], surfaces: SurfaceMaterials) {
+  const baseboard = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(BaseboardColor[0], BaseboardColor[1], BaseboardColor[2], THREE.SRGBColorSpace) });
+  const threshold = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(ThresholdColor[0], ThresholdColor[1], ThresholdColor[2], THREE.SRGBColorSpace) });
+  for (const finish of finishes) {
+    const count = finish.positions.length / 3;
+    if (count < 3 || finish.triangles.length < 3) {
+      continue;
+    }
+
+    const positions = new Float32Array(count * 3);
+    const uvs = new Float32Array(count * 2);
+    for (let i = 0; i < count; i++) {
+      const x = finish.positions[i * 3];
+      const z = finish.positions[i * 3 + 2];
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = finish.positions[i * 3 + 1];
+      positions[i * 3 + 2] = -z;
+      if (finish.kind === 'ceiling') {
+        uvs[i * 2] = x;
+        uvs[i * 2 + 1] = z;
+      } else {
+        uvs[i * 2] = (finish.uvs[i * 2] ?? 0) / TextureUnitsPerWorldUnit;
+        uvs[i * 2 + 1] = (finish.uvs[i * 2 + 1] ?? 0) / TextureUnitsPerWorldUnit;
+      }
+    }
+
+    const indices: number[] = [];
+    for (let t = 0; t + 2 < finish.triangles.length; t += 3) {
+      indices.push(finish.triangles[t], finish.triangles[t + 2], finish.triangles[t + 1]);
+    }
+
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    let material: THREE.Material;
+    switch (finish.kind) {
+      case 'ceiling':
+        material = ceilingMaterial(surfaces, finish.textureCode, facesUp(positions, indices));
+        break;
+      case 'wallFinish':
+        material = surfaces.get('Wall', finish.textureCode, Colors.wall);
+        break;
+      case 'threshold':
+        material = threshold;
+        break;
+      default:
+        material = baseboard;
+        break;
+    }
+
+    group.add(new THREE.Mesh(geometry, material));
+  }
+}
+
+// The ceiling material showing on the side that faces down.
+function ceilingMaterial(surfaces: SurfaceMaterials, code: string, frontFacesUp: boolean): THREE.Material {
+  const shared = surfaces.get('Ceiling', code, Colors.ceiling) as THREE.MeshLambertMaterial;
+  const material = shared.clone();
+  material.side = frontFacesUp ? THREE.BackSide : THREE.FrontSide;
+  return material;
+}
+
+function facesUp(positions: Float32Array, indices: number[]): boolean {
+  const corner = (index: number) => new THREE.Vector3(positions[index * 3], positions[index * 3 + 1], positions[index * 3 + 2]);
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    const a = corner(indices[t]);
+    const normal = new THREE.Vector3().subVectors(corner(indices[t + 1]), a).cross(new THREE.Vector3().subVectors(corner(indices[t + 2]), a));
+    if (normal.lengthSq() > 1e-12) {
+      return normal.y > 0;
+    }
+  }
+
+  return true;
 }
 
 const textureCache = new Map<string, THREE.Texture>();

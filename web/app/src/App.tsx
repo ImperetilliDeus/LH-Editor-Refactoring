@@ -102,6 +102,8 @@ export function App() {
 
   const core = coreState.status === 'ready' ? coreState.core : null;
   const editor = core && plan ? core.editor : null;
+  // The room finishes the 3D view draws, made from the document only while it shows.
+  const finishes = useMemo(() => (showing3D && editor ? editor.finishes() : []), [showing3D, editor, plan]);
 
   // The text the document had when it was last opened, started or saved; null when it was never saved (an import).
   const savedText = useRef<string | null>(null);
@@ -772,7 +774,7 @@ export function App() {
       <main className="workspace">
         {showing3D && plan && (
           <Suspense fallback={<div className="view-3d">3D 보기를 불러오는 중…</div>}>
-            <View3D plan={plan} textures={surfaceTextures} />
+            <View3D plan={plan} textures={surfaceTextures} finishes={finishes} />
           </Suspense>
         )}
         <div className="plan-switch" style={{ display: showing3D && plan ? 'none' : 'contents' }}>

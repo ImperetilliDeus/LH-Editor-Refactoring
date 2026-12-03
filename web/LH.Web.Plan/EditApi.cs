@@ -22,6 +22,8 @@ namespace LH.Web.Plan
         public List<string>? RoomTypes { get; set; }
         public List<PlanFurnitureItem>? FurnitureItems { get; set; }
         public List<PlanSurfaceTexture>? SurfaceTextures { get; set; }
+        // The room finishes for the 3D view: ceilings, baseboards, threshold stones and door sills, wall finishes.
+        public List<PlanFinish>? Finishes { get; set; }
         // DWG/DXF import: the drawing's layers with their default ticks, the CAD scale the dialog starts with, and
         // the parser's warnings after an import.
         public List<PlanCadLayer>? CadLayers { get; set; }
@@ -931,6 +933,16 @@ namespace LH.Web.Plan
                     ? "1° 안으로 기운 벽이 없어 바꾼 것이 없습니다."
                     : $"벽 {result.ChangedWallCount}개를 곧게 폈습니다. 가장 많이 움직인 끝은 {result.MaxMoveMillimeters:0.#} mm입니다.";
                 return done;
+            });
+        }
+
+        // Ceilings, baseboards, threshold stones and door sills, and wall finishes, as the export makes them now.
+        public static string Finishes()
+        {
+            return Run(() =>
+            {
+                List<PlanFinish>? finishes = Session.Finishes(out string error);
+                return finishes != null ? new EditResult { Ok = true, Finishes = finishes } : Fail("마감 면을 만들 수 없습니다: " + error);
             });
         }
 

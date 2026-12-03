@@ -178,6 +178,20 @@ namespace LH.Web.Plan
         }
     }
 
+    // A room finish mesh for the 3D view (EditSession.Finishes) in Unity world space: kind is ceiling, baseboard,
+    // threshold or wallFinish; positions are x, y, z per vertex, uvs u, v per vertex (wall finishes in the editor's
+    // 0.01 texture units per world unit), triangles wound as Unity draws them; textureCode is the ceiling's ceiling
+    // material or the wall finish's wall material, empty for baseboards and thresholds.
+    public sealed class PlanFinish
+    {
+        public string Kind { get; set; } = string.Empty;
+        public int RoomIndex { get; set; }
+        public string TextureCode { get; set; } = string.Empty;
+        public List<float> Positions { get; set; } = new List<float>();
+        public List<float> Uvs { get; set; } = new List<float>();
+        public List<int> Triangles { get; set; } = new List<int>();
+    }
+
     // A Unity world vector (X, Y up, Z).
     public sealed class PlanVector3
     {

@@ -86,6 +86,9 @@ namespace LH.Web.Interop
         public static string EditSave() => EditApi.Save();
 
         [JSExport]
+        public static string EditFinishes() => EditApi.Finishes();
+
+        [JSExport]
         public static string EditSplitWall(int wallIndex, double x, double y) => EditApi.SplitWall(wallIndex, x, y);
 
         [JSExport]

@@ -267,6 +267,20 @@ failed ||= broken.ok;
   failed ||= !ok;
 }
 
+// 3D room finishes: the real work state gets a ceiling per room and baseboards, thresholds and wall finishes.
+{
+  const opened = JSON.parse(core.EditOpen(readFileSync(join(goldenDir, 'real-0805.lhscene'), 'utf8')));
+  const result = opened.ok ? JSON.parse(core.EditFinishes()) : { ok: false, error: opened.error };
+  const kinds = {};
+  for (const finish of result.ok ? result.finishes : []) {
+    kinds[finish.kind] = (kinds[finish.kind] ?? 0) + 1;
+  }
+
+  const ok = result.ok && kinds.ceiling === 12 && kinds.baseboard > 0 && kinds.threshold > 0 && kinds.wallFinish > 0;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} 3D finishes ${result.ok ? JSON.stringify(kinds) : result.error}`);
+  failed ||= !ok;
+}
+
 // DWG/DXF import: read each fixture drawing as bytes, list its layers, import the wall layer, save, and reopen.
 // The trimmed build must keep ACadSharp's reflection working.
 for (const name of ['walls.dxf', 'walls.dwg']) {

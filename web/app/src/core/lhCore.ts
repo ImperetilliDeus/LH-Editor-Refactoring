@@ -1,6 +1,7 @@
 import type {
   EditResult,
   PlanDefectOption,
+  PlanFinish,
   PlanFurnitureItem,
   PlanLoadResult,
   PlanOpeningType,
@@ -45,6 +46,7 @@ interface LhCoreExports {
   EditSetThickness(thickness: number): string;
   EditSetWallTexture(code: string): string;
   EditSurfaceTextures(): string;
+  EditFinishes(): string;
   EditSave(): string;
   EditSplitWall(wallIndex: number, x: number, y: number): string;
   EditFurnitureItems(): string;
@@ -137,6 +139,8 @@ export interface LhEditor {
   setThickness(thickness: number): EditResult;
   setWallTexture(code: string): EditResult;
   surfaceTextures(): PlanSurfaceTexture[];
+  // Ceilings, baseboards, threshold stones and door sills, and wall finishes for the 3D view.
+  finishes(): PlanFinish[];
   save(): EditResult;
   splitWall(wallIndex: number, point: PlanPoint): EditResult;
   furnitureItems(): PlanFurnitureItem[];
@@ -272,6 +276,7 @@ function createEditor(core: LhCoreExports): LhEditor {
     setThickness: (thickness) => parse(core.EditSetThickness(thickness)),
     setWallTexture: (code) => parse(core.EditSetWallTexture(code)),
     surfaceTextures: () => parse(core.EditSurfaceTextures()).surfaceTextures ?? [],
+    finishes: () => parse(core.EditFinishes()).finishes ?? [],
     save: () => parse(core.EditSave()),
     splitWall: (wallIndex, point) => parse(core.EditSplitWall(wallIndex, point.x, point.y)),
     furnitureItems: () => parse(core.EditFurnitureItems()).furnitureItems ?? [],
