@@ -138,6 +138,8 @@ export function PlanCanvas({
   const [cursor, setCursor] = useState<PlanPoint | null>(null);
   // What the wall drawing cursor snapped to.
   const [drawSnap, setDrawSnap] = useState<PlanSnap | null>(null);
+  // The wall length being typed while drawing, in millimetres; empty when none.
+  const [lengthText, setLengthText] = useState('');
   // Where the dragged handle snapped, while it is dragged.
   const [handleSnap, setHandleSnap] = useState<SnappedPoint | null>(null);
   const [pointerWall, setPointerWall] = useState(-1);
@@ -191,9 +193,51 @@ export function PlanCanvas({
     setRoomDraft([]);
   }, [tool, fitKey]);
 
-  // Esc drops what is being drawn; Enter closes a room outline of three or more points.
+  // A typed length belongs to the line it was typed for.
+  useEffect(() => {
+    setLengthText('');
+  }, [anchor, tool, fitKey]);
+
+  // Esc drops what is being drawn; Enter closes a room outline of three or more points. While a wall line is being
+  // drawn, digits type its length (mm): Enter lays the wall that long toward the pointer, Backspace edits and Esc
+  // drops only the typed length. Keys typed into a page field are left alone.
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return;
+      }
+
+      if (tool === 'draw' && anchor && !event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (/^[0-9.]$/.test(event.key)) {
+          event.preventDefault();
+          setLengthText((current) => (current.length < 8 && !(event.key === '.' && current.includes('.')) ? current + event.key : current));
+          return;
+        }
+
+        if (event.key === 'Backspace' && lengthText) {
+          event.preventDefault();
+          setLengthText(lengthText.slice(0, -1));
+          return;
+        }
+
+        if (event.key === 'Escape' && lengthText) {
+          setLengthText('');
+          return;
+        }
+
+        if (event.key === 'Enter' && lengthText) {
+          event.preventDefault();
+          const end = cursor ? typedEnd(anchor, cursor, lengthText) : null;
+          if (end && editor && apply(editor.addWall(anchor, end)).ok) {
+            setAnchor(end);
+            setCursor(end);
+          }
+
+          return;
+        }
+      }
+
       if (event.key === 'Escape') {
         setAnchor(null);
         setRoomDraft([]);
@@ -228,7 +272,8 @@ export function PlanCanvas({
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     drawPlan(context, size.width, size.height, plan, view, { tab: roomWallTab, hoveredWall: hoveredWall >= 0 ? hoveredWall : picking ? pointerWall : -1 }, overlay);
     if (tool === 'draw' && cursor) {
-      drawPreview(context, view, anchor, cursor, drawSnap);
+      const typed = anchor ? typedEnd(anchor, cursor, lengthText) : null;
+      drawPreview(context, view, anchor, typed ?? cursor, typed ? null : drawSnap, lengthText);
     }
 
     if (handleSnap) {
@@ -238,7 +283,7 @@ export function PlanCanvas({
     if (tool === 'room') {
       drawRoomDraft(context, view, roomDraft, cursor);
     }
-  }, [plan, size, view, tool, anchor, cursor, drawSnap, handleSnap, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
+  }, [plan, size, view, tool, anchor, cursor, drawSnap, lengthText, handleSnap, roomDraft, roomWallTab, hoveredWall, picking, pointerWall, overlay]);
 
   const toPlan = (event: React.PointerEvent<HTMLCanvasElement>): PlanPoint => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -726,7 +771,23 @@ function screenOf(view: View, point: PlanPoint) {
 
 // The line being drawn with its length, and what its end snapped to: guide lines from what it lined up with, a
 // square on a wall end and a diamond on a wall line.
-function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: PlanPoint | null, cursor: PlanPoint, snap: PlanSnap | null) {
+// The end of a wall the typed length (mm) long from the line start toward the pointer, or null when the text is not a
+// length above zero or the pointer sits on the start.
+function typedEnd(anchor: PlanPoint, cursor: PlanPoint, lengthText: string): PlanPoint | null {
+  const millimetres = Number(lengthText);
+  const dx = cursor.x - anchor.x;
+  const dy = cursor.y - anchor.y;
+  const span = Math.hypot(dx, dy);
+  if (!lengthText || !Number.isFinite(millimetres) || millimetres <= 0 || span < 1e-6) {
+    return null;
+  }
+
+  const units = millimetres / 100;
+  return { x: anchor.x + (dx / span) * units, y: anchor.y + (dy / span) * units };
+}
+
+// lengthText, while typed, shows in a box in place of the measured length.
+function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: PlanPoint | null, cursor: PlanPoint, snap: PlanSnap | null, lengthText = '') {
   const end = screenOf(view, cursor);
   if (snap) {
     drawSnapMarks(context, view, cursor, snap);
@@ -741,8 +802,20 @@ function drawPreview(context: CanvasRenderingContext2D, view: View, anchor: Plan
     context.font = '12px sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'bottom';
-    context.fillStyle = Colors.preview;
-    context.fillText(`${Math.round(length)} mm`, end.x + 8, end.y - 6);
+    if (lengthText) {
+      const label = `${lengthText}| mm (Enter)`;
+      const width = context.measureText(label).width;
+      context.fillStyle = '#ffffff';
+      context.fillRect(end.x + 4, end.y - 24, width + 10, 20);
+      context.strokeStyle = Colors.preview;
+      context.lineWidth = 1;
+      context.strokeRect(end.x + 4.5, end.y - 23.5, width + 9, 19);
+      context.fillStyle = Colors.preview;
+      context.fillText(label, end.x + 9, end.y - 8);
+    } else {
+      context.fillStyle = Colors.preview;
+      context.fillText(`${Math.round(length)} mm`, end.x + 8, end.y - 6);
+    }
   }
 
   context.beginPath();
