@@ -7,7 +7,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Writes the editor data the web export needs (opening and furniture catalogs, room type codes, scene defaults) to
-// web/data/lh-catalog.json. WebCatalogDataTests fails when the committed file no longer matches the assets.
+// web/data/lh-catalog.json, and the pictures and furniture models (GLB) the page shows below web/app/public/catalog.
+// WebCatalogDataTests fails when the committed file no longer matches the assets.
 public static class LhWebCatalogExporter
 {
     public const string ScenePath = "Assets/Scenes/SampleScene.unity";
@@ -23,10 +24,13 @@ public static class LhWebCatalogExporter
 
     public static string PublicPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "web", "app", "public");
 
-    // A picture to write: the source texture and its path below web/app/public.
+    // A file to write below web/app/public: a picture of Source at most Size pixels on its longer side, or the GLB of
+    // Model.
     private sealed class ImageJob
     {
         public Texture2D Source;
+        public GameObject Model;
+        public int Size = ImageSize;
         public string Path;
     }
 
@@ -38,7 +42,7 @@ public static class LhWebCatalogExporter
         Directory.CreateDirectory(Path.GetDirectoryName(OutputPath));
         File.WriteAllText(OutputPath, json, new UTF8Encoding(false));
         WriteImages(images);
-        Debug.Log($"Web catalog data written to {OutputPath} with {images.Count} pictures");
+        Debug.Log($"Web catalog data written to {OutputPath} with {images.Count} pictures and models");
     }
 
     public static string BuildJson()
@@ -129,6 +133,7 @@ public static class LhWebCatalogExporter
                 rootScale = LhWorkVector3Dto.FromVector3(item.prefab != null ? item.prefab.transform.localScale : Vector3.one),
                 scaleMultiplier = item.ResolvedScaleMultiplier,
                 thumbnail = AddImage(images, item.thumbnail, $"{ImageFolder}/furniture/{item.code}.png"),
+                model = AddModel(images, item.prefab, $"{ImageFolder}/models/{item.code}.glb"),
             };
             FurnitureDefects.CopyInto(item.defects, entry.defects);
             AddRendererBoxes(item.prefab, entry);
@@ -243,24 +248,41 @@ public static class LhWebCatalogExporter
                 continue;
             }
 
+            Texture2D baseMap = LhWebModelExporter.BaseMap(material, out string property);
+            Vector2 tiling = property != null ? material.GetTextureScale(property) : Vector2.one;
             data.surfaceTextures.Add(new LhWebSurfaceTexture
             {
                 category = category,
                 code = material.name,
                 image = AddImage(images, SelectMaterialPanelController.FindThumbnailTexture(material), $"{ImageFolder}/textures/{category.ToLowerInvariant()}/{material.name}.png"),
+                texture = AddImage(images, baseMap, $"{ImageFolder}/textures3d/{category.ToLowerInvariant()}/{material.name}.png", LhWebModelExporter.TextureSize),
+                tilingX = tiling.x,
+                tilingY = tiling.y,
             });
         }
     }
 
     // The path the picture will have, or empty without a texture; images is null when only the data is wanted.
-    private static string AddImage(List<ImageJob> images, Texture2D source, string path)
+    private static string AddImage(List<ImageJob> images, Texture2D source, string path, int size = ImageSize)
     {
         if (source == null)
         {
             return string.Empty;
         }
 
-        images?.Add(new ImageJob { Source = source, Path = path });
+        images?.Add(new ImageJob { Source = source, Size = size, Path = path });
+        return path;
+    }
+
+    // The path the prefab's GLB will have, or empty when it has no meshes to show.
+    private static string AddModel(List<ImageJob> images, GameObject prefab, string path)
+    {
+        if (!LhWebModelExporter.HasMeshes(prefab))
+        {
+            return string.Empty;
+        }
+
+        images?.Add(new ImageJob { Model = prefab, Path = path });
         return path;
     }
 
@@ -276,16 +298,18 @@ public static class LhWebCatalogExporter
         {
             string target = Path.Combine(PublicPath, image.Path.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(target));
-            File.WriteAllBytes(target, EncodeSmall(image.Source));
+            File.WriteAllBytes(target, image.Model != null ? LhWebModelExporter.Export(image.Model, Encode) : Encode(image.Source, image.Size));
         }
     }
 
-    // Draws the texture into a small render target so its import settings (read access, compression) do not matter.
-    private static byte[] EncodeSmall(Texture2D source)
+    // Draws the texture into a render target size pixels on its longer side, so its import settings (read access,
+    // compression) do not matter.
+    private static byte[] Encode(Texture2D source, int size)
     {
+        int longest = Mathf.Max(1, size);
         float aspect = source.height > 0 ? source.width / (float)source.height : 1f;
-        int width = aspect >= 1f ? ImageSize : Mathf.Max(1, Mathf.RoundToInt(ImageSize * aspect));
-        int height = aspect >= 1f ? Mathf.Max(1, Mathf.RoundToInt(ImageSize / aspect)) : ImageSize;
+        int width = aspect >= 1f ? longest : Mathf.Max(1, Mathf.RoundToInt(longest * aspect));
+        int height = aspect >= 1f ? Mathf.Max(1, Mathf.RoundToInt(longest / aspect)) : longest;
         RenderTexture target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
         RenderTexture previous = RenderTexture.active;
         var copy = new Texture2D(width, height, TextureFormat.RGBA32, false);

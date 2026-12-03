@@ -512,6 +512,7 @@
             },
             "scaleMultiplier": 0.8999999761581421,
             "thumbnail": "catalog/furniture/BO001.png",
+            "model": "catalog/models/BO001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -1248,6 +1249,7 @@
             },
             "scaleMultiplier": 0.6000000238418579,
             "thumbnail": "catalog/furniture/BT001.png",
+            "model": "catalog/models/BT001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -1368,6 +1370,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT001.png",
+            "model": "catalog/models/CT001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -2676,6 +2679,7 @@
             },
             "scaleMultiplier": 0.8999999761581421,
             "thumbnail": "catalog/furniture/CT002.png",
+            "model": "catalog/models/CT002.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -4600,6 +4604,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT003.png",
+            "model": "catalog/models/CT003.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -8240,6 +8245,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT004.png",
+            "model": "catalog/models/CT004.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -11660,6 +11666,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT005.png",
+            "model": "catalog/models/CT005.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -15168,6 +15175,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT006.png",
+            "model": "catalog/models/CT006.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -17928,6 +17936,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT007.png",
+            "model": "catalog/models/CT007.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -21480,6 +21489,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT008.png",
+            "model": "catalog/models/CT008.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -25428,6 +25438,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT009.png",
+            "model": "catalog/models/CT009.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -29244,6 +29255,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/CT010.png",
+            "model": "catalog/models/CT010.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -33192,6 +33204,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/P001.png",
+            "model": "catalog/models/P001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34016,6 +34029,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/P002.png",
+            "model": "catalog/models/P002.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34444,6 +34458,7 @@
             },
             "scaleMultiplier": 0.699999988079071,
             "thumbnail": "catalog/furniture/S001.png",
+            "model": "catalog/models/S001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34652,6 +34667,7 @@
             },
             "scaleMultiplier": 0.800000011920929,
             "thumbnail": "catalog/furniture/SB001.png",
+            "model": "catalog/models/SB001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -34860,6 +34876,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/SC001.png",
+            "model": "catalog/models/SC001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -35332,6 +35349,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/SH001.png",
+            "model": "catalog/models/SH001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -35980,6 +35998,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/SH002.png",
+            "model": "catalog/models/SH002.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -38564,6 +38583,7 @@
             },
             "scaleMultiplier": 1.0,
             "thumbnail": "catalog/furniture/SH003.png",
+            "model": "catalog/models/SH003.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -41159,6 +41179,7 @@
             },
             "scaleMultiplier": 0.699999988079071,
             "thumbnail": "catalog/furniture/T001.png",
+            "model": "catalog/models/T001.glb",
             "rendererBoxes": [
                 {
                     "corners": [
@@ -41474,87 +41495,138 @@
         {
             "category": "Wall",
             "code": "W001",
-            "image": "catalog/textures/wall/W001.png"
+            "image": "catalog/textures/wall/W001.png",
+            "texture": "catalog/textures3d/wall/W001.png",
+            "tilingX": 1.0,
+            "tilingY": 1.0
         },
         {
             "category": "Wall",
             "code": "W001 1",
-            "image": "catalog/textures/wall/W001 1.png"
+            "image": "catalog/textures/wall/W001 1.png",
+            "texture": "catalog/textures3d/wall/W001 1.png",
+            "tilingX": 4.0,
+            "tilingY": 4.0
         },
         {
             "category": "Wall",
             "code": "W002",
-            "image": "catalog/textures/wall/W002.png"
+            "image": "catalog/textures/wall/W002.png",
+            "texture": "catalog/textures3d/wall/W002.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Wall",
             "code": "W003",
-            "image": "catalog/textures/wall/W003.png"
+            "image": "catalog/textures/wall/W003.png",
+            "texture": "catalog/textures3d/wall/W003.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Wall",
             "code": "W004",
-            "image": "catalog/textures/wall/W004.png"
+            "image": "catalog/textures/wall/W004.png",
+            "texture": "catalog/textures3d/wall/W004.png",
+            "tilingX": 1.0,
+            "tilingY": 1.0
         },
         {
             "category": "Wall",
             "code": "W005",
-            "image": "catalog/textures/wall/W005.png"
+            "image": "catalog/textures/wall/W005.png",
+            "texture": "catalog/textures3d/wall/W005.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Wall",
             "code": "W006",
-            "image": "catalog/textures/wall/W006.png"
+            "image": "catalog/textures/wall/W006.png",
+            "texture": "catalog/textures3d/wall/W006.png",
+            "tilingX": 8.0,
+            "tilingY": 8.0
         },
         {
             "category": "Wall",
             "code": "W007",
-            "image": "catalog/textures/wall/W007.png"
+            "image": "catalog/textures/wall/W007.png",
+            "texture": "catalog/textures3d/wall/W007.png",
+            "tilingX": 8.0,
+            "tilingY": 8.0
         },
         {
             "category": "Floor",
             "code": "F000",
-            "image": "catalog/textures/floor/F000.png"
+            "image": "catalog/textures/floor/F000.png",
+            "texture": "catalog/textures3d/floor/F000.png",
+            "tilingX": 1.0,
+            "tilingY": 1.0
         },
         {
             "category": "Floor",
             "code": "F001",
-            "image": "catalog/textures/floor/F001.png"
+            "image": "catalog/textures/floor/F001.png",
+            "texture": "catalog/textures3d/floor/F001.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F002",
-            "image": "catalog/textures/floor/F002.png"
+            "image": "catalog/textures/floor/F002.png",
+            "texture": "catalog/textures3d/floor/F002.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F003",
-            "image": "catalog/textures/floor/F003.png"
+            "image": "catalog/textures/floor/F003.png",
+            "texture": "catalog/textures3d/floor/F003.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F004",
-            "image": "catalog/textures/floor/F004.png"
+            "image": "catalog/textures/floor/F004.png",
+            "texture": "catalog/textures3d/floor/F004.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F004 1",
-            "image": "catalog/textures/floor/F004 1.png"
+            "image": "catalog/textures/floor/F004 1.png",
+            "texture": "catalog/textures3d/floor/F004 1.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F005",
-            "image": "catalog/textures/floor/F005.png"
+            "image": "catalog/textures/floor/F005.png",
+            "texture": "catalog/textures3d/floor/F005.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Floor",
             "code": "F006",
-            "image": "catalog/textures/floor/F006.png"
+            "image": "catalog/textures/floor/F006.png",
+            "texture": "catalog/textures3d/floor/F006.png",
+            "tilingX": 6.0,
+            "tilingY": 6.0
         },
         {
             "category": "Ceiling",
             "code": "C001",
-            "image": "catalog/textures/ceiling/C001.png"
+            "image": "catalog/textures/ceiling/C001.png",
+            "texture": "catalog/textures3d/ceiling/C001.png",
+            "tilingX": 1.0,
+            "tilingY": 1.0
         }
     ],
     "cadImportDefaults": {

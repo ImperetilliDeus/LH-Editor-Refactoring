@@ -49,6 +49,7 @@
     <Compile Include="../../Assets/Tests/Editor/RasterWallRecognizerTests.cs" Link="Editor/RasterWallRecognizerTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/RoomAutoDetectTests.cs" Link="Editor/RoomAutoDetectTests.cs" />
     <Compile Include="../../Assets/Tests/Editor/WallDrawSnapTests.cs" Link="Editor/WallDrawSnapTests.cs" />
+    <Compile Include="../../Assets/Tests/Editor/LhGlbWriterTests.cs" Link="Editor/LhGlbWriterTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -103,6 +103,11 @@ public class LhWebSurfaceTexture
     public string code = string.Empty;
     // Path below web/app/public, or empty when the editor shows no picture either.
     public string image = string.Empty;
+    // The material's base map at 3D size below web/app/public, or empty, and its tiling: the editor lays surfaces
+    // out at 0.01 texture units per world unit and the material repeats the texture tilingX by tilingY times in that.
+    public string texture = string.Empty;
+    public float tilingX = 1f;
+    public float tilingY = 1f;
 }
 
 // The editor's drawing overlay settings: the opacity a new overlay starts with, the calibration panel's starting
@@ -282,6 +287,8 @@ public class LhWebFurnitureItem
     public float scaleMultiplier = FurnitureCatalogRules.DefaultScaleMultiplier;
     // The menu picture below web/app/public, or empty without one.
     public string thumbnail = string.Empty;
+    // The prefab's meshes and materials as GLB below web/app/public (in the prefab root's space), or empty.
+    public string model = string.Empty;
     // Each renderer's local bounds as eight corners in the prefab root's space; an instance's world bounds are the
     // box around these corners moved by the instance transform, as Renderer.bounds is.
     public List<LhWebRendererBox> rendererBoxes = new List<LhWebRendererBox>();
