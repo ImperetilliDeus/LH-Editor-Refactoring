@@ -25,13 +25,21 @@ public static class LhWebCatalogExporter
     public static string PublicPath => Path.Combine(Directory.GetParent(Application.dataPath).FullName, "web", "app", "public");
 
     // A file to write below web/app/public: a picture of Source at most Size pixels on its longer side, or the GLB of
-    // Model.
+    // Model (a plain model, a plain door or window, or a parametric one with a node per part).
     private sealed class ImageJob
     {
         public Texture2D Source;
         public GameObject Model;
+        public ModelKind Kind;
         public int Size = ImageSize;
         public string Path;
+    }
+
+    private enum ModelKind
+    {
+        Plain,
+        PlainOpening,
+        Parts,
     }
 
     [MenuItem("LH/Web/Export Catalog Data")]
@@ -63,14 +71,14 @@ public static class LhWebCatalogExporter
     private static LhWebCatalogData Build(List<ImageJob> images)
     {
         var data = new LhWebCatalogData();
-        AddOpeningTypes(data);
+        AddOpeningTypes(data, images);
         AddFurniture(data, images);
         AddRoomTypes(data);
         ReadSceneDefaults(data, images);
         return data;
     }
 
-    private static void AddOpeningTypes(LhWebCatalogData data)
+    private static void AddOpeningTypes(LhWebCatalogData data, List<ImageJob> images)
     {
         OpeningTypeCatalog catalog = AssetDatabase.LoadAssetAtPath<OpeningTypeCatalog>(OpeningCatalogPath);
         if (catalog == null)
@@ -102,7 +110,76 @@ public static class LhWebCatalogExporter
                 useDefaultBottomOffset = item.UseDefaultBottomOffset,
                 defaultBottomOffset = item.SizeDefinition.defaultBottomOffset,
             });
+            AddOpeningModel(data.openingTypes[data.openingTypes.Count - 1], item, images);
         }
+    }
+
+    // The model as WallOpening.ApplyModelPrefab places it: parametric when the catalog says so or the prefab has
+    // parts, posed against the authored size when that is valid (else the reference size).
+    private static void AddOpeningModel(LhWebOpeningType entry, OpeningTypeCatalogItem item, List<ImageJob> images)
+    {
+        GameObject prefab = item.ModelPrefab;
+        if (prefab == null)
+        {
+            return;
+        }
+
+        Transform root = prefab.transform;
+        var parts = new List<Transform>();
+        foreach (Transform child in root)
+        {
+            if (LhWebModelExporter.IsPartName(child.name))
+            {
+                parts.Add(child);
+            }
+        }
+
+        ParametricOpeningModel component = prefab.GetComponentInChildren<ParametricOpeningModel>(true);
+        bool parametric = item.UseParametricModel || component != null || parts.Count > 0;
+        Vector3 authored = item.AuthoredSize;
+        bool authoredValid = authored.x > 0.0001f && authored.y > 0.0001f && authored.z > 0.0001f;
+        entry.modelLocalPosition = LhWorkVector3Dto.FromVector3(item.ModelLocalPosition);
+        entry.modelLocalEulerAngles = LhWorkVector3Dto.FromVector3(item.ModelLocalEulerAngles);
+        entry.modelScaleMultiplier = LhWorkVector3Dto.FromVector3(item.ModelScaleMultiplier);
+        entry.fitWidth = item.FitWidth;
+        entry.fitHeight = item.FitHeight;
+        entry.fitDepth = item.FitDepth;
+        entry.parametricModel = parametric;
+        entry.usesBlenderLocalAxes = item.UsesBlenderLocalAxes;
+        entry.modelReferenceSize = LhWorkVector3Dto.FromVector3(parametric && authoredValid ? authored : item.ReferenceSize);
+        entry.rootPosition = LhWorkVector3Dto.FromVector3(root.localPosition);
+        entry.rootRotation = ToQuaternion(root.localRotation);
+        entry.rootScale = LhWorkVector3Dto.FromVector3(root.localScale);
+        entry.railingBarPitch = component != null ? new SerializedObject(component).FindProperty("railingBarPitch").floatValue : 0f;
+        if (parametric)
+        {
+            foreach (Transform part in parts)
+            {
+                MeshFilter filter = part.GetComponent<MeshFilter>();
+                bool hasMesh = filter != null && filter.sharedMesh != null;
+                entry.parts.Add(new LhWebOpeningPart
+                {
+                    name = part.name,
+                    localPosition = LhWorkVector3Dto.FromVector3(part.localPosition),
+                    localRotation = ToQuaternion(part.localRotation),
+                    localScale = LhWorkVector3Dto.FromVector3(part.localScale),
+                    active = part.gameObject.activeSelf,
+                    hasMesh = hasMesh,
+                    meshSize = LhWorkVector3Dto.FromVector3(hasMesh ? filter.sharedMesh.bounds.size : Vector3.zero),
+                });
+            }
+        }
+
+        if (LhWebModelExporter.HasMeshes(prefab) || parts.Count > 0)
+        {
+            entry.model = $"{ImageFolder}/models/openings/{item.TypeKey}.glb";
+            images?.Add(new ImageJob { Model = prefab, Kind = parametric ? ModelKind.Parts : ModelKind.PlainOpening, Path = entry.model });
+        }
+    }
+
+    private static LhWebQuaternion ToQuaternion(Quaternion rotation)
+    {
+        return new LhWebQuaternion { x = rotation.x, y = rotation.y, z = rotation.z, w = rotation.w };
     }
 
     private static void AddFurniture(LhWebCatalogData data, List<ImageJob> images)
@@ -298,7 +375,11 @@ public static class LhWebCatalogExporter
         {
             string target = Path.Combine(PublicPath, image.Path.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(target));
-            File.WriteAllBytes(target, image.Model != null ? LhWebModelExporter.Export(image.Model, Encode) : Encode(image.Source, image.Size));
+            File.WriteAllBytes(target, image.Model == null
+                ? Encode(image.Source, image.Size)
+                : image.Kind == ModelKind.Parts
+                    ? LhWebModelExporter.ExportParts(image.Model, Encode)
+                    : LhWebModelExporter.Export(image.Model, Encode, image.Kind == ModelKind.PlainOpening));
         }
     }
 

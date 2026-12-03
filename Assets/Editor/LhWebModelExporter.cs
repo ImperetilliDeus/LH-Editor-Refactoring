@@ -2,9 +2,15 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Turns a furniture prefab into the GLB the web 3D view shows (LhGlbWriter): every enabled mesh renderer under an
-// active object, placed in the prefab root's space, with its material's base colour and base map (URP Lit, or the
-// legacy _Color and _MainTex). Skinned meshes, lights and the like are left out.
+// Turns a furniture, door or window prefab into the GLB the web 3D view shows (LhGlbWriter), with each mesh's
+// material base colour and base map (URP Lit, or the legacy _Color and _MainTex). Skinned meshes, lights and the
+// like are left out.
+// - Plain models (Export): every enabled mesh renderer under an active object, placed in the prefab root's space.
+//   For doors and windows, children named "Pivot" count as unturned, as WallOpening.NormalizePrefabPivotRotations
+//   leaves them.
+// - Parametric door and window models (ExportParts): one node per part (a root child named Fixed_* or Stretch_*)
+//   holding the part's meshes and its children's in the part's own space, switched-off parts included, so the page
+//   can pose each part as ParametricOpeningSolver says; meshes outside parts sit in the root's space.
 public static class LhWebModelExporter
 {
     // Longest side of the textures packed into a model.
@@ -12,83 +18,56 @@ public static class LhWebModelExporter
 
     private static readonly Color FallbackColor = new Color(0.8f, 0.8f, 0.8f, 1f);
 
-    public static bool HasMeshes(GameObject prefab)
+    private sealed class Node
     {
-        return prefab != null && Collect(prefab).Count > 0;
+        public string Name;
+        public Transform Space;
+        public bool ResetPivots;
+        public readonly List<(MeshRenderer Renderer, Mesh Mesh)> Renderers = new List<(MeshRenderer, Mesh)>();
     }
 
-    public static byte[] Export(GameObject prefab, Func<Texture2D, int, byte[]> encodeTexture)
+    public static bool HasMeshes(GameObject prefab)
     {
-        var model = new LhGlbModel();
-        var materials = new Dictionary<Material, int>();
-        var images = new Dictionary<Texture2D, int>();
-        int fallbackMaterial = -1;
-        Matrix4x4 rootFromWorld = prefab.transform.worldToLocalMatrix;
-        foreach ((MeshRenderer renderer, Mesh mesh) in Collect(prefab))
+        return prefab != null && Collect(prefab.transform, prefab.transform, false).Count > 0;
+    }
+
+    public static bool IsPartName(string name)
+    {
+        return !string.IsNullOrEmpty(name) && (name.StartsWith("Fixed_", StringComparison.Ordinal) || name.StartsWith("Stretch_", StringComparison.Ordinal));
+    }
+
+    public static byte[] Export(GameObject prefab, Func<Texture2D, int, byte[]> encodeTexture, bool resetPivots = false)
+    {
+        var node = new Node { Name = prefab.name, Space = prefab.transform, ResetPivots = resetPivots };
+        node.Renderers.AddRange(Collect(prefab.transform, prefab.transform, false));
+        return Write(new List<Node> { node }, prefab.transform, encodeTexture);
+    }
+
+    public static byte[] ExportParts(GameObject prefab, Func<Texture2D, int, byte[]> encodeTexture)
+    {
+        Transform root = prefab.transform;
+        var nodes = new List<Node>();
+        var rest = new Node { Name = prefab.name, Space = root, ResetPivots = true };
+        foreach (Transform child in root)
         {
-            Matrix4x4 toRoot = rootFromWorld * renderer.transform.localToWorldMatrix;
-            Matrix4x4 normalToRoot = toRoot.inverse.transpose;
-            bool mirrored = toRoot.determinant < 0f;
-            Vector3[] vertices = mesh.vertices;
-            Vector3[] normals = mesh.normals;
-            Vector2[] uvs = mesh.uv;
-            var glbMesh = new LhGlbMesh { Name = renderer.name };
-            foreach (Vector3 vertex in vertices)
+            if (IsPartName(child.name))
             {
-                glbMesh.Positions.Add(toRoot.MultiplyPoint3x4(vertex));
+                var part = new Node { Name = child.name, Space = child, ResetPivots = true };
+                part.Renderers.AddRange(Collect(child, child, true));
+                nodes.Add(part);
             }
-
-            if (normals.Length == vertices.Length)
+            else
             {
-                foreach (Vector3 normal in normals)
-                {
-                    glbMesh.Normals.Add(normalToRoot.MultiplyVector(normal).normalized);
-                }
+                rest.Renderers.AddRange(Collect(child, root, false));
             }
-
-            if (uvs.Length == vertices.Length)
-            {
-                glbMesh.Uvs.AddRange(uvs);
-            }
-
-            Material[] shared = renderer.sharedMaterials;
-            for (int sub = 0; sub < mesh.subMeshCount; sub++)
-            {
-                int[] triangles = mesh.GetTriangles(sub);
-                if (mirrored)
-                {
-                    for (int t = 0; t + 2 < triangles.Length; t += 3)
-                    {
-                        (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
-                    }
-                }
-
-                Material material = shared.Length == 0 ? null : shared[Mathf.Min(sub, shared.Length - 1)];
-                int index;
-                if (material == null)
-                {
-                    if (fallbackMaterial < 0)
-                    {
-                        model.Materials.Add(new LhGlbMaterial { Name = "fallback", R = FallbackColor.r, G = FallbackColor.g, B = FallbackColor.b });
-                        fallbackMaterial = model.Materials.Count - 1;
-                    }
-
-                    index = fallbackMaterial;
-                }
-                else if (!materials.TryGetValue(material, out index))
-                {
-                    model.Materials.Add(ToGlbMaterial(material, model, images, encodeTexture));
-                    index = model.Materials.Count - 1;
-                    materials[material] = index;
-                }
-
-                glbMesh.Submeshes.Add(new LhGlbSubmesh { Triangles = triangles, Material = index });
-            }
-
-            model.Meshes.Add(glbMesh);
         }
 
-        return LhGlbWriter.Write(model);
+        if (rest.Renderers.Count > 0)
+        {
+            nodes.Add(rest);
+        }
+
+        return Write(nodes, root, encodeTexture);
     }
 
     // The base map of a material as the 3D view and models use it, with its property name; null without one.
@@ -96,6 +75,79 @@ public static class LhWebModelExporter
     {
         property = material == null ? null : material.HasProperty("_BaseMap") ? "_BaseMap" : material.HasProperty("_MainTex") ? "_MainTex" : null;
         return property != null ? material.GetTexture(property) as Texture2D : null;
+    }
+
+    private static byte[] Write(List<Node> nodes, Transform root, Func<Texture2D, int, byte[]> encodeTexture)
+    {
+        var model = new LhGlbModel();
+        var materials = new Dictionary<Material, int>();
+        var images = new Dictionary<Texture2D, int>();
+        int fallbackMaterial = -1;
+        foreach (Node node in nodes)
+        {
+            var glbMesh = new LhGlbMesh { Name = node.Name };
+            foreach ((MeshRenderer renderer, Mesh mesh) in node.Renderers)
+            {
+                Matrix4x4 toSpace = SpaceFrom(renderer.transform, node.Space, node.ResetPivots);
+                Matrix4x4 normalToSpace = toSpace.inverse.transpose;
+                bool mirrored = toSpace.determinant < 0f;
+                int offset = glbMesh.Positions.Count;
+                Vector3[] vertices = mesh.vertices;
+                Vector3[] normals = mesh.normals;
+                Vector2[] uvs = mesh.uv;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    glbMesh.Positions.Add(toSpace.MultiplyPoint3x4(vertices[i]));
+                    glbMesh.Normals.Add(normals.Length == vertices.Length ? normalToSpace.MultiplyVector(normals[i]).normalized : Vector3.up);
+                    glbMesh.Uvs.Add(uvs.Length == vertices.Length ? uvs[i] : Vector2.zero);
+                }
+
+                Material[] shared = renderer.sharedMaterials;
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    int[] triangles = mesh.GetTriangles(sub);
+                    for (int t = 0; t + 2 < triangles.Length; t += 3)
+                    {
+                        if (mirrored)
+                        {
+                            (triangles[t + 1], triangles[t + 2]) = (triangles[t + 2], triangles[t + 1]);
+                        }
+
+                        triangles[t] += offset;
+                        triangles[t + 1] += offset;
+                        triangles[t + 2] += offset;
+                    }
+
+                    Material material = shared.Length == 0 ? null : shared[Mathf.Min(sub, shared.Length - 1)];
+                    int index;
+                    if (material == null)
+                    {
+                        if (fallbackMaterial < 0)
+                        {
+                            model.Materials.Add(new LhGlbMaterial { Name = "fallback", R = FallbackColor.r, G = FallbackColor.g, B = FallbackColor.b });
+                            fallbackMaterial = model.Materials.Count - 1;
+                        }
+
+                        index = fallbackMaterial;
+                    }
+                    else if (!materials.TryGetValue(material, out index))
+                    {
+                        model.Materials.Add(ToGlbMaterial(material, model, images, encodeTexture));
+                        index = model.Materials.Count - 1;
+                        materials[material] = index;
+                    }
+
+                    glbMesh.Submeshes.Add(new LhGlbSubmesh { Triangles = triangles, Material = index });
+                }
+            }
+
+            if (glbMesh.Submeshes.Count > 0)
+            {
+                model.Meshes.Add(glbMesh);
+            }
+        }
+
+        return LhGlbWriter.Write(model);
     }
 
     private static LhGlbMaterial ToGlbMaterial(Material material, LhGlbModel model, Dictionary<Texture2D, int> images, Func<Texture2D, int, byte[]> encodeTexture)
@@ -133,12 +185,14 @@ public static class LhWebModelExporter
         return result;
     }
 
-    private static List<(MeshRenderer Renderer, Mesh Mesh)> Collect(GameObject prefab)
+    // Mesh renderers under start (itself included). With includeInactive (inside a part) every renderer counts,
+    // as the part's visibility is posed by the page; otherwise only enabled ones under switched-on objects.
+    private static List<(MeshRenderer Renderer, Mesh Mesh)> Collect(Transform start, Transform root, bool includeInactive)
     {
         var found = new List<(MeshRenderer, Mesh)>();
-        foreach (MeshRenderer renderer in prefab.GetComponentsInChildren<MeshRenderer>(true))
+        foreach (MeshRenderer renderer in start.GetComponentsInChildren<MeshRenderer>(true))
         {
-            if (renderer == null || !renderer.enabled || !IsActive(renderer.transform, prefab.transform))
+            if (renderer == null || (!includeInactive && (!renderer.enabled || !IsActive(renderer.transform, root))))
             {
                 continue;
             }
@@ -151,6 +205,20 @@ public static class LhWebModelExporter
         }
 
         return found;
+    }
+
+    // The renderer's space in the given ancestor's, from the local transforms in between, with "Pivot" objects
+    // unturned when resetPivots.
+    private static Matrix4x4 SpaceFrom(Transform transform, Transform space, bool resetPivots)
+    {
+        Matrix4x4 matrix = Matrix4x4.identity;
+        for (Transform current = transform; current != null && current != space; current = current.parent)
+        {
+            Quaternion rotation = resetPivots && current.name == "Pivot" ? Quaternion.identity : current.localRotation;
+            matrix = Matrix4x4.TRS(current.localPosition, rotation, current.localScale) * matrix;
+        }
+
+        return matrix;
     }
 
     // Whether the object and every parent up to the root are switched on (a prefab asset is never active in a

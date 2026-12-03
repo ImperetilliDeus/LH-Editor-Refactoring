@@ -253,6 +253,26 @@ public class LhWebOpeningType
     public bool useDefaultBottomOffset;
     public float defaultBottomOffset;
 
+    // The 3D model (WallOpening.ApplyModelPrefab): the prefab as GLB below web/app/public, or empty; the catalog's
+    // model offset, turn and scale multiplier; which axes a plain model is stretched along (scale = size / the
+    // reference size); whether the model is parametric (ParametricOpeningSolver poses its parts, posed against
+    // modelReferenceSize) and the prefab root's own transform, railing bar pitch and authored parts.
+    public string model = string.Empty;
+    public LhWorkVector3Dto modelLocalPosition;
+    public LhWorkVector3Dto modelLocalEulerAngles;
+    public LhWorkVector3Dto modelScaleMultiplier = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
+    public bool fitWidth = true;
+    public bool fitHeight = true;
+    public bool fitDepth = true;
+    public bool parametricModel;
+    public bool usesBlenderLocalAxes;
+    public LhWorkVector3Dto modelReferenceSize = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
+    public LhWorkVector3Dto rootPosition;
+    public LhWebQuaternion rootRotation = new LhWebQuaternion();
+    public LhWorkVector3Dto rootScale = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
+    public float railingBarPitch;
+    public List<LhWebOpeningPart> parts = new List<LhWebOpeningPart>();
+
     public OpeningPlacementType Type => string.Equals(openingType, OpeningPlacementType.Window.ToString(), StringComparison.Ordinal)
         ? OpeningPlacementType.Window
         : OpeningPlacementType.Door;
@@ -266,6 +286,43 @@ public class LhWebOpeningType
         defaultBottomOffset = defaultBottomOffset,
         sizeLimits = new OpeningSizeLimits(minSize.ToVector3(), maxSize.ToVector3()),
     };
+}
+
+// A rotation as Unity stores it (x, y, z, w).
+[Serializable]
+public class LhWebQuaternion
+{
+    public float x;
+    public float y;
+    public float z;
+    public float w = 1f;
+}
+
+// An authored part of a parametric door or window prefab: a root child named Fixed_* or Stretch_*, as the prefab
+// has it, with its own mesh's bounds size (ParametricPartSource).
+[Serializable]
+public class LhWebOpeningPart
+{
+    public string name = string.Empty;
+    public LhWorkVector3Dto localPosition;
+    public LhWebQuaternion localRotation = new LhWebQuaternion();
+    public LhWorkVector3Dto localScale = new LhWorkVector3Dto { x = 1f, y = 1f, z = 1f };
+    public bool active = true;
+    public bool hasMesh;
+    public LhWorkVector3Dto meshSize;
+
+    public ParametricPartSource ToSource()
+    {
+        return new ParametricPartSource
+        {
+            Name = name,
+            LocalPosition = localPosition.ToVector3(),
+            LocalScale = localScale.ToVector3(),
+            Active = active,
+            HasMesh = hasMesh,
+            MeshSize = meshSize.ToVector3(),
+        };
+    }
 }
 
 // A FurnitureCatalog entry plus the prefab's renderer boxes, which decide the room a placed piece belongs to.
