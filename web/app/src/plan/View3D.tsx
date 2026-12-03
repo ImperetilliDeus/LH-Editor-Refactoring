@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { FloorPlan, PlanFurniture, PlanPoint, PlanSurfaceTexture } from './types';
+import type { FloorPlan, PlanFurniture, PlanOpening, PlanPoint, PlanSurfaceTexture } from './types';
 
 interface View3DProps {
   plan: FloorPlan;
@@ -90,7 +90,7 @@ export function View3D({ plan, textures }: View3DProps) {
 
   return (
     <div className="view-3d" ref={hostRef}>
-      <p className="view-3d-hint">끌어서 돌리기, 오른쪽 끌기로 이동, 휠로 확대. 문·창은 판으로, 모델이 없는 가구는 상자로 보입니다.</p>
+      <p className="view-3d-hint">끌어서 돌리기, 오른쪽 끌기로 이동, 휠로 확대. 모델이 없는 문·창은 판으로, 가구는 상자로 보입니다.</p>
     </div>
   );
 }
@@ -151,8 +151,12 @@ function buildScene(plan: FloorPlan, textures: PlanSurfaceTexture[], render: () 
         piece(segment.start, segment.end, openingTop, top);
       }
 
-      const panel = Math.max(0.05, Math.min(wall.thickness, opening.depth || 0.3));
-      addPrism(group, strip(segment.start, segment.end, panel), opening.bottomY, openingTop, opening.type === 'Door' ? doorMaterial : windowMaterial);
+      if (opening.model && opening.modelMatrix.length === 16) {
+        addOpeningModel(group, opening, render);
+      } else {
+        const panel = Math.max(0.05, Math.min(wall.thickness, opening.depth || 0.3));
+        addPrism(group, strip(segment.start, segment.end, panel), opening.bottomY, openingTop, opening.type === 'Door' ? doorMaterial : windowMaterial);
+      }
     }
   });
 
@@ -228,21 +232,73 @@ function surfaceTexture(entry: PlanSurfaceTexture, render: () => void): THREE.Te
 
 const modelCache = new Map<string, Promise<THREE.Group>>();
 
-// Loads the piece's GLB once per page and places a copy with the piece's world transform. The model is in the
-// prefab root's space with Z already turned; Unity's Euler angles (applied Z, X, Y) become three.js YXZ angles with
-// X and Y negated, which is the same turn seen through the Z mirror.
-function addModel(group: THREE.Group, piece: PlanFurniture, render: () => void) {
-  let loading = modelCache.get(piece.model);
+function loadModel(url: string): Promise<THREE.Group> {
+  let loading = modelCache.get(url);
   if (!loading) {
-    loading = new GLTFLoader().loadAsync(piece.model).then((gltf) => {
+    loading = new GLTFLoader().loadAsync(url).then((gltf) => {
       gltf.scene.traverse((object) => {
         object.userData.cached = true;
       });
       return gltf.scene;
     });
-    modelCache.set(piece.model, loading);
+    modelCache.set(url, loading);
   }
 
+  return loading;
+}
+
+// A door or window as the editor places it (OpeningModelPose): the prefab root at the given Unity world matrix and,
+// for a parametric model, every part posed, with copied louver blades and railing bars cloned from their source
+// node. Unity matrices and transforms are seen through the Z mirror (z negated, quaternion x and y negated).
+function addOpeningModel(group: THREE.Group, opening: PlanOpening, render: () => void) {
+  const holder = new THREE.Group();
+  const m = opening.modelMatrix;
+  const mirrored = m.map((value, index) => ((index % 4 === 2) !== (Math.floor(index / 4) === 2) ? -value : value));
+  holder.matrixAutoUpdate = false;
+  holder.matrix.fromArray(mirrored);
+  group.add(holder);
+  loadModel(opening.model)
+    .then((model) => {
+      const instance = model.clone(true);
+      if (opening.modelParts.length > 0) {
+        const nodes = new Map<string, THREE.Object3D>();
+        for (const child of [...instance.children]) {
+          nodes.set(child.name, child);
+        }
+
+        for (const part of opening.modelParts) {
+          const source = nodes.get(part.source);
+          if (!source) {
+            continue;
+          }
+
+          const node = part.name === part.source ? source : source.clone(true);
+          if (node !== source) {
+            node.name = part.name;
+            instance.add(node);
+          }
+
+          node.position.set(part.position.x, part.position.y, -part.position.z);
+          const [x, y, z, w] = part.rotation;
+          node.quaternion.set(-x, -y, z, w);
+          node.scale.set(part.scale.x, part.scale.y, part.scale.z);
+          node.visible = part.active;
+        }
+      }
+
+      holder.add(instance);
+      render();
+    })
+    .catch(() => {
+      // A missing or broken model leaves the opening empty; the plan still shows it.
+    });
+}
+
+// Loads the piece's GLB once per page and places a copy with the piece's world transform. The model is in the
+// prefab root's space with Z already turned; Unity's Euler angles (applied Z, X, Y) become three.js YXZ angles with
+// X and Y negated, which is the same turn seen through the Z mirror.
+function addModel(group: THREE.Group, piece: PlanFurniture, render: () => void) {
+  const loading = loadModel(piece.model);
   const holder = new THREE.Group();
   const p = piece.worldPosition;
   const e = piece.eulerAngles;

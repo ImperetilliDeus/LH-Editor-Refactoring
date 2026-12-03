@@ -26,6 +26,22 @@ export interface PlanOpening {
   // Whether the front shows flipped, and the unit direction it faces.
   isFlipped: boolean;
   front: PlanPoint;
+  // The catalog model: GLB path (empty without one), the prefab root's Unity world matrix (column by column) and,
+  // for parametric models, each part's pose.
+  model: string;
+  modelMatrix: number[];
+  modelParts: PlanModelPart[];
+}
+
+// A part of a parametric door or window model (EditApi PlanModelPart), local to the prefab root in Unity space:
+// source is the model node it shows; rotation is a quaternion (x, y, z, w).
+export interface PlanModelPart {
+  name: string;
+  source: string;
+  active: boolean;
+  position: { x: number; y: number; z: number };
+  rotation: number[];
+  scale: { x: number; y: number; z: number };
 }
 
 export interface PlanWall {

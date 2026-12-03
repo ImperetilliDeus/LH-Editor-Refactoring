@@ -170,7 +170,7 @@ namespace LH.Web.Plan
                 // Normal keeps the front on the right of the drawing direction.
                 Vector3 right = WallSideXZ.RightNormal(container.WallDirection);
                 Vector3 front = flipped ? -right : right;
-                wall.Openings.Add(new PlanOpening
+                var planOpening = new PlanOpening
                 {
                     Type = opening.type.ToString(),
                     TypeKey = opening.type == OpeningPlacementType.Door ? opening.doorTypeKey : opening.windowTypeKey,
@@ -183,7 +183,16 @@ namespace LH.Web.Plan
                     FacingMode = opening.facingMode.ToString(),
                     IsFlipped = flipped,
                     Front = ToPoint(front),
-                });
+                };
+                string modelKey = opening.type == OpeningPlacementType.Door ? opening.doorTypeKey : opening.windowTypeKey;
+                if (SceneExporter.Catalog.TryFindOpeningType(opening.type, modelKey ?? string.Empty, out LhWebOpeningType modelType))
+                {
+                    Vector3 center = container.WallStart + container.WallDirection * opening.centerDistance;
+                    center.y = opening.bottomY + opening.height * 0.5f;
+                    OpeningModelPose.TryBuild(modelType, container.WallDirection, center, opening.width, opening.height, opening.depth, flipped, planOpening);
+                }
+
+                wall.Openings.Add(planOpening);
             }
 
             var segments = new List<OpeningWallSegmentPlan>();

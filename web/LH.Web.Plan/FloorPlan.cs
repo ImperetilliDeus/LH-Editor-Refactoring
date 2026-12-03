@@ -79,6 +79,11 @@ namespace LH.Web.Plan
         // direction the front faces in plan coordinates.
         public bool IsFlipped { get; set; }
         public PlanPoint Front { get; set; } = new PlanPoint();
+        // The catalog model (OpeningModelPose): the GLB below the page's public folder (empty without one), the
+        // prefab root's Unity world matrix (column by column) and, for parametric models, each part's transform.
+        public string Model { get; set; } = string.Empty;
+        public List<float> ModelMatrix { get; set; } = new List<float>();
+        public List<PlanModelPart> ModelParts { get; set; } = new List<PlanModelPart>();
     }
 
     public sealed class PlanRoom
@@ -131,6 +136,18 @@ namespace LH.Web.Plan
         public float RotationY { get; set; }
         public bool IsPlaced { get; set; }
         public string RoomName { get; set; } = string.Empty;
+    }
+
+    // A part of a parametric door or window model, local to the prefab root (Unity space): Source is the model node
+    // it shows (itself, or the blade or railing bar it copies); Rotation is a quaternion (x, y, z, w).
+    public sealed class PlanModelPart
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Source { get; set; } = string.Empty;
+        public bool Active { get; set; }
+        public PlanVector3 Position { get; set; } = new PlanVector3();
+        public List<float> Rotation { get; set; } = new List<float>();
+        public PlanVector3 Scale { get; set; } = new PlanVector3();
     }
 
     // A Unity world vector (X, Y up, Z).

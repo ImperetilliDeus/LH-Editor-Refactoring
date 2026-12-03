@@ -352,7 +352,10 @@
 - 툴바의 "3D 보기"를 누르면 평면도 자리에 3D 화면이 나오고, 다시 누르면("평면도") 돌아옵니다. 편집은 평면도에서 하고, 3D는 바뀐 문서를 바로 따라 그립니다. 평면도의 확대·그리던 선은 그대로 남습니다.
 - 그리는 것
   - 벽: 문·창 자리로 나뉜 조각을 벽 두께·높이로 세우고, 문·창 자리는 그 아래(창대)와 위(인방)만 채웁니다. 양쪽 면에 벽 재질 그림을 편집기와 같은 크기로 반복해 입힙니다(월드 1단위 = 텍스처 0.01, 재질의 타일링만큼 반복). 재질 코드가 없는 벽은 편집기 기본 벽 재질입니다. 선택한 벽은 주황빛이 돕니다.
-  - 문·창: 반투명 판입니다(문 갈색, 창 하늘색). 문·창 모델은 파라메트릭이라 아직 넣지 않았습니다.
+  - 문·창: 카탈로그 모델을 편집기처럼 놓습니다. 위치는 문·창 가운데(벽 중심선, 높이의 가운데)이고, 앞면 방향(뒤집기 포함)을 따라 돌린 뒤 모델을 Y축으로 -90° 돌립니다. 일반 모델(F001·W001·S001)은 크기 ÷ 기준 크기로 늘리고, 파라메트릭 모델 12종은 부품마다 위치·크기·회전·표시를 정합니다(환기창 날개, 난간 살 수도 크기에 따라 바뀜). 모델이 없는 문·창은 반투명 판입니다(문 갈색, 창 하늘색).
+    - 부품 계산은 코어의 `ParametricOpeningSolver`입니다. 편집기 `ParametricOpeningModel.ApplyOpeningSize`와 같은 순서(부품 원래 크기, 프로필 배치, 날개 복제, 일반 늘이기와 난간 살)를 프리팹 원래 상태에서 한 번 계산합니다. 편집기는 아직 자기 코드를 쓰고, 웹 테스트 `ParametricOpeningSolverGoldenTests`가 편집기 golden(`parametric-*.txt`)과 같은 결과인지 확인합니다.
+    - 모델 위치 계산은 `web/LH.Web.Plan/OpeningModelPose.cs`가 하고, 평면도 데이터의 문·창에 모델 경로(`model`), 프리팹 루트의 월드 행렬(`modelMatrix`), 부품 자세(`modelParts`)로 넣습니다.
+    - 편집기가 프로필별로 바꾸는 재질(`ParametricOpeningModel.MaterialRules`)은 아직 반영하지 않아 프리팹 원래 재질로 보입니다.
   - 방 바닥: 방 외곽선에 바닥 재질 그림을 같은 방식으로 깝니다. 천장은 없습니다.
   - 가구: 카탈로그 모델(프리팹을 GLB로 내보낸 것)을 문서의 위치·회전·크기대로 놓습니다. 모델이 없는 가구는 카탈로그 상자 높이의 반투명 빨간 상자입니다.
 - 끌어서 돌리고, 오른쪽 끌기로 옮기고, 휠로 확대합니다. 처음 열 때 남서쪽 위에서 전체가 보이게 맞춥니다.
@@ -361,7 +364,7 @@
   - 모델과 3D용 그림은 카탈로그 내보내기가 만듭니다(아래 "카탈로그 데이터 다시 뽑기"). 모델은 페이지에서 한 번만 내려받아 같은 가구끼리 나눠 씁니다.
   - three.js(`three` 0.170.0, GLB 불러오기 포함 약 620kB)는 3D를 처음 열 때만 따로 내려받습니다(`src/plan/View3D.tsx`).
   - Unity의 왼손 좌표(X, Y, Z)를 three.js의 X, Y, -Z로 바꿔 평면도와 좌우가 같게 보입니다. GLB도 같은 방향으로 바꿔 쓰고(Z 반전, 삼각형 방향 뒤집기, 텍스처 V 뒤집기), 가구의 Unity 오일러 각(Z, X, Y 순서)은 three.js에서 X·Y를 반대로 한 YXZ 각이 됩니다.
-- 남은 것: 문·창 모델, 천장, 걸레받이·디딤석·문지방·벽 마감 면, 그림자.
+- 남은 것: 천장, 걸레받이·디딤석·문지방·벽 마감 면, 문·창 프로필 재질, 그림자.
 
 ### 평면도 (웹 1)
 
@@ -404,6 +407,7 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 문·창·가구 카탈로그, 가구 썸네일, 벽·바닥·천장 재질(재질 폴더와 그림), `RoomType.asset`, `BaseboardSettings` 에셋, SampleScene의 RoomManager·RoomCreateManager·RoomHandleManager·DrawManager·WallOpeningPlacementManager·FurniturePlacementManager·DwgWallImporter 값을 바꾸면 다음을 합니다.
 
 1. Unity 메뉴 `LH/Web/Export Catalog Data`를 실행하면 `web/data/lh-catalog.json`과 `web/app/public/catalog`(매번 통째로 다시 씀)가 갱신됩니다. `catalog` 아래에는 썸네일(`furniture`, `textures`, 128px), 3D용 재질 그림(`textures3d`, 512px), 가구 모델(`models/<코드>.glb`)이 들어갑니다.
+   - 문·창 모델은 `catalog/models/openings/<키>.glb`입니다. 파라메트릭 모델은 부품(`Fixed_*`, `Stretch_*`)마다 노드가 하나이고 메시는 부품 자기 공간에 있으며, 카탈로그 `openingTypes[].parts`에 부품의 원래 위치·회전·크기·메시 크기가 들어갑니다. 일반 모델은 `Pivot` 자식의 회전을 편집기처럼 없앤 상태로 굽습니다.
    - 가구 모델은 코어의 `LhGlbWriter`(GLB 쓰기)와 편집기의 `LhWebModelExporter`가 만듭니다. 프리팹 아래 켜진 MeshRenderer의 메시를 프리팹 루트 기준으로 모으고, 재질의 기본 색(`_BaseColor`/`_Color`), 기본 그림(`_BaseMap`/`_MainTex`, 512px, 타일링은 `KHR_texture_transform`), 금속성·매끄러움, 투명 여부를 넣습니다. 스킨 메시는 넣지 않습니다. Editor를 닫은 상태에서는 `Unity.exe -batchmode -quit -projectPath . -executeMethod LhWebCatalogExporter.ExportFromMenu`로도 됩니다(`-nographics`는 붙이지 않습니다. 그림을 줄일 때 그래픽 장치를 씁니다).
 2. 바뀐 파일을 커밋합니다. 잊으면 EditMode 테스트 `WebCatalogDataTests`가 실패해 알려 줍니다(JSON 동기화, 목록의 그림 파일이 있는지).
    - Editor가 이 프로젝트를 열어 둔 채라면 Git worktree(예: `.worktrees/catalog-export`, Git 제외)에 같은 커밋을 꺼내 그쪽에서 배치 모드로 내보낸 뒤, `web/data/lh-catalog.json`과 `web/app/public/catalog`만 복사해 와도 됩니다(처음엔 에셋 가져오기 때문에 몇 분 걸림).
@@ -471,7 +475,7 @@ cd web/app; npm run build:core; npm run smoke; npm run build
 진행 순서(2026-12-03 계획)
 
 1. 그리기 다듬기: 벽(자동 스냅, 드래그 스냅, 길이 입력, 새 벽 크기, 첫 점 닫기)과 방(자동 스냅, 꼭짓점 드래그 스냅, 변 길이 입력)은 끝났습니다.
-2. 3D 보기: 1단계(모양)와 2단계(가구 모델, 벽·바닥 재질)는 끝났습니다. 남은 것은 문·창 모델, 천장, 걸레받이 등 마감 면입니다.
+2. 3D 보기: 1단계(모양), 2단계(가구 모델, 벽·바닥 재질), 문·창 모델은 끝났습니다. 남은 것은 천장, 걸레받이 등 마감 면, 문·창 프로필 재질입니다.
 3. 평가 자료가 모이면: 인식 기준값 다듬기(`LH.Web.Bench`), 문 여는 방향 읽기.
 
 정할 것이 있어 보류한 일
