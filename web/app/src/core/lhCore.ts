@@ -85,6 +85,7 @@ interface LhCoreExports {
   EditAutoCreateRooms(): string;
   EditCloseRecognizedWalls(): string;
   EditRasterDefaults(): string;
+  EditExportRecognitionSample(name: string, note: string): string;
   EditRoomWallRows(): string;
   EditSetRoomWall(wallIndex: number, inRoom: boolean): string;
   EditFindRoomPerimeterWalls(): string;
@@ -178,6 +179,9 @@ export interface LhEditor {
   autoCreateRooms(): EditResult;
   closeRecognizedWalls(): void;
   rasterDefaults(): PlanRasterSettings;
+  // The last applied recognition with the document as it is now as the person's corrected answer, as
+  // .lhsample.json text in text, for scoring the recognition (web/LH.Web.Bench).
+  exportRecognitionSample(name: string, note: string): EditResult;
   // Turns walls within a degree of an axis onto it; message says what changed.
   straightenWalls(): EditResult;
   // The selected room's wall list; every change below returns the rows again.
@@ -309,6 +313,7 @@ function createEditor(core: LhCoreExports): LhEditor {
     },
     rasterDefaults: () =>
       parse(core.EditRasterDefaults()).rasterDefaults ?? { darkThreshold: 50, minThicknessMm: 80, maxThicknessMm: 600, minLengthMm: 150, bridgeGaps: true, maxGapMm: 4000, placeOpenings: true },
+    exportRecognitionSample: (name, note) => parse(core.EditExportRecognitionSample(name, note)),
     roomWallRows: () => parse(core.EditRoomWallRows()),
     setRoomWall: (wallIndex, inRoom) => parse(core.EditSetRoomWall(wallIndex, inRoom)),
     findRoomPerimeterWalls: () => parse(core.EditFindRoomPerimeterWalls()),

@@ -1905,6 +1905,7 @@ namespace LH.Web.Plan
             draggingOpening = false;
             EndDragWithoutMerge();
             nextVertexId = 1;
+            appliedRecognition = null;
         }
 
         private void RestoreBaseline()

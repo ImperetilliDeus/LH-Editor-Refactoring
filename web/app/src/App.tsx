@@ -84,6 +84,8 @@ export function App() {
   const [wallRecognition, setWallRecognition] = useState<{ settings: PlanRasterSettings; error: string } | null>(null);
   const [overlayError, setOverlayError] = useState('');
   const [overlayDefaults, setOverlayDefaults] = useState<PlanOverlayDefaults>(FallbackOverlayDefaults);
+  // The drawing picture the last applied wall recognition came from, for naming its evaluation sample.
+  const recognizedPictureName = useRef('');
   const [menuCode, setMenuCode] = useState('');
   const [placingCode, setPlacingCode] = useState('');
   const [panelWidth, setPanelWidth] = useState(readPanelWidth);
@@ -455,10 +457,34 @@ export function App() {
     }
 
     savedText.current = null;
+    recognizedPictureName.current = overlay?.source.name ?? '';
     setWallRecognition(null);
     setError('');
     setPlan(result.plan);
     setTool('select');
+    setMessages([result.message, '결과를 고친 뒤 "평가 자료 내보내기"를 누르면 인식 정확도를 재는 자료로 쓸 수 있습니다.']);
+  };
+
+  // The last applied recognition and the plan as corrected now, as one file for scoring the recognition.
+  const handleExportRecognitionSample = () => {
+    if (!editor) {
+      return;
+    }
+
+    const note = window.prompt('메모 (평형, 출처 등, 비워도 됩니다)', '');
+    if (note === null) {
+      return;
+    }
+
+    const name = recognizedPictureName.current || baseName();
+    const result = editor.exportRecognitionSample(name, note);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*$/, '');
+    download(result.text, `${name.replace(/\.[^.]+$/, '')}-${stamp}.lhsample.json`, 'application/json');
     setMessages([result.message]);
   };
 
@@ -687,6 +713,15 @@ export function App() {
           onClick={handleAutoRooms}
         >
           방 자동 생성
+        </button>
+        <button
+          type="button"
+          className="export-button"
+          disabled={!editor}
+          title="마지막으로 적용한 벽 자동 인식 결과와, 사람이 고친 지금 평면도를 한 파일로 내려받습니다. 모은 파일로 인식 정확도를 잽니다(web/LH.Web.Bench)."
+          onClick={handleExportRecognitionSample}
+        >
+          평가 자료 내보내기
         </button>
         <span className="toolbar-separator" />
         <div className="tool-group" role="group" aria-label="도구">

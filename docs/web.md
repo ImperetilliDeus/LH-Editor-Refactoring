@@ -66,6 +66,24 @@
   - 계산은 코어의 `RoomAutoDetect`(`Assets/Scripts/Core/Room`)입니다. 서로 닿는 벽 무리마다 기존 방 그래프(`RoomBoundaryGraph`)로 면을 찾고, 무리의 바깥 면은 버립니다.
 - 편집기의 자동 방 생성(`RoomManager.allowAutomaticRoomGeneration`)은 SampleScene에서 꺼져 있고 벽이 바뀔 때마다 방을 다시 만드는 방식입니다. 웹은 누를 때 한 번만 만들고, 저장하면 손으로 그린 방과 같게 저장됩니다.
 
+### 인식 평가 자료
+
+벽·문·창·방 자동 인식의 정확도를 여러 평면도로 재기 위해, 인식 결과와 사람이 고친 정답을 한 파일로 모읍니다.
+
+- 모으기
+  1. 도면 그림을 보정하고 벽 자동 인식을 적용합니다.
+  2. 그림과 비교하며 벽·문·창·방을 바르게 고칩니다(빠진 것 추가, 잘못 만든 것 삭제, 종류 변경).
+  3. 툴바의 "평가 자료 내보내기"를 누르고 메모(평형, 출처 등)를 적으면 `<그림 이름>-<시각>.lhsample.json`을 내려받습니다.
+  4. 파일을 저장소 루트의 `RecognitionSamples/`(Git 제외)에 모읍니다.
+- 파일에는 인식에 넣은 밝기 배열(gzip, base64), 보정값과 인식 설정, 적용 직후의 결과와 내보낼 때의 문서(둘 다 `.lhscene` 텍스트)가 들어갑니다. 평면도 하나가 0.2~1MB입니다.
+- 적용한 뒤 같은 화면에서 고쳐 내보내야 합니다. 새 문서·열기·DWG/DXF 가져오기를 하면 기억한 인식 결과를 버립니다. 저장한 `.lhscene`을 나중에 다시 열어서는 내보낼 수 없습니다.
+- 채점
+  - `dotnet run --project web/LH.Web.Bench`는 `RecognitionSamples/`의 파일마다(다른 폴더는 `-- <폴더>`) 두 가지를 정답과 비교해 출력합니다. "내보낼 때"는 파일에 담긴 인식 결과이고, "지금 코드"는 같은 그림·보정·설정으로 현재 코드가 다시 인식한 결과입니다. 인식 규칙을 바꾼 뒤 "지금 코드" 합계가 오르는지 봅니다.
+  - 벽은 길이로 잽니다. "찾음"은 정답 벽 길이 중 인식한 벽 중심선이 100mm 안(방향 차이 10도 이내)에 있는 비율, "맞음"은 반대로 인식한 벽 길이 중 정답 벽에 놓인 비율입니다. 한 벽을 몇 조각으로 나눠도 점수는 같습니다. 두께 차는 찾은 구간의 평균입니다.
+  - 문·창은 중심이 500mm 안인 것끼리 가까운 순서로 짝짓고, 같은 종류(문·창)면 맞음, 아니면 종류 틀림입니다. 짝이 없는 정답은 놓침, 짝이 없는 인식은 잘못 만듦입니다. 모델(여닫이·현관문 등)은 비교하지 않습니다.
+  - 방은 정답 방마다 가장 많이 겹치는 인식 방과의 겹침 비율(교집합/합집합, 50mm 격자로 셈)을 평균하고, 80% 이상 겹치는 짝을 맞음으로 셉니다. 방 이름·종류는 비교하지 않습니다.
+- 코드: `web/LH.Web.Plan/RecognitionSample.cs`(파일 형식), `EditSession.RecognitionSample.cs`(기억과 내보내기, `EditExportRecognitionSample`), `RecognitionScoring.cs`(채점, 다시 인식 `RecognitionBench`), `web/LH.Web.Bench`(콘솔).
+
 ### DWG/DXF 가져오기
 
 - 툴바의 "DWG/DXF 가져오기"로 `.dwg`·`.dxf` 파일을 고르면 가져오기 창이 뜹니다(편집기 팝업과 같은 항목).
@@ -370,6 +388,8 @@ LH 서버의 하자 코드 목록이 바뀌면 다음을 합니다.
 | `web/LH.Web.Plan/SceneExporter.cs` | `.lhscene` → legacy/extended export. 카탈로그 데이터는 임베디드 리소스 |
 | `web/LH.Web.Plan/EditSession.Raster.cs` | 도면 그림 벽 인식 미리보기·적용(`EditRecognizeWalls`, `EditApplyRecognizedWalls`) |
 | `web/LH.Web.Plan/EditSession.AutoRooms.cs` | 방 자동 생성(`EditAutoCreateRooms`) |
+| `web/LH.Web.Plan/RecognitionSample.cs`, `EditSession.RecognitionSample.cs`, `RecognitionScoring.cs` | 인식 평가 자료 파일·내보내기(`EditExportRecognitionSample`)·채점 |
+| `web/LH.Web.Bench` | `RecognitionSamples/`의 평가 자료로 인식 정확도를 채점하는 콘솔(`dotnet run --project web/LH.Web.Bench`) |
 | `web/LH.Web.Plan/EditSession.cs`, `EditApi.cs` | 벽·문·창 편집 세션과 그 명령. 명령마다 `{ ok, error, plan, point, text, openingTypes }`를 돌려줍니다. `plan`에는 꼭짓점 손잡이(`handles`), 선택한 벽(`selectedWall`)과 문·창(`selectedOpening`), 문·창의 앞면 방향(`isFlipped`, `front`)이 들어갑니다 |
 | `web/LH.Web.Interop` | 브라우저용 .NET wasm 앱. `[JSExport]`로 `CoreVersion()`, `LoadPlan(text)`, `ExportScene(text, mode)`와 편집 명령 `Edit*`(`EditOpen`, `EditAddWall`, `EditDrag`, `EditAddOpening`, `EditDragOpening`, `EditSplitWall`, `EditSave` 등)를 엽니다. 문자열과 숫자만 주고받습니다 |
 | `web/LH.Web.Tests` | 평면도와 export를 편집기의 golden 작업 파일·export로 검증하는 NUnit 테스트, 편집 세션 시나리오(`EditSessionTests`, `OpeningEditSessionTests`, `SplitPointEditSessionTests`, `RoomEditSessionTests`, `FurnitureEditSessionTests`, `FurnitureDefectEditSessionTests`, `RoomWallListEditSessionTests`) |
@@ -411,9 +431,9 @@ dotnet test web/LH.Web.Tests -nologo
 cd web/app; npm run build:core; npm run smoke; npm run build
 ```
 
-- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름, 도면 그림 두 점 보정 계산, 합성 그림(2000×1400)에서 벽을 인식해 문·창·방과 함께 적용하고 저장·다시 여는 흐름(걸린 시간 표시)도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
+- `npm run smoke`는 publish한 wasm 코어를 Node에서 띄워 golden 작업 파일 두 개를 읽고, 벽·방·가구·문창 수와 legacy·extended 내보내기를 확인합니다. 벽 두 개를 그려 꼭짓점을 끌고 저장한 뒤 다시 여는 흐름과, 문을 추가해 폭을 바꾸고 뒤집은 뒤 저장해 다시 여는 흐름, 벽을 나누고 분할점을 끈 뒤 저장해 다시 여는 흐름, 방을 그리고 이름·종류를 정해 저장해 다시 여는 흐름, 가구를 놓고 돌려 저장해 다시 여는 흐름, 놓기 전에 하자를 켜고 놓아 저장해 다시 여는 흐름, 방의 둘레 벽을 찾고 걸레받이 하나를 끈 뒤 저장해 다시 여는 흐름, 벽을 곧게 펴고 칠하는 흐름, 고정 도면(`scripts/fixtures/walls.dxf`·`walls.dwg`)을 가져와 저장해 다시 여는 흐름, 도면 그림 두 점 보정 계산, 합성 그림(2000×1400)에서 벽을 인식해 문·창·방과 함께 적용하고 평가 자료를 내보낸 뒤 저장·다시 여는 흐름(걸린 시간 표시)도 확인합니다. 고정 도면은 웹 테스트 `CadImportEditSessionTests.WriteSmokeFixtures`(Explicit)로 다시 만듭니다. 트리밍으로 코어가 깨지면 여기서 실패합니다.
 - 코어 쪽 `WorkStateExportFromDataTests`(Unity EditMode와 `core/LH.Core.Tests` 양쪽에서 실행)와 웹 `SceneExporterTests`가 데이터만으로 만든 export와 저장 결과를 golden과 비교합니다.
-- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`, `RasterWallRecognizerTests`, `RoomAutoDetectTests`(모두 양쪽에서 실행)에 있습니다. 벽 인식과 방 자동 생성의 세션 흐름은 웹 `RasterWallImportEditSessionTests`, `AutoRoomEditSessionTests`가 확인합니다.
+- 편집 규칙의 순수 테스트는 `WallEditRulesTests`, `OpeningEditRulesTests`, `SplitPointRulesTests`, `RoomEditRulesTests`, `FurniturePlacementRulesTests`, `FurnitureDefectRulesTests`, `RoomWallListRulesTests`, `RasterWallRecognizerTests`, `RoomAutoDetectTests`(모두 양쪽에서 실행)에 있습니다. 벽 인식과 방 자동 생성의 세션 흐름은 웹 `RasterWallImportEditSessionTests`, `AutoRoomEditSessionTests`가, 평가 자료와 채점은 `RecognitionSampleTests`가 확인합니다.
 
 ## 다음 단계
 

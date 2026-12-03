@@ -91,6 +91,7 @@ namespace LH.Web.Plan
 
             Select(-1);
             SelectRoom(-1);
+            appliedRecognition = null;
             document.walls.Clear();
             document.rooms.Clear();
             ForgetRemovedRooms();

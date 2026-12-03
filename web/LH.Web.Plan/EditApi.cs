@@ -770,6 +770,19 @@ namespace LH.Web.Plan
             });
         }
 
+        // The last applied recognition with the document as it is now as the person's answer, as .lhsample.json
+        // text in Text.
+        public static string ExportRecognitionSample(string name, string note)
+        {
+            return Run(() =>
+            {
+                RecognitionSample? sample = Session.ExportRecognitionSample(name, note, out string error);
+                return sample == null
+                    ? Fail(error)
+                    : new EditResult { Ok = true, Text = sample.ToJson(), Message = "평가 자료를 내보냈습니다. RecognitionSamples 폴더에 모아 LH.Web.Bench로 채점합니다." };
+            });
+        }
+
         // What the recognition dialog starts with.
         public static string RasterDefaults()
         {

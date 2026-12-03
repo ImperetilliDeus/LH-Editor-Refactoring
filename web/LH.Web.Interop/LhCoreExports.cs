@@ -208,6 +208,9 @@ namespace LH.Web.Interop
         public static string EditRasterDefaults() => EditApi.RasterDefaults();
 
         [JSExport]
+        public static string EditExportRecognitionSample(string name, string note) => EditApi.ExportRecognitionSample(name, note);
+
+        [JSExport]
         public static string EditRoomWallRows() => EditApi.RoomWallRows();
 
         [JSExport]

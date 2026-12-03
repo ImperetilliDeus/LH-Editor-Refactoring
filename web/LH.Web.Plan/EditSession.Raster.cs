@@ -95,6 +95,7 @@ namespace LH.Web.Plan
             rasterOverlay = overlay;
             rasterWalls = walls;
             rasterOpenings = openings;
+            RememberRasterInput(gray, width, height, request);
             outcome.Ok = true;
             outcome.Walls = walls;
             outcome.Openings = openings;
@@ -159,6 +160,7 @@ namespace LH.Web.Plan
                 outcome.RoomCount = AutoCreateRooms().CreatedCount;
             }
 
+            RememberAppliedRecognition(createRooms);
             RasterClose();
 
             outcome.Ok = true;
@@ -170,6 +172,7 @@ namespace LH.Web.Plan
             rasterOverlay = null;
             rasterWalls = null;
             rasterOpenings = null;
+            ForgetRecognitionInput();
         }
 
         // The doors and windows for the gaps the recognised walls were bridged across. A gap with the outside on one

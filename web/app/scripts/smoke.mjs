@@ -299,10 +299,14 @@ for (const name of ['walls.dxf', 'walls.dwg']) {
   const openings = (plan) => plan.walls.reduce((count, wall) => count + wall.openings.length, 0);
   let ok = recognized.ok && recognized.rasterWalls.length === 5 && kinds === 'Door,Window';
   ok &&= applied.ok && applied.plan.walls.length === 5 && applied.plan.rooms.length === 2 && openings(applied.plan) === 2;
+  // The evaluation sample packs the luminance with gzip, which the trimmed browser core has to keep.
+  const sampleResult = JSON.parse(core.EditExportRecognitionSample('smoke.png', 'smoke'));
+  const sample = sampleResult.ok ? JSON.parse(sampleResult.text) : null;
+  ok &&= sample !== null && sample.width === width && sample.luminanceGzipBase64.length > 0 && sample.recognized.length > 0 && sample.answer.length > 0;
   const saved = JSON.parse(core.EditSave());
   const reopened = saved.ok ? JSON.parse(core.EditOpen(saved.text)) : { ok: false, error: saved.error };
   ok &&= reopened.ok && reopened.plan.walls.length === 5 && reopened.plan.rooms.length === 2 && openings(reopened.plan) === 2;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} raster: recognise walls in ${elapsed} ms, apply with a door, a window and rooms, save and reopen ${applied.ok ? `(${kinds})` : applied.error}`);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} raster: recognise walls in ${elapsed} ms, apply with a door, a window and rooms, export a sample, save and reopen ${applied.ok ? `(${kinds})` : applied.error}`);
   failed ||= !ok;
 }
 

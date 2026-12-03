@@ -35,11 +35,11 @@
 | `Assets/ThirdParty` | ACadSharp, CSUtilities, Paroxe PDFRenderer 등 외부 라이브러리 |
 | `core/` | `Assets/Scripts/Core`를 Unity 없이 빌드하는 .NET 솔루션. `UnityShim`(코어가 쓰는 `Vector2`·`Vector3`·`Mathf`·`Bounds`만 Unity와 같은 계산식으로 구현), `LH.Core`, `LH.Core.Tests`(Unity 기하 EditMode 테스트를 .NET에서 실행) |
 | `tools/FurnitureAuthoringTool` | 가구 manifest 작성 WPF 도구 (자체 sln·tests) |
-| `web/` | 웹 버전(`docs/web.md`). `data/lh-defect-codes.json`: LH 서버 하자 코드 스냅샷(`npm run fetch:defects`). `data/lh-catalog.json`: Unity 에셋에서 뽑은 카탈로그(메뉴 `LH/Web/Export Catalog Data`, `WebCatalogDataTests`가 동기화 확인). `app/public/catalog`: 같은 내보내기가 쓰는 가구 썸네일·재질 그림. `LH.Web.Plan`: `.lhscene` → 평면도 데이터·export(`SceneExporter`), 벽·문·창 편집 세션(`EditSession`, 명령 `EditApi`), `LH.Web.Interop`: 코어의 브라우저 wasm 빌드(`[JSExport]`, ACadSharp 포함), `LH.Web.Tests`, `app`: Vite + React + TypeScript 화면. `global.json`으로 .NET 10 SDK 고정. `Assets` 밖이라 Unity가 가져오지 않음 |
+| `web/` | 웹 버전(`docs/web.md`). `data/lh-defect-codes.json`: LH 서버 하자 코드 스냅샷(`npm run fetch:defects`). `data/lh-catalog.json`: Unity 에셋에서 뽑은 카탈로그(메뉴 `LH/Web/Export Catalog Data`, `WebCatalogDataTests`가 동기화 확인). `app/public/catalog`: 같은 내보내기가 쓰는 가구 썸네일·재질 그림. `LH.Web.Plan`: `.lhscene` → 평면도 데이터·export(`SceneExporter`), 벽·문·창 편집 세션(`EditSession`, 명령 `EditApi`), `LH.Web.Interop`: 코어의 브라우저 wasm 빌드(`[JSExport]`, ACadSharp 포함), `LH.Web.Tests`, `LH.Web.Bench`: `RecognitionSamples/`의 평가 자료로 벽 인식 정확도 채점, `app`: Vite + React + TypeScript 화면. `global.json`으로 .NET 10 SDK 고정. `Assets` 밖이라 Unity가 가져오지 않음 |
 | `docs/` | 요구사항·아키텍처·인터페이스·스키마 문서. `docs/superpowers`, `.agents`는 설계·계획 기록 |
 
 - Unity `6000.0.66f2`, URP 17.0.4, Input System 1.17.0, Unity Test Framework 1.6.0.
-- `WorkStates/`, `_library_backups/`, `.worktrees/`, `.superpowers/`는 Git 제외 대상인 로컬 작업물이다.
+- `WorkStates/`, `RecognitionSamples/`(웹 벽 인식 평가 자료), `_library_backups/`, `.worktrees/`, `.superpowers/`는 Git 제외 대상인 로컬 작업물이다.
 
 ## 실행·검증
 
