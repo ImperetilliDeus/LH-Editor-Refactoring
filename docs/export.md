@@ -69,6 +69,15 @@ LH scene 데이터를 JSON으로 내보내는 경로와 사전 점검 포인트�
 - 계산은 코어 `DoorSillLayoutXZ`가 하고, 편집기 3D 화면(`BaseboardManager`)과 export가 같은 결과를 씁니다.
 - 욕실 판정은 방 종류(없으면 방 이름)에 `BaseboardSettings`의 문지방 단어("욕실", "화장실")가 들어 있는지로 합니다. 높이·단어는 같은 에셋에서 바꿉니다. 문마다 켜고 끄는 기능은 아직 없습니다.
 
+## 벽 마감
+
+- 방마다 `roomData[].wallFinish`에 그 방 쪽 벽면을 덮는 마감 면을 surface 형태로 내보냅니다. `texture`에 벽 재질 코드가 들어갑니다. legacy와 extended 모두 같습니다.
+- 방 종류(없으면 방 이름)로 정합니다. 욕실·화장실은 `W007`(타일), 발코니·실외기실·세탁실은 `W003`(페인트)이고, 나머지 방은 `meshType` 0과 빈 메쉬로 나가 벽 자체 재질이 그대로 보입니다. 규칙은 `BaseboardSettings`의 "Wall finishes"에서 바꿉니다. 방마다 고르는 기능은 아직 없습니다.
+- 면은 방 폴리곤을 따라 걸레받이와 같은 방식으로 찾은 벽면을 벽 바닥부터 벽 위까지 덮고, 문·창 자리는 뚫습니다. 벽면에서 방 쪽으로 2mm 떨어져 있어, 맞닿은 다른 방 쪽 벽면은 바뀌지 않습니다.
+- UV는 편집기의 벽 타일링과 같은 배율(1 단위 = 0.01)이라, 재질의 타일링 값이 편집기와 같은 크기로 보입니다.
+- 계산은 코어 `WallFinishLayoutXZ`·`WallFinishRules`가 하고, 편집기 3D 화면(`BaseboardManager`)과 export가 같은 결과를 씁니다.
+- 필드만 추가했으므로 예전 뷰어는 무시하고, 예전 JSON에는 이 필드가 없습니다.
+
 ## 웹 export
 
 웹 버전도 같은 export를 만듭니다(`docs/web.md`). 규칙은 같은 코어 코드(`LhSceneExportAssembler`)이고, 입력 스냅샷을 장면 대신 작업 파일과 `web/data/lh-catalog.json`에서 만듭니다(`LhWorkStateExportSnapshotBuilder`). 숫자 끝자리가 회전 계산 차이로 다를 수 있고(golden 기준 상대 1e-3 이내), 웹은 SampleScene의 기본 텍스처를 씁니다.
@@ -76,4 +85,4 @@ LH scene 데이터를 JSON으로 내보내는 경로와 사전 점검 포인트�
 ## 메모
 
 - 현재 문서화된 최근 변경은 주로 편집 UI/시각화 경로입니다.
-- export 데이터 스키마의 변경은 선택 필드 `roomData[].baseboard`와 `roomData[].threshold` 추가뿐입니다(위 "걸레받이", "현관 디딤석", "욕실 문지방" 절). 나머지는 편집 결과가 최신 상태로 반영되는지 점검하는 것이 핵심입니다.
+- export 데이터 스키마의 변경은 선택 필드 `roomData[].baseboard`, `roomData[].threshold`, `roomData[].wallFinish` 추가뿐입니다(위 "걸레받이", "현관 디딤석", "욕실 문지방", "벽 마감" 절). 나머지는 편집 결과가 최신 상태로 반영되는지 점검하는 것이 핵심입니다.

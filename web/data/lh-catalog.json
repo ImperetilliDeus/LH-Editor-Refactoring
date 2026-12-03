@@ -41451,6 +41451,23 @@
         "doorSillRoomTypeKeywords": [
             "욕실",
             "화장실"
+        ],
+        "wallFinishRules": [
+            {
+                "roomTypeKeywords": [
+                    "욕실",
+                    "화장실"
+                ],
+                "textureCode": "W007"
+            },
+            {
+                "roomTypeKeywords": [
+                    "발코니",
+                    "실외기실",
+                    "세탁실"
+                ],
+                "textureCode": "W003"
+            }
         ]
     },
     "surfaceTextures": [

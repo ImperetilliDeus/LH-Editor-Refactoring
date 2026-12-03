@@ -193,6 +193,11 @@ namespace LH.Export
                 {
                     ValidateSurface(room.threshold, $"{path}.threshold", errors);
                 }
+
+                if (room.wallFinish.meshType != 0)
+                {
+                    ValidateSurface(room.wallFinish, $"{path}.wallFinish", errors);
+                }
                 ValidateLegacyFurniture(room.furnish, path, errors);
             }
 

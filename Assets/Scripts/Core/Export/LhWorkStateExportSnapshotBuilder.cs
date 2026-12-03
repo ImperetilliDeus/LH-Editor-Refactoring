@@ -144,6 +144,11 @@ namespace LH.Export
                 settings.DoorSillRoomTypeKeywords.AddRange(defaults.doorSillRoomTypeKeywords);
             }
 
+            if (defaults.wallFinishRules != null)
+            {
+                settings.WallFinishRules.AddRange(defaults.wallFinishRules);
+            }
+
             return settings;
         }
 

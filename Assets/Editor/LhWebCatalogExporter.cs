@@ -339,6 +339,15 @@ public static class LhWebCatalogExporter
             defaults.entranceRoomTypeKeywords = new List<string>(settings.EntranceRoomTypeKeywords);
             defaults.doorSillHeight = settings.DoorSillHeight;
             defaults.doorSillRoomTypeKeywords = new List<string>(settings.DoorSillRoomTypeKeywords);
+            defaults.wallFinishRules = new List<WallFinishRule>();
+            for (int i = 0; i < settings.WallFinishRules.Count; i++)
+            {
+                WallFinishRule rule = settings.WallFinishRules[i];
+                if (rule != null)
+                {
+                    defaults.wallFinishRules.Add(new WallFinishRule(rule.textureCode, rule.roomTypeKeywords?.ToArray()));
+                }
+            }
         }
         finally
         {

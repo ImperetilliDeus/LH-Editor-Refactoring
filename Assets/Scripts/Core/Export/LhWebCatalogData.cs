@@ -156,6 +156,9 @@ public class LhWebBaseboardDefaults
     // Door sills under the doors of bathrooms and toilets; the defaults apply to catalog files written before them.
     public float doorSillHeight = 0.2f;
     public List<string> doorSillRoomTypeKeywords = new List<string> { "욕실", "화장실" };
+
+    // Wall finishes by room type; the defaults apply to catalog files written before them.
+    public List<WallFinishRule> wallFinishRules = WallFinishRules.Defaults();
 }
 
 // The editor's room drawing and corner editing settings, in world units.

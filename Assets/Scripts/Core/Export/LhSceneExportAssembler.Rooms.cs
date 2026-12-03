@@ -47,6 +47,7 @@ namespace LH.Export
                     ceil = BuildSurface(room, i, roomPosition, CeilingWorldY(room, context), CeilingTextureCode(room, context), false, context),
                     baseboard = BuildBaseboardSurface(room, roomPosition, DefaultFloorWorldY, context),
                     threshold = BuildThresholdSurface(i, roomPosition, DefaultFloorWorldY, context),
+                    wallFinish = BuildWallFinishSurface(room, roomPosition, context),
                     furnish = furniture,
                 });
             }
@@ -90,6 +91,7 @@ namespace LH.Export
                     ceil = BuildSurface(room, i, roomPosition, CeilingWorldY(room, context), CeilingTextureCode(room, context), true, context, true),
                     baseboard = BuildBaseboardSurface(room, roomPosition, LegacyFloorWorldY, context),
                     threshold = BuildThresholdSurface(i, roomPosition, LegacyFloorWorldY, context),
+                    wallFinish = BuildWallFinishSurface(room, roomPosition, context),
                     furnish = furniture,
                 });
             }

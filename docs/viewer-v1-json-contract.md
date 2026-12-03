@@ -86,6 +86,12 @@ Each item may also contain:
   `baseboard` and optional in the same way: a missing field, `meshType` 0 or an
   empty mesh means none. Only entrance and bathroom rooms carry a mesh.
   `texture` is empty: the viewer picks the stone material.
+- `wallFinish`: the room's own finish on its side of the walls (tiles in a
+  bathroom, paint on a balcony): upright faces 2 mm in front of the wall faces,
+  from the wall bottom to the wall top, with doors and windows cut out. Shaped
+  and optional like `baseboard`; only rooms whose type has a finish carry a
+  mesh. `texture` is the wall material code to draw it with, and the UVs already
+  carry the editor's wall tiling (0.01 per unit) for the material's own tiling.
 
 Surface data must contain `position`, `angle`, `scale`, `meshType`, `mesh`, and
 `texture`. If `meshType` is non-zero, `mesh.vertices`, `mesh.triangles`,

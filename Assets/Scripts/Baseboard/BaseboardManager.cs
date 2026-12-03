@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Keeps one baseboard mesh per eligible room, one threshold stone mesh per entrance that opens onto another room,
-// and one sill mesh per door of a room such as a bathroom, in step with rooms, walls and openings.
+// one sill mesh per door of a room such as a bathroom, and one wall finish mesh per room whose type has one, in step
+// with rooms, walls and openings.
 // Pieces live under this object rather than under rooms because automatic rooms are destroyed and recreated.
-public sealed class BaseboardManager : MonoBehaviour
+public sealed partial class BaseboardManager : MonoBehaviour
 {
     private const string PiecesRootName = "Baseboards";
     private static readonly Color FallbackColor = new Color(0.95f, 0.95f, 0.93f, 1f);
@@ -171,6 +172,7 @@ public sealed class BaseboardManager : MonoBehaviour
 
             usedPieces = BuildThresholdStones(usedPieces);
             usedPieces = BuildDoorSills(usedPieces);
+            usedPieces = BuildWallFinishes(usedPieces);
             rooms.Clear();
             runs.Clear();
         }

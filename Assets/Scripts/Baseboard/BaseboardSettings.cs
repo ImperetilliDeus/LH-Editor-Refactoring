@@ -41,6 +41,10 @@ public class BaseboardSettings : ScriptableObject
     [Tooltip("Rooms whose type name contains any of these words get a sill under each of their doors; other doorways stay flush.")]
     [SerializeField] private List<string> doorSillRoomTypeKeywords = new List<string> { "욕실", "화장실" };
 
+    [Header("Wall finishes")]
+    [Tooltip("Rooms whose type name contains a rule's words get that wall texture on their side of the walls; the first matching rule wins and other rooms keep the walls' own material.")]
+    [SerializeField] private List<WallFinishRule> wallFinishRules = global::WallFinishRules.Defaults();
+
     public float Height => MeasurementUnits.MillimetersToUnits(heightMm);
     public float Thickness => MeasurementUnits.MillimetersToUnits(thicknessMm);
     public float DoorCutMargin => MeasurementUnits.MillimetersToUnits(doorCutMarginMm);
@@ -51,6 +55,7 @@ public class BaseboardSettings : ScriptableObject
     public IReadOnlyList<string> EntranceRoomTypeKeywords => entranceRoomTypeKeywords;
     public float DoorSillHeight => MeasurementUnits.MillimetersToUnits(doorSillHeightMm);
     public IReadOnlyList<string> DoorSillRoomTypeKeywords => doorSillRoomTypeKeywords;
+    public IReadOnlyList<WallFinishRule> WallFinishRules => wallFinishRules;
 
     // Falls back to an in-memory instance with default values so baseboards still appear without the asset.
     // The caller owns and should destroy the instance when created is true.

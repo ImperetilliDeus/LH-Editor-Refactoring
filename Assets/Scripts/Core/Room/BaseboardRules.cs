@@ -46,12 +46,6 @@ public static class BaseboardRules
         return FindExcludingKeyword(label, keywords) != null;
     }
 
-    // The span a door fills along the wall (x = from, y = to, as distances from the wall start).
-    public static Vector2 DoorSpan(float centerDistance, float width)
-    {
-        return CutSpan(centerDistance, width, 0f);
-    }
-
     public static string FindExcludingKeyword(string roomTypeKey, IReadOnlyList<string> excludedKeywords)
     {
         if (string.IsNullOrWhiteSpace(roomTypeKey) || excludedKeywords == null)

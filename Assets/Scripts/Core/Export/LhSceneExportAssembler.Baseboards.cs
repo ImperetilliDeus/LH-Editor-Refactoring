@@ -42,7 +42,9 @@ namespace LH.Export
                         wall.endPoint,
                         wall.thickness,
                         wall.centerY - wall.height * 0.5f,
-                        null));
+                        null,
+                        null,
+                        wall.centerY + wall.height * 0.5f));
                     AddBaseboardAliases(source, id, walls);
                 }
             }
@@ -60,15 +62,12 @@ namespace LH.Export
             }
 
             var cutSpans = new List<Vector2>();
-            var doorSpans = new List<Vector2>();
+            var openingSpans = new List<WallOpeningSpan>();
             for (int i = 0; i < source.Openings.Count; i++)
             {
                 OpeningData opening = source.Openings[i].Data;
                 bool isDoor = OpeningPlacementType.Door == opening.type;
-                if (isDoor)
-                {
-                    doorSpans.Add(BaseboardRules.DoorSpan(opening.centerDistance, opening.width));
-                }
+                openingSpans.Add(WallOpeningSpan.FromCenter(opening.centerDistance, opening.width, opening.bottomY, opening.height, isDoor));
 
                 if (BaseboardRules.ShouldCutOpening(isDoor, opening.bottomY, container.WallBottomY, settings.Height))
                 {
@@ -83,7 +82,8 @@ namespace LH.Export
                 container.WallThickness,
                 container.WallBottomY,
                 cutSpans,
-                doorSpans));
+                openingSpans,
+                container.WallTopY));
             AddBaseboardAliases(source, id, walls);
         }
 

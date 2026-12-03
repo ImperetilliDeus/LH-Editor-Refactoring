@@ -36,6 +36,9 @@ namespace LH.Export
         // Door sills: height above the floor, and the room type words of the rooms whose doors get one.
         public float DoorSillHeight;
         public readonly List<string> DoorSillRoomTypeKeywords = new List<string>();
+
+        // Wall finishes: the room type words and the wall texture code a room's side of its walls gets.
+        public readonly List<WallFinishRule> WallFinishRules = new List<WallFinishRule>();
     }
 
     public sealed class LhExportTextureDefaults

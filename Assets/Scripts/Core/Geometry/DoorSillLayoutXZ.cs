@@ -50,8 +50,8 @@ public static class DoorSillLayoutXZ
         for (int i = 0; i < walls.Count; i++)
         {
             BaseboardWallInput wall = walls[i];
-            IReadOnlyList<Vector2> doors = wall.DoorSpans;
-            if (doors == null || doors.Count == 0 || wall.Thickness <= 0f)
+            IReadOnlyList<WallOpeningSpan> openings = wall.Openings;
+            if (openings == null || openings.Count == 0 || wall.Thickness <= 0f)
             {
                 continue;
             }
@@ -67,10 +67,15 @@ public static class DoorSillLayoutXZ
             Vector3 direction = wallVector / wallLength;
             Vector3 right = WallSideXZ.RightNormal(direction);
             float halfThickness = wall.Thickness * 0.5f;
-            for (int j = 0; j < doors.Count; j++)
+            for (int j = 0; j < openings.Count; j++)
             {
-                float from = Mathf.Clamp(Mathf.Min(doors[j].x, doors[j].y), 0f, wallLength);
-                float to = Mathf.Clamp(Mathf.Max(doors[j].x, doors[j].y), 0f, wallLength);
+                if (!openings[j].IsDoor)
+                {
+                    continue;
+                }
+
+                float from = Mathf.Clamp(Mathf.Min(openings[j].From, openings[j].To), 0f, wallLength);
+                float to = Mathf.Clamp(Mathf.Max(openings[j].From, openings[j].To), 0f, wallLength);
                 if (to - from < GeometryTolerance.MinimumWallLength)
                 {
                     continue;

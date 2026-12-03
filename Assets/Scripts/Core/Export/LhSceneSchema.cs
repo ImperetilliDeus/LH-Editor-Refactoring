@@ -74,6 +74,9 @@ namespace LH.Schema
 
         // Optional: entrance threshold stones; an empty mesh means none.
         public LhSurfaceDto threshold;
+
+        // Optional: the room's own wall finish on its side of the walls, textured by code; an empty mesh means none.
+        public LhSurfaceDto wallFinish;
         public List<LhFurnitureDto> furnish;
     }
 
@@ -94,6 +97,9 @@ namespace LH.Schema
 
         // Optional: added with the entrance threshold stones; viewers before them ignore it. An empty mesh means none.
         public LhSurfaceDto threshold;
+
+        // Optional: added with room wall finishes; viewers before them ignore it. An empty mesh means none.
+        public LhSurfaceDto wallFinish;
         public List<LhLegacyFurnitureDto> furnish;
     }
 

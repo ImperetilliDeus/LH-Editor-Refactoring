@@ -198,6 +198,7 @@
 - `floor`, `ceil`은 항상 명시적이어야 한다.
 - `baseboard`(걸레받이)는 선택 필드다. v1 export에 이미 들어가 있으며, `floor`와 같은 surface 형태다. 없거나 메쉬가 비어 있으면 걸레받이가 없는 방이다. v2에서 선택 대상으로 다루면 `elements`의 `FIXTURE` 후보다.
 - `threshold`(현관 디딤석, 욕실 문지방)도 같은 형태의 선택 필드다. 현관 방과 욕실 방에만 메쉬가 있다. 역시 `FIXTURE` 후보다.
+- `wallFinish`(방 쪽 벽면 마감, `texture`에 벽 재질 코드)도 같은 형태의 선택 필드다. 마감이 정해진 방 종류에만 메쉬가 있다.
 - `elementIds`는 room 안의 selectable business target 목록이다.
 
 ### `elements`

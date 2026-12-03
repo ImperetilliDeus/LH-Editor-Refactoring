@@ -209,6 +209,8 @@ Rules:
   empty mesh means the room has no baseboards. If v2 makes baseboards selectable, they are `FIXTURE` candidates.
 - `threshold` (entrance threshold stones, and the door sills of bathrooms) is optional in the same way and shaped the
   same; only entrance and bathroom rooms carry a mesh. Also a `FIXTURE` candidate.
+- `wallFinish` (the room's own finish on its side of the walls, with a wall material code in `texture`) is optional in
+  the same way; only rooms whose type has a finish carry a mesh.
 - `elementIds` defines all selectable business targets under the room.
 - `code` must continue to map to the legacy viewer's `mntnSpceCd`.
 

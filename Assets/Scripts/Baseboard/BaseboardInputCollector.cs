@@ -50,7 +50,9 @@ public static class BaseboardInputCollector
                 wall.Data.endPoint,
                 wall.Thickness,
                 wall.CenterY - wall.Height * 0.5f,
-                null));
+                null,
+                null,
+                wall.CenterY + wall.Height * 0.5f));
             AddAlias(logicalIdsById, wallId, wallId);
         }
     }
@@ -95,14 +97,19 @@ public static class BaseboardInputCollector
     {
         string containerId = ResolveContainerId(container);
         List<Vector2> cutSpans = new List<Vector2>();
-        List<Vector2> doorSpans = new List<Vector2>();
+        List<WallOpeningSpan> openingSpans = new List<WallOpeningSpan>();
         WallOpening[] openings = container.GetComponentsInChildren<WallOpening>(true);
         for (int i = 0; i < openings.Length; i++)
         {
             WallOpening opening = openings[i];
-            if (opening != null && OpeningPlacementType.Door == opening.Type)
+            if (opening != null)
             {
-                doorSpans.Add(BaseboardRules.DoorSpan(opening.CenterDistance, opening.Width));
+                openingSpans.Add(WallOpeningSpan.FromCenter(
+                    opening.CenterDistance,
+                    opening.Width,
+                    opening.BottomY,
+                    opening.Height,
+                    OpeningPlacementType.Door == opening.Type));
             }
 
             if (!ShouldCutOpening(opening, container.WallBottomY, baseboardHeight))
@@ -120,7 +127,8 @@ public static class BaseboardInputCollector
             container.WallThickness,
             container.WallBottomY,
             cutSpans,
-            doorSpans));
+            openingSpans,
+            container.WallTopY));
         AddAlias(logicalIdsById, containerId, containerId);
     }
 

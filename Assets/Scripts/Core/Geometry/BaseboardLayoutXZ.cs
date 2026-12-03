@@ -1,6 +1,31 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// A door or window in a wall: its span along the wall (distances from the wall start) and its world heights.
+public readonly struct WallOpeningSpan
+{
+    public WallOpeningSpan(float from, float to, float bottomY, float topY, bool isDoor)
+    {
+        From = from;
+        To = to;
+        BottomY = bottomY;
+        TopY = topY;
+        IsDoor = isDoor;
+    }
+
+    public float From { get; }
+    public float To { get; }
+    public float BottomY { get; }
+    public float TopY { get; }
+    public bool IsDoor { get; }
+
+    public static WallOpeningSpan FromCenter(float centerDistance, float width, float bottomY, float height, bool isDoor)
+    {
+        float halfWidth = Mathf.Max(0f, width) * 0.5f;
+        return new WallOpeningSpan(centerDistance - halfWidth, centerDistance + halfWidth, bottomY, bottomY + Mathf.Max(0f, height), isDoor);
+    }
+}
+
 // A straight wall as seen by the baseboard layout: its centerline, thickness and the spans along it that stay bare.
 public readonly struct BaseboardWallInput
 {
@@ -11,7 +36,8 @@ public readonly struct BaseboardWallInput
         float thickness,
         float bottomY,
         IReadOnlyList<Vector2> cutSpans,
-        IReadOnlyList<Vector2> doorSpans = null)
+        IReadOnlyList<WallOpeningSpan> openings = null,
+        float topY = 0f)
     {
         WallId = wallId ?? string.Empty;
         Start = start;
@@ -19,7 +45,8 @@ public readonly struct BaseboardWallInput
         Thickness = thickness;
         BottomY = bottomY;
         CutSpans = cutSpans;
-        DoorSpans = doorSpans;
+        Openings = openings;
+        TopY = topY;
     }
 
     public string WallId { get; }
@@ -28,11 +55,20 @@ public readonly struct BaseboardWallInput
     public float Thickness { get; }
     public float BottomY { get; }
 
+    // World height of the wall top; not above BottomY when the caller left it out.
+    public float TopY { get; }
+
     // Distances from Start (x = from, y = to) where no baseboard is placed, such as doors and floor-level windows.
     public IReadOnlyList<Vector2> CutSpans { get; }
 
-    // Distances from Start (x = from, y = to) that a door fills, without the baseboard cut margin.
-    public IReadOnlyList<Vector2> DoorSpans { get; }
+    // The wall's doors and windows, without the baseboard cut margin.
+    public IReadOnlyList<WallOpeningSpan> Openings { get; }
+
+    // The same wall with nothing cut out of its baseboard, so its face runs on unbroken.
+    public BaseboardWallInput WithoutCuts()
+    {
+        return new BaseboardWallInput(WallId, Start, End, Thickness, BottomY, null, Openings, TopY);
+    }
 }
 
 // One straight baseboard piece lying on a wall face; Start to End runs counter-clockwise around the room.

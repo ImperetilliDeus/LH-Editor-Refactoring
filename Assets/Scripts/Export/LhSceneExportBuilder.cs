@@ -96,6 +96,7 @@ namespace LH.Export
             result.ExcludedRoomTypeKeywords.AddRange(settings.ExcludedRoomTypeKeywords);
             result.EntranceRoomTypeKeywords.AddRange(settings.EntranceRoomTypeKeywords);
             result.DoorSillRoomTypeKeywords.AddRange(settings.DoorSillRoomTypeKeywords);
+            result.WallFinishRules.AddRange(settings.WallFinishRules);
             if (created)
             {
                 if (Application.isPlaying)

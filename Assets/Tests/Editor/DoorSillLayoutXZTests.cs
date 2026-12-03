@@ -24,7 +24,7 @@ public class DoorSillLayoutXZTests
                 Thickness,
                 0.01f,
                 new[] { new Vector2(3f, 7f) },
-                new[] { new Vector2(3f, 7f) }),
+                new[] { new WallOpeningSpan(3f, 7f, 0.01f, 21.01f, true) }),
         };
     }
 
@@ -88,7 +88,14 @@ public class DoorSillLayoutXZTests
         var walls = new List<BaseboardWallInput>
         {
             // A floor-level window cuts the baseboard but is not a door.
-            new BaseboardWallInput("shared", new Vector3(10f, 0f, 0f), new Vector3(10f, 0f, 10f), Thickness, 0f, new[] { new Vector2(3f, 7f) }),
+            new BaseboardWallInput(
+                "shared",
+                new Vector3(10f, 0f, 0f),
+                new Vector3(10f, 0f, 10f),
+                Thickness,
+                0f,
+                new[] { new Vector2(3f, 7f) },
+                new[] { new WallOpeningSpan(3f, 7f, 0f, 21f, false) }),
         };
 
         Assert.That(Build(1, new[] { Left, Right }, new[] { false, true }, walls), Is.Empty);
